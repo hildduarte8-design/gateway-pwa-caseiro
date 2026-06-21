@@ -6,13 +6,18 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
-// Gerar chaves VAPID para identificar o teu servidor de notificações de forma segura
-// Num ambiente real, estas chaves ficam fixas. Aqui geramos automaticamente para testes.
-const vapidKeys = webpush.generateVAPIDKeys();
+// Chaves VAPID fixas, lidas das variáveis de ambiente do Render
+const VAPID_PUBLIC_KEY = process.env.VAPID_PUBLIC_KEY;
+const VAPID_PRIVATE_KEY = process.env.VAPID_PRIVATE_KEY;
+
+if (!VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY) {
+  console.error("⚠️ ERRO: As variáveis VAPID_PUBLIC_KEY e VAPID_PRIVATE_KEY precisam ser configuradas no Render!");
+}
+
 webpush.setVapidDetails(
   'mailto:exemplo@teudominio.com',
-  vapidKeys.publicKey,
-  vapidKeys.privateKey
+  VAPID_PUBLIC_KEY,
+  VAPID_PRIVATE_KEY
 );
 
 // Banco de dados simulado em memória
@@ -21,38 +26,53 @@ let cobrancas = [
   { id: 1024, valor: 150.00, vencimento: 'Hoje', status: 'PENDENTE' }
 ];
 
-// Rota para o Frontend consultar as chaves públicas do servidor
-app.get('/api/vapid-public-key', (req, res) => {
-  res.json({ publicKey: vapidKeys.publicKey });
+// Rota de verificação rápida (útil para checar se o backend está no ar)
+app.get('/', (req, res) => {
+  res.json({ status: 'Backend Gateway Imperial rodando!' });
 });
 
-// Rota para o Frontend registar o Token de Notificação (Subscription) do telemóvel
+// Rota que expõe a chave pública fixa para o Frontend
+app.get('/api/vapid-public-key', (req, res) => {
+  res.json({ publicKey: VAPID_PUBLIC_KEY });
+});
+
+// Rota para o Frontend registrar o Token de Notificação (Subscription) do telemóvel
 app.post('/api/registar-token', (req, res) => {
   const subscription = req.body;
-  // Guardamos o token do dispositivo no nosso "banco de dados"
-  clientes.push({ id: 1, nome: "Hildcarlisson", subscription: subscription });
-  console.log('Novo dispositivo móvel registado com sucesso!');
+  clientes.push({ id: clientes.length + 1, nome: "Cliente Imperial", subscription: subscription });
+  console.log('Novo dispositivo móvel registrado com sucesso! Total:', clientes.length);
   res.status(201).json({ message: 'Token guardado com sucesso.' });
 });
 
-// Rota/Gatilho que simula a rotina do Asaas verificando faturas próximas do vencimento
+// Rota/Gatilho que simula a rotina verificando faturas próximas do vencimento
 app.post('/api/simular-cron-vencimento', (req, res) => {
-  console.log('A executar rotina de checagem de vencimentos...');
-  
-  // Varre os clientes registados e envia o Push simulando o vencimento
-  clientes.forEach(cliente => {
+  console.log('Executando rotina de checagem de vencimentos...');
+
+  if (clientes.length === 0) {
+    return res.status(400).json({ message: 'Nenhum telemóvel cadastrado ainda. Abra o link da Vercel no celular primeiro!' });
+  }
+
+  let enviados = 0;
+  let falhas = 0;
+
+  const promessas = clientes.map(cliente => {
     const payload = JSON.stringify({
       title: '🚨 Alerta de Fatura!',
-      body: `Olá ${cliente.nome}, a tua fatura de R$ 150,00 vence hoje. Clica aqui para pagar.`
+      body: `Olá, a sua fatura Imperial de R$ 150,00 vence hoje. Clique aqui para pagar.`
     });
 
-    webpush.sendNotification(cliente.subscription, payload)
-      .then(() => console.log(`Notificação enviada para ${cliente.nome}`))
-      .catch(err => console.error('Erro ao enviar notificação:', err));
+    return webpush.sendNotification(cliente.subscription, payload)
+      .then(() => { enviados++; })
+      .catch(err => {
+        falhas++;
+        console.error('Erro ao enviar notificação:', err.message);
+      });
   });
 
-  res.json({ message: 'Disparos de teste executados!' });
+  Promise.all(promessas).then(() => {
+    res.json({ message: `Disparos concluídos. Enviados: ${enviados}, Falhas: ${falhas}` });
+  });
 });
 
 const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => console.log(`Servidor do Gateway a rodar na porta ${PORT}`));
+app.listen(PORT, () => console.log(`Servidor do Gateway rodando na porta ${PORT}`));
