@@ -1,5 +1,3 @@
-import React from 'react'
-
 interface NotificacaoStatusProps {
   ativa: boolean
   onAtivar: () => void
