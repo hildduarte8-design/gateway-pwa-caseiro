@@ -12,7 +12,7 @@ interface DashboardPageProps {
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || 'https://gateway-backend-imperial.onrender.com'
 
 export default function DashboardPage({ usuario, onLogout }: DashboardPageProps) {
-  const [cobrancas, setCobrancas] = useState<Cobranca[]>([
+  const [cobrancas] = useState<Cobranca[]>([
     {
       id: 1024,
       valor: 150.00,
