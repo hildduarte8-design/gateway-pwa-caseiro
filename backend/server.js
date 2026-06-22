@@ -2,18 +2,18 @@ const express = require('express');
 const webpush = require('web-push');
 const cors = require('cors');
 const { Pool } = require('pg');
+const { MercadoPagoConfig, Preference } = require('mercadopago');
 
 const app = express();
 app.use(cors());
 app.use(express.json());
 
-// Conexão com o banco PostgreSQL do Render
+// PostgreSQL
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
   ssl: { rejectUnauthorized: false }
 });
 
-// Cria a tabela de clientes/subscriptions automaticamente, se não existir
 async function inicializarBanco() {
   await pool.query(`
     CREATE TABLE IF NOT EXISTS clientes (
@@ -23,16 +23,16 @@ async function inicializarBanco() {
       criado_em TIMESTAMP DEFAULT NOW()
     )
   `);
-  console.log('Banco de dados pronto (tabela clientes verificada).');
+  console.log('Banco de dados pronto.');
 }
 inicializarBanco().catch(err => console.error('Erro ao inicializar banco:', err));
 
-// Chaves VAPID fixas, lidas das variáveis de ambiente do Render
+// VAPID
 const VAPID_PUBLIC_KEY = process.env.VAPID_PUBLIC_KEY;
 const VAPID_PRIVATE_KEY = process.env.VAPID_PRIVATE_KEY;
 
 if (!VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY) {
-  console.error("⚠️ ERRO: As variáveis VAPID_PUBLIC_KEY e VAPID_PRIVATE_KEY precisam ser configuradas no Render!");
+  console.error("⚠️ ERRO: Variáveis VAPID não configuradas!");
 }
 
 webpush.setVapidDetails(
@@ -41,22 +41,22 @@ webpush.setVapidDetails(
   VAPID_PRIVATE_KEY
 );
 
-// Cobranças ainda simuladas em memória (pode evoluir para tabela própria depois)
-let cobrancas = [
-  { id: 1024, valor: 150.00, vencimento: 'Hoje', status: 'PENDENTE' }
-];
+// Mercado Pago
+const mpClient = new MercadoPagoConfig({
+  accessToken: process.env.MP_ACCESS_TOKEN
+});
 
-// Rota de verificação rápida (útil para checar se o backend está no ar)
+// Rota de verificação
 app.get('/', (req, res) => {
   res.json({ status: 'Backend Gateway Imperial rodando!' });
 });
 
-// Rota que expõe a chave pública fixa para o Frontend
+// Rota VAPID public key
 app.get('/api/vapid-public-key', (req, res) => {
   res.json({ publicKey: VAPID_PUBLIC_KEY });
 });
 
-// Rota para o Frontend registrar o Token de Notificação (Subscription) do telemóvel
+// Rota registrar token push
 app.post('/api/registar-token', async (req, res) => {
   const subscription = req.body;
   try {
@@ -64,7 +64,7 @@ app.post('/api/registar-token', async (req, res) => {
       'INSERT INTO clientes (nome, subscription) VALUES ($1, $2)',
       ['Cliente Imperial', JSON.stringify(subscription)]
     );
-    console.log('Novo dispositivo móvel registrado com sucesso no banco!');
+    console.log('Dispositivo registrado com sucesso!');
     res.status(201).json({ message: 'Token guardado com sucesso.' });
   } catch (err) {
     console.error('Erro ao salvar token:', err);
@@ -72,16 +72,14 @@ app.post('/api/registar-token', async (req, res) => {
   }
 });
 
-// Rota/Gatilho que simula a rotina verificando faturas próximas do vencimento
+// Rota simular disparo de notificação
 app.post('/api/simular-cron-vencimento', async (req, res) => {
-  console.log('Executando rotina de checagem de vencimentos...');
-
   try {
     const resultado = await pool.query('SELECT * FROM clientes');
     const clientes = resultado.rows;
 
     if (clientes.length === 0) {
-      return res.status(400).json({ message: 'Nenhum telemóvel cadastrado ainda. Abra o link da Vercel no celular primeiro!' });
+      return res.status(400).json({ message: 'Nenhum dispositivo cadastrado ainda.' });
     }
 
     let enviados = 0;
@@ -90,22 +88,53 @@ app.post('/api/simular-cron-vencimento', async (req, res) => {
     const promessas = clientes.map(cliente => {
       const payload = JSON.stringify({
         title: '🚨 Alerta de Fatura!',
-        body: `Olá, a sua fatura Imperial de R$ 150,00 vence hoje. Clique aqui para pagar.`
+        body: `Sua fatura Imperial de R$ 150,00 vence hoje. Clique aqui para pagar.`
       });
-
       return webpush.sendNotification(cliente.subscription, payload)
         .then(() => { enviados++; })
-        .catch(err => {
-          falhas++;
-          console.error('Erro ao enviar notificação:', err.message);
-        });
+        .catch(err => { falhas++; console.error('Erro push:', err.message); });
     });
 
     await Promise.all(promessas);
     res.json({ message: `Disparos concluídos. Enviados: ${enviados}, Falhas: ${falhas}` });
   } catch (err) {
-    console.error('Erro ao buscar clientes:', err);
+    console.error('Erro:', err);
     res.status(500).json({ message: 'Erro ao processar disparo.' });
+  }
+});
+
+// ✅ NOVO — Rota gerar pagamento Mercado Pago (Checkout Pro)
+app.post('/api/gerar-pagamento', async (req, res) => {
+  try {
+    const preference = new Preference(mpClient);
+    const result = await preference.create({
+      body: {
+        items: [
+          {
+            title: 'Fatura #1024 — Gateway Imperial',
+            quantity: 1,
+            unit_price: 150.00,
+            currency_id: 'BRL'
+          }
+        ],
+        back_urls: {
+          success: 'https://gateway-pwa-caseiro.vercel.app?status=sucesso',
+          failure: 'https://gateway-pwa-caseiro.vercel.app?status=falha',
+          pending: 'https://gateway-pwa-caseiro.vercel.app?status=pendente'
+        },
+        auto_return: 'approved',
+        statement_descriptor: 'GATEWAY IMPERIAL'
+      }
+    });
+
+    res.json({
+      id: result.id,
+      init_point: result.init_point,        // link produção
+      sandbox_init_point: result.sandbox_init_point  // link teste
+    });
+  } catch (err) {
+    console.error('Erro ao gerar pagamento:', err);
+    res.status(500).json({ message: 'Erro ao gerar pagamento.' });
   }
 });
 
