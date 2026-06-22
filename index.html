@@ -30,7 +30,7 @@
             <h3>Fatura #1024</h3>
             <p><strong>Vencimento:</strong> Hoje</p>
             <p><strong>Valor:</strong> R$ 150,00</p>
-            <button class="btn-pay" onclick="alert('Pix Copia e Cola: 00020101021226870014br.gov.bcb.pix...')">Ver Código Pix</button>
+            <button class="btn-pay" id="btnPagar">💳 Pagar Agora</button>
         </div>
     </div>
 
@@ -133,6 +133,32 @@
             .then(data => console.log('Token registrado no backend:', data))
             .catch(err => console.error('Erro ao enviar token ao backend:', err));
         }
+        // Botão de pagamento Mercado Pago
+document.getElementById('btnPagar').addEventListener('click', () => {
+    document.getElementById('btnPagar').textContent = '⏳ Gerando pagamento...';
+    document.getElementById('btnPagar').disabled = true;
+
+    fetch(`${BACKEND_URL}/api/gerar-pagamento`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' }
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.sandbox_init_point) {
+            // Redireciona para o checkout do Mercado Pago
+            window.location.href = data.sandbox_init_point;
+        } else {
+            alert('Erro ao gerar pagamento. Tente novamente.');
+            document.getElementById('btnPagar').textContent = '💳 Pagar Agora';
+            document.getElementById('btnPagar').disabled = false;
+        }
+    })
+    .catch(err => {
+        console.error('Erro:', err);
+        document.getElementById('btnPagar').textContent = '💳 Pagar Agora';
+        document.getElementById('btnPagar').disabled = false;
+    });
+});
     </script>
 </body>
 </html>
