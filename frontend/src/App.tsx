@@ -17,7 +17,7 @@ function App() {
     }
   }, [])
 
-  const handleLogin = (email: string, senha: string) => {
+  const handleLogin = (email: string) => {
     // Simulação de login (sem backend por enquanto)
     const usuario = {
       id: 1,
