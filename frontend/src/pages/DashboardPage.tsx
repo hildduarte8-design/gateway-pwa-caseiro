@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import { useState, useEffect } from 'react'
 import { Cobranca } from '../types'
 import CobrancaCard from '../components/CobrancaCard'
 import Header from '../components/Header'
