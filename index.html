@@ -33,7 +33,10 @@
     </div>
 
     <script>
-        // Registrar o Service Worker para o PWA e Notificações
+        // URL do backend no Render
+        const BACKEND_URL = 'https://gateway-backend-imperial.onrender.com';
+
+        // Registrar o Service Worker
         if ('serviceWorker' in navigator) {
             navigator.serviceWorker.register('service-worker.js')
             .then(reg => {
@@ -63,28 +66,53 @@
             });
         });
 
+        // Converte a chave VAPID base64url para Uint8Array
+        function urlBase64ToUint8Array(base64String) {
+            const padding = '='.repeat((4 - base64String.length % 4) % 4);
+            const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+            const rawData = window.atob(base64);
+            const outputArray = new Uint8Array(rawData.length);
+            for (let i = 0; i < rawData.length; ++i) {
+                outputArray[i] = rawData.charCodeAt(i);
+            }
+            return outputArray;
+        }
+
         // Solicitar permissão para Web Push Notifications
         function solicitarPermissaoNotificacao(reg) {
             Notification.requestPermission().then(permission => {
                 if (permission === 'granted') {
                     console.log('Permissão de notificação concedida!');
-                    // Aqui o navegador gera o token (Subscription)
                     reg.pushManager.getSubscription().then(sub => {
                         if (!sub) {
-                            // Substituir pela sua chave pública VAPID gerada no backend depois
-                            const publicKey = 'BEl66flwHgZY1sAz9khN1ky8z... (Exemplo)'; 
+                            const publicKey = 'BMeZlwdKrpA7LEhd8ssFPC8wst9s7HhSsBRRHB76o0euCWLsom7bDeVIU0E8kHoJ3bT8hmLzBLsIuYYLZ4lSBXo';
+                            const applicationServerKey = urlBase64ToUint8Array(publicKey);
                             reg.pushManager.subscribe({
                                 userVisibleOnly: true,
-                                applicationServerKey: publicKey
+                                applicationServerKey: applicationServerKey
                             }).then(newSub => {
-                                console.log('TOKEN DO DISPOSITIVO (Enviar ao Backend):', JSON.stringify(newSub));
-                            });
+                                console.log('TOKEN DO DISPOSITIVO:', JSON.stringify(newSub));
+                                enviarTokenParaBackend(newSub);
+                            }).catch(err => console.error('Erro ao se inscrever para notificações:', err));
                         } else {
                             console.log('Token já existente:', JSON.stringify(sub));
+                            enviarTokenParaBackend(sub);
                         }
                     });
                 }
             });
+        }
+
+        // Envia o token para o backend salvar no banco
+        function enviarTokenParaBackend(subscription) {
+            fetch(`${BACKEND_URL}/api/registar-token`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(subscription)
+            })
+            .then(res => res.json())
+            .then(data => console.log('Token registrado no backend:', data))
+            .catch(err => console.error('Erro ao enviar token ao backend:', err));
         }
     </script>
 </body>
