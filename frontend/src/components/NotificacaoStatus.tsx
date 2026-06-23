@@ -2,9 +2,10 @@ interface NotificacaoStatusProps {
   ativa: boolean
   onAtivar: () => void
   onDisparar: () => void
+  onInstalar: () => void // ✅ Adicionado
 }
 
-export default function NotificacaoStatus({ ativa, onAtivar, onDisparar }: NotificacaoStatusProps) {
+export default function NotificacaoStatus({ ativa, onAtivar, onDisparar, onInstalar }: NotificacaoStatusProps) {
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
       <div className={`rounded-lg p-6 border-2 transition ${
@@ -34,7 +35,6 @@ export default function NotificacaoStatus({ ativa, onAtivar, onDisparar }: Notif
             </p>
           </div>
         </div>
-
         {!ativa && (
           <button
             onClick={onAtivar}
@@ -43,7 +43,6 @@ export default function NotificacaoStatus({ ativa, onAtivar, onDisparar }: Notif
             Ativar Notificações
           </button>
         )}
-
         {ativa && (
           <div className="space-y-2">
             <p className="text-sm text-green-700">✓ Push notifications ativadas</p>
@@ -58,6 +57,7 @@ export default function NotificacaoStatus({ ativa, onAtivar, onDisparar }: Notif
         )}
       </div>
 
+      {/* Seção de Instalação do App */}
       <div className="bg-blue-50 rounded-lg p-6 border-2 border-blue-300">
         <div className="flex items-center gap-3 mb-4">
           <div className="w-12 h-12 rounded-full flex items-center justify-center bg-blue-200">
@@ -72,6 +72,7 @@ export default function NotificacaoStatus({ ativa, onAtivar, onDisparar }: Notif
           Um ícone aparecerá quando você abrir em um navegador mobile-friendly
         </p>
         <button
+          onClick={onInstalar} // ✅ CONECTADO!
           className="w-full bg-gradient-to-r from-blue-500 to-cyan-500 text-white font-semibold py-2 rounded-lg hover:shadow-lg transition"
         >
           📥 Instalar App
