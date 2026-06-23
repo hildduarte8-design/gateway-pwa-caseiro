@@ -23,8 +23,10 @@ export default function DashboardPage({ usuario, onLogout }: DashboardPageProps)
   ])
   const [notificacoesAtivas, setNotificacoesAtivas] = useState(false)
   const [swRegistration, setSwRegistration] = useState<ServiceWorkerRegistration | null>(null)
+  const [deferredPrompt, setDeferredPrompt] = useState<any>(null)
 
   useEffect(() => {
+    // Registrar Service Worker
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('/service-worker.js')
         .then(reg => {
@@ -33,6 +35,19 @@ export default function DashboardPage({ usuario, onLogout }: DashboardPageProps)
         })
         .catch(err => console.error('Erro ao registrar SW:', err))
     }
+
+    // Capturar evento de instalação do PWA
+    const handleBeforeInstall = (e: Event) => {
+      e.preventDefault()
+      setDeferredPrompt(e)
+      console.log('PWA pronto para instalar!')
+    }
+
+    window.addEventListener('beforeinstallprompt', handleBeforeInstall)
+
+    return () => {
+      window.removeEventListener('beforeinstallprompt', handleBeforeInstall)
+    }
   }, [])
 
   const handleAtivarNotificacoes = async () => {
@@ -40,7 +55,6 @@ export default function DashboardPage({ usuario, onLogout }: DashboardPageProps)
       alert('Aguarde o app carregar completamente')
       return
     }
-
     const permission = await Notification.requestPermission()
     if (permission === 'granted') {
       setNotificacoesAtivas(true)
@@ -48,22 +62,37 @@ export default function DashboardPage({ usuario, onLogout }: DashboardPageProps)
     }
   }
 
+  const handleInstalarApp = async () => {
+    if (!deferredPrompt) {
+      alert('O navegador ainda não liberou a instalação. Verifique se o app já não está instalado.')
+      return
+    }
+
+    deferredPrompt.prompt()
+    const { outcome } = await deferredPrompt.userChoice
+    
+    if (outcome === 'accepted') {
+      console.log('Usuário aceitou instalar o PWA')
+    } else {
+      console.log('Usuário recusou instalar o PWA')
+    }
+    
+    setDeferredPrompt(null)
+  }
+
   const registrarTokenPush = async (reg: ServiceWorkerRegistration) => {
     const publicKey = 'BMeZlwdKrpA7LEhd8ssFPC8wst9s7HhSsBRRHB76o0euCWLsom7bDeVIU0E8kHoJ3bT8hmLzBLsIuYYLZ4lSBXo'
     const applicationServerKey = urlBase64ToUint8Array(publicKey)
-
     try {
       const subscription = await reg.pushManager.subscribe({
         userVisibleOnly: true,
         applicationServerKey: applicationServerKey
       })
-
       await fetch(`${BACKEND_URL}/api/registar-token`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(subscription)
       })
-
       console.log('Token registrado com sucesso')
     } catch (err) {
       console.error('Erro ao registrar token:', err)
@@ -98,16 +127,13 @@ export default function DashboardPage({ usuario, onLogout }: DashboardPageProps)
   return (
     <div className="min-h-screen">
       <Header usuario={usuario} onLogout={onLogout} />
-
       <div className="max-w-6xl mx-auto px-4 py-8">
-        {/* Status de Notificações */}
         <NotificacaoStatus 
           ativa={notificacoesAtivas}
           onAtivar={handleAtivarNotificacoes}
           onDisparar={handleDispararNotificacao}
+          onInstalar={handleInstalarApp}
         />
-
-        {/* Seção de Cobranças */}
         <div className="mt-8">
           <h2 className="text-2xl font-bold text-white mb-6">Cobranças Ativas</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
