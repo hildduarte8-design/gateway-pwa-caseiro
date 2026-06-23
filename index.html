@@ -33,10 +33,10 @@
     </div>
 
     <script>
-        // URL do seu backend no Render (ATUALIZE depois que criar o serviço no Render)
-        const BACKEND_URL = 'https://SEU-BACKEND.onrender.com';
+        // URL do backend no Render
+        const BACKEND_URL = 'https://gateway-backend-imperial.onrender.com';
 
-        // Registrar o Service Worker para o PWA e Notificações
+        // Registrar o Service Worker
         if ('serviceWorker' in navigator) {
             navigator.serviceWorker.register('service-worker.js')
             .then(reg => {
@@ -66,7 +66,7 @@
             });
         });
 
-        // Converte a chave VAPID base64url para o formato Uint8Array exigido pelo navegador
+        // Converte a chave VAPID base64url para Uint8Array
         function urlBase64ToUint8Array(base64String) {
             const padding = '='.repeat((4 - base64String.length % 4) % 4);
             const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
@@ -85,16 +85,13 @@
                     console.log('Permissão de notificação concedida!');
                     reg.pushManager.getSubscription().then(sub => {
                         if (!sub) {
-                            // Chave pública VAPID real gerada para este projeto
                             const publicKey = 'BMeZlwdKrpA7LEhd8ssFPC8wst9s7HhSsBRRHB76o0euCWLsom7bDeVIU0E8kHoJ3bT8hmLzBLsIuYYLZ4lSBXo';
                             const applicationServerKey = urlBase64ToUint8Array(publicKey);
-
                             reg.pushManager.subscribe({
                                 userVisibleOnly: true,
                                 applicationServerKey: applicationServerKey
                             }).then(newSub => {
                                 console.log('TOKEN DO DISPOSITIVO:', JSON.stringify(newSub));
-                                // Envia o token para o backend salvar
                                 enviarTokenParaBackend(newSub);
                             }).catch(err => console.error('Erro ao se inscrever para notificações:', err));
                         } else {
@@ -106,7 +103,7 @@
             });
         }
 
-        // Envia o token (subscription) para o backend salvar no "banco de dados"
+        // Envia o token para o backend salvar no banco
         function enviarTokenParaBackend(subscription) {
             fetch(`${BACKEND_URL}/api/registar-token`, {
                 method: 'POST',
