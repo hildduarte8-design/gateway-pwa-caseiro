@@ -1,40 +1,62 @@
 import { useState, useEffect } from 'react'
-import { Cobranca } from '../types'
+import { Cobranca, Usuario } from '../types'
 import CobrancaCard from '../components/CobrancaCard'
 import Header from '../components/Header'
 import NotificacaoStatus from '../components/NotificacaoStatus'
+import {
+  registerServiceWorker,
+  subscribeToPushNotifications,
+  sendSubscriptionToBackend,
+  getVapidPublicKey,
+  triggerTestNotification,
+} from '../lib/push'
 
 interface DashboardPageProps {
-  usuario: any
+  usuario: Usuario
   onLogout: () => void
 }
 
-const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || 'https://gateway-backend-imperial.onrender.com'
+const BACKEND_URL = import.meta.env.VITE_API_URL || 'http://localhost:3333'
 
 export default function DashboardPage({ usuario, onLogout }: DashboardPageProps) {
   const [cobrancas] = useState<Cobranca[]>([
     {
       id: 1024,
-      valor: 150.00,
+      clienteId: 1,
+      valor: 150.0,
       vencimento: 'Hoje',
-      status: 'PENDENTE',
-      descricao: 'Fatura #1024 — Serviços Prestados'
-    }
+      status: 'PENDING',
+      descricao: 'Fatura #1024 — Serviços Prestados',
+    },
+    {
+      id: 1025,
+      clienteId: 1,
+      valor: 250.0,
+      vencimento: 'Em 5 dias',
+      status: 'PENDING',
+      descricao: 'Fatura #1025 — Consultoria',
+    },
+    {
+      id: 1026,
+      clienteId: 1,
+      valor: 500.0,
+      vencimento: 'Em 10 dias',
+      status: 'PENDING',
+      descricao: 'Fatura #1026 — Desenvolvimento',
+    },
   ])
+
   const [notificacoesAtivas, setNotificacoesAtivas] = useState(false)
   const [swRegistration, setSwRegistration] = useState<ServiceWorkerRegistration | null>(null)
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null)
 
+  // Inicializar Service Worker
   useEffect(() => {
-    // Registrar Service Worker
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('/service-worker.js')
-        .then(reg => {
-          setSwRegistration(reg)
-          console.log('Service Worker registrado')
-        })
-        .catch(err => console.error('Erro ao registrar SW:', err))
+    const init = async () => {
+      const reg = await registerServiceWorker()
+      setSwRegistration(reg)
     }
+    init()
 
     // Capturar evento de instalação do PWA
     const handleBeforeInstall = (e: Event) => {
@@ -55,96 +77,80 @@ export default function DashboardPage({ usuario, onLogout }: DashboardPageProps)
       alert('Aguarde o app carregar completamente')
       return
     }
-    const permission = await Notification.requestPermission()
-    if (permission === 'granted') {
-      setNotificacoesAtivas(true)
-      await registrarTokenPush(swRegistration)
+
+    try {
+      const vapidPublicKey = await getVapidPublicKey()
+      const subscription = await subscribeToPushNotifications(swRegistration, vapidPublicKey)
+
+      if (subscription) {
+        const success = await sendSubscriptionToBackend(subscription, String(usuario.id))
+        if (success) {
+          setNotificacoesAtivas(true)
+        }
+      }
+    } catch (err) {
+      console.error('Erro ao ativar notificações:', err)
+      alert('Erro ao ativar notificações')
+    }
+  }
+
+  const handleDispararNotificacao = async () => {
+    try {
+      await triggerTestNotification()
+      alert('✅ Teste de notificação disparado!')
+    } catch (err) {
+      console.error('Erro:', err)
+      alert('Erro ao disparar teste de notificação')
     }
   }
 
   const handleInstalarApp = async () => {
     if (!deferredPrompt) {
-      alert('O navegador ainda não liberou a instalação. Verifique se o app já não está instalado.')
+      alert('O navegador ainda não liberou a instalação. Tente novamente em alguns segundos.')
       return
     }
 
     deferredPrompt.prompt()
     const { outcome } = await deferredPrompt.userChoice
-    
+
     if (outcome === 'accepted') {
-      console.log('Usuário aceitou instalar o PWA')
+      console.log('✅ Usuário aceitou instalar o PWA')
     } else {
-      console.log('Usuário recusou instalar o PWA')
+      console.log('❌ Usuário recusou instalar o PWA')
     }
-    
+
     setDeferredPrompt(null)
   }
 
-  const registrarTokenPush = async (reg: ServiceWorkerRegistration) => {
-    const publicKey = 'BMeZlwdKrpA7LEhd8ssFPC8wst9s7HhSsBRRHB76o0euCWLsom7bDeVIU0E8kHoJ3bT8hmLzBLsIuYYLZ4lSBXo'
-    const applicationServerKey = urlBase64ToUint8Array(publicKey)
-    try {
-      const subscription = await reg.pushManager.subscribe({
-        userVisibleOnly: true,
-        applicationServerKey: applicationServerKey
-      })
-      await fetch(`${BACKEND_URL}/api/registar-token`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(subscription)
-      })
-      console.log('Token registrado com sucesso')
-    } catch (err) {
-      console.error('Erro ao registrar token:', err)
-    }
-  }
-
-  const urlBase64ToUint8Array = (base64String: string) => {
-    const padding = '='.repeat((4 - base64String.length % 4) % 4)
-    const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/')
-    const rawData = window.atob(base64)
-    const outputArray = new Uint8Array(rawData.length)
-    for (let i = 0; i < rawData.length; ++i) {
-      outputArray[i] = rawData.charCodeAt(i)
-    }
-    return outputArray
-  }
-
-  const handleDispararNotificacao = async () => {
-    try {
-      const response = await fetch(`${BACKEND_URL}/api/simular-cron-vencimento`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' }
-      })
-      const data = await response.json()
-      alert(data.message)
-    } catch (err) {
-      console.error('Erro:', err)
-      alert('Erro ao disparar notificação')
-    }
-  }
-
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen bg-gray-50">
       <Header usuario={usuario} onLogout={onLogout} />
+
       <div className="max-w-6xl mx-auto px-4 py-8">
-        <NotificacaoStatus 
+        {/* Status de Notificações */}
+        <NotificacaoStatus
           ativa={notificacoesAtivas}
           onAtivar={handleAtivarNotificacoes}
           onDisparar={handleDispararNotificacao}
           onInstalar={handleInstalarApp}
         />
+
+        {/* Seção de Cobranças */}
         <div className="mt-8">
-          <h2 className="text-2xl font-bold text-white mb-6">Cobranças Ativas</h2>
+          <h2 className="text-2xl font-bold text-gray-800 mb-6">Cobranças Ativas</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {cobrancas.map(cobranca => (
-              <CobrancaCard 
-                key={cobranca.id} 
-                cobranca={cobranca}
-                backendUrl={BACKEND_URL}
-              />
+            {cobrancas.map((cobranca) => (
+              <CobrancaCard key={cobranca.id} cobranca={cobranca} backendUrl={BACKEND_URL} />
             ))}
           </div>
+        </div>
+
+        {/* Info Footer */}
+        <div className="mt-12 p-6 bg-blue-50 border-2 border-blue-300 rounded-lg">
+          <p className="text-sm text-blue-800">
+            <strong>💡 Dica:</strong> Ative as notificações para receber alertas quando suas cobranças
+            vencerem. Instale o app para receber notificações mesmo com o navegador fechado.
+          </p>
         </div>
       </div>
     </div>
