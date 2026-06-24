@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { Cobranca } from '../types'
 
 interface CobrancaCardProps {
@@ -7,70 +6,87 @@ interface CobrancaCardProps {
 }
 
 export default function CobrancaCard({ cobranca, backendUrl }: CobrancaCardProps) {
-  const [gerando, setGerando] = useState(false)
+  const statusColors = {
+    PENDING: { bg: 'bg-yellow-50', border: 'border-yellow-300', text: 'text-yellow-800', badge: '⏳' },
+    PAID: { bg: 'bg-green-50', border: 'border-green-300', text: 'text-green-800', badge: '✅' },
+    OVERDUE: { bg: 'bg-red-50', border: 'border-red-300', text: 'text-red-800', badge: '⚠️' },
+    CANCELLED: { bg: 'bg-gray-50', border: 'border-gray-300', text: 'text-gray-800', badge: '❌' },
+  }
+
+  const colors = statusColors[cobranca.status] || statusColors.PENDING
 
   const handlePagar = async () => {
-    setGerando(true)
     try {
       const response = await fetch(`${backendUrl}/api/gerar-pagamento`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' }
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          customerId: 1, // Demo
+          cobrancaId: cobranca.id,
+          valor: cobranca.valor,
+          descricao: cobranca.descricao,
+        }),
       })
+
       const data = await response.json()
-      if (data.sandbox_init_point) {
-        window.location.href = data.sandbox_init_point
+
+      if (data.checkoutUrl) {
+        window.open(data.checkoutUrl, '_blank')
+      } else {
+        alert('Erro ao gerar checkout')
       }
-    } catch (err) {
-      console.error('Erro:', err)
-      alert('Erro ao gerar pagamento')
-    } finally {
-      setGerando(false)
+    } catch (error) {
+      console.error('Erro:', error)
+      alert('Erro ao processar pagamento')
     }
   }
 
-  const statusCorMap = {
-    PENDENTE: { bg: 'bg-red-100', text: 'text-red-800', label: 'Pendente' },
-    PAGA: { bg: 'bg-green-100', text: 'text-green-800', label: 'Paga' }
-  }
-
-  const statusCor = statusCorMap[cobranca.status]
-
   return (
-    <div className="bg-white rounded-lg shadow-lg overflow-hidden hover:shadow-xl transition transform hover:scale-105">
-      <div className="bg-gradient-to-r from-purple-600 to-blue-600 p-4 text-white">
-        <h3 className="font-bold text-lg">Fatura #{cobranca.id}</h3>
-        <p className="text-sm opacity-90">{cobranca.descricao}</p>
+    <div className={`rounded-lg p-6 border-2 ${colors.bg} ${colors.border} transition hover:shadow-lg`}>
+      <div className="flex justify-between items-start mb-4">
+        <div>
+          <h3 className="font-bold text-lg text-gray-800">{cobranca.descricao}</h3>
+          <p className="text-sm text-gray-600">Cód: #{cobranca.id}</p>
+        </div>
+        <span className={`text-2xl ${colors.text}`}>{colors.badge}</span>
       </div>
 
-      <div className="p-6">
-        <div className="mb-4">
-          <p className="text-gray-600 text-sm">Valor a pagar</p>
-          <p className="text-3xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-purple-600 to-blue-600">
+      <div className="space-y-2 mb-4">
+        <div className="flex justify-between items-center">
+          <span className="text-gray-600">Valor:</span>
+          <span className="font-bold text-lg text-gray-800">
             R$ {cobranca.valor.toFixed(2)}
-          </p>
+          </span>
         </div>
-
-        <div className="grid grid-cols-2 gap-4 mb-4 pb-4 border-b border-gray-200">
-          <div>
-            <p className="text-gray-600 text-xs">Vencimento</p>
-            <p className="font-semibold text-gray-800">{cobranca.vencimento}</p>
-          </div>
-          <div>
-            <p className="text-gray-600 text-xs">Status</p>
-            <span className={`inline-block px-3 py-1 rounded-full text-xs font-semibold ${statusCor.bg} ${statusCor.text}`}>
-              {statusCor.label}
-            </span>
-          </div>
+        <div className="flex justify-between items-center">
+          <span className="text-gray-600">Vencimento:</span>
+          <span className={`font-semibold ${colors.text}`}>{cobranca.vencimento}</span>
         </div>
+        <div className="flex justify-between items-center">
+          <span className="text-gray-600">Status:</span>
+          <span className={`px-3 py-1 rounded-full text-sm font-semibold ${colors.bg} ${colors.border} border-2 ${colors.text}`}>
+            {cobranca.status === 'PENDING' && 'Pendente'}
+            {cobranca.status === 'PAID' && 'Pago'}
+            {cobranca.status === 'OVERDUE' && 'Atrasado'}
+            {cobranca.status === 'CANCELLED' && 'Cancelado'}
+          </span>
+        </div>
+      </div>
 
+      {cobranca.status === 'PENDING' && (
         <button
           onClick={handlePagar}
-          disabled={gerando}
-          className="w-full bg-gradient-to-r from-purple-600 to-blue-600 text-white font-semibold py-2 rounded-lg hover:shadow-lg transition disabled:opacity-50"
+          className="w-full bg-gradient-to-r from-blue-500 to-cyan-500 text-white font-semibold py-2 rounded-lg hover:shadow-lg transition"
         >
-          {gerando ? '⏳ Gerando...' : '💳 Pagar Agora'}
+          💳 Pagar Agora
         </button>
-      </div>
+      )}
+
+      {cobranca.status === 'PAID' && (
+        <div className="w-full bg-green-200 text-green-800 font-semibold py-2 rounded-lg text-center">
+          ✅ Pagamento Confirmado
+        </div>
+      )}
     </div>
   )
 }
