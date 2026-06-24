@@ -1,60 +1,137 @@
-export function urlBase64ToUint8Array(base64String: string) {
-  const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
-  const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
-  const rawData = window.atob(base64);
+const BACKEND_URL = import.meta.env.VITE_API_URL || 'http://localhost:3333'
 
-  return Uint8Array.from([...rawData].map((char) => char.charCodeAt(0)));
+export async function requestNotificationPermission(): Promise<boolean> {
+  if (!('Notification' in window)) {
+    console.warn('Notificações não suportadas neste navegador')
+    return false
+  }
+
+  if (Notification.permission === 'granted') {
+    return true
+  }
+
+  if (Notification.permission !== 'denied') {
+    const permission = await Notification.requestPermission()
+    return permission === 'granted'
+  }
+
+  return false
 }
 
-export async function ensureServiceWorker() {
+export function urlBase64ToUint8Array(base64String: string): Uint8Array {
+  const padding = '='.repeat((4 - (base64String.length % 4)) % 4)
+  const base64 = (base64String + padding)
+    .replace(/\-/g, '+')
+    .replace(/_/g, '/')
+
+  const rawData = window.atob(base64)
+  const outputArray = new Uint8Array(rawData.length)
+
+  for (let i = 0; i < rawData.length; ++i) {
+    outputArray[i] = rawData.charCodeAt(i)
+  }
+
+  return outputArray
+}
+
+export async function registerServiceWorker(): Promise<ServiceWorkerRegistration | null> {
   if (!('serviceWorker' in navigator)) {
-    throw new Error('Service Worker não suportado neste navegador.');
+    console.warn('Service Workers não suportados')
+    return null
   }
 
-  return navigator.serviceWorker.register('/service-worker.js');
+  try {
+    const registration = await navigator.serviceWorker.register('/service-worker.js')
+    console.log('✅ Service Worker registrado:', registration)
+    return registration
+  } catch (error) {
+    console.error('❌ Erro ao registrar Service Worker:', error)
+    return null
+  }
 }
 
-export async function registerPushSubscription(customerId?: string) {
-  if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
-    throw new Error('Push não suportado neste dispositivo/navegador.');
-  }
+export async function subscribeToPushNotifications(
+  registration: ServiceWorkerRegistration,
+  vapidPublicKey: string
+): Promise<PushSubscription | null> {
+  try {
+    const permission = await requestNotificationPermission()
 
-  const permission =
-    Notification.permission === 'granted'
-      ? 'granted'
-      : await Notification.requestPermission();
+    if (!permission) {
+      console.warn('Permissão de notificação não concedida')
+      return null
+    }
 
-  if (permission !== 'granted') {
-    throw new Error('Permissão de notificação não concedida.');
-  }
+    const applicationServerKey = urlBase64ToUint8Array(vapidPublicKey)
 
-  const registration = await navigator.serviceWorker.ready;
-  const vapidPublicKey = import.meta.env.VITE_VAPID_PUBLIC_KEY;
-  if (!vapidPublicKey) {
-    throw new Error('VITE_VAPID_PUBLIC_KEY não configurada.');
-  }
-
-  let subscription = await registration.pushManager.getSubscription();
-  if (!subscription) {
-    subscription = await registration.pushManager.subscribe({
+    const subscription = await registration.pushManager.subscribe({
       userVisibleOnly: true,
-      applicationServerKey: urlBase64ToUint8Array(vapidPublicKey),
-    });
-  }
+      applicationServerKey,
+    })
 
-  const response = await fetch(`${import.meta.env.VITE_API_URL}/api/registar-token`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      customerId,
-      subscription: subscription.toJSON(),
-      userAgent: navigator.userAgent,
-    }),
-  });
-  if (!response.ok) {
-    const error = await response.json().catch(() => null);
-    throw new Error(error?.message || 'Falha ao registar token de push.');
+    return subscription
+  } catch (error) {
+    console.error('❌ Erro ao se inscrever em notificações push:', error)
+    return null
   }
+}
 
-  return subscription.toJSON();
+export async function sendSubscriptionToBackend(
+  subscription: PushSubscription,
+  customerId?: string
+): Promise<boolean> {
+  try {
+    const response = await fetch(`${BACKEND_URL}/api/registar-token`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        customerId,
+        subscription,
+        userAgent: navigator.userAgent,
+      }),
+    })
+
+    if (!response.ok) {
+      throw new Error(`Erro ${response.status}: ${response.statusText}`)
+    }
+
+    const data = await response.json()
+    console.log('✅ Subscription registrada no backend:', data)
+    return true
+  } catch (error) {
+    console.error('❌ Erro ao enviar subscription para backend:', error)
+    return false
+  }
+}
+
+export async function getVapidPublicKey(): Promise<string> {
+  try {
+    const response = await fetch(`${BACKEND_URL}/api/vapid-public-key`)
+    const data = await response.json()
+    return data.publicKey
+  } catch (error) {
+    console.error('❌ Erro ao obter chave VAPID:', error)
+    throw error
+  }
+}
+
+export async function triggerTestNotification(): Promise<boolean> {
+  try {
+    const response = await fetch(`${BACKEND_URL}/api/simular-cron-vencimento`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({}),
+    })
+
+    if (!response.ok) {
+      throw new Error(`Erro ${response.status}: ${response.statusText}`)
+    }
+
+    const data = await response.json()
+    console.log('✅ Teste de notificação disparado:', data)
+    return true
+  } catch (error) {
+    console.error('❌ Erro ao disparar teste de notificação:', error)
+    return false
+  }
 }
