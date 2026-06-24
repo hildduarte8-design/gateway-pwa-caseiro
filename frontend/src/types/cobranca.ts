@@ -1,11 +1,15 @@
-export type StatusCobranca = 'PENDING' | 'PAID';
-
 export interface Cobranca {
-  id: string;
-  clienteId: string;
-  descricao: string;
-  valor: number;
-  vencimento: string;
-  status: StatusCobranca;
-  checkoutUrl?: string | null;
+  id: number
+  clienteId: number
+  descricao: string
+  valor: number
+  vencimento: string
+  status: 'PENDING' | 'PAID' | 'OVERDUE' | 'CANCELLED'
+  checkoutUrl?: string
+}
+
+export interface Usuario {
+  id: number
+  nome: string
+  email: string
 }
