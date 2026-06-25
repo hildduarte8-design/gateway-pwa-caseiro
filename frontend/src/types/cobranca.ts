@@ -4,7 +4,7 @@ export interface Cobranca {
   descricao: string
   valor: number
   vencimento: string
-  status: 'PENDING' | 'PAID' | 'OVERDUE' | 'CANCELLED'
+  status: 'PENDENTE' | 'PAGA' | 'ATRASADA' | 'CANCELADA'
   checkoutUrl?: string
 }
 
@@ -12,4 +12,5 @@ export interface Usuario {
   id: number
   nome: string
   email: string
+  role?: string
 }
