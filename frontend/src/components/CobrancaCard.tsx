@@ -9,8 +9,6 @@ export default function CobrancaCard({ cobranca, backendUrl }: CobrancaCardProps
   const statusColors = {
     PENDENTE: { bg: 'bg-yellow-50', border: 'border-yellow-300', text: 'text-yellow-800', badge: '⏳' },
     PAGA: { bg: 'bg-green-50', border: 'border-green-300', text: 'text-green-800', badge: '✅' },
-    ATRASADA: { bg: 'bg-red-50', border: 'border-red-300', text: 'text-red-800', badge: '⚠️' },
-    CANCELADA: { bg: 'bg-gray-50', border: 'border-gray-300', text: 'text-gray-800', badge: '❌' },
   }
 
   const colors = statusColors[cobranca.status] || statusColors.PENDENTE
@@ -21,7 +19,7 @@ export default function CobrancaCard({ cobranca, backendUrl }: CobrancaCardProps
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          customerId: 1, // Demo
+          customerId: 1,
           cobrancaId: cobranca.id,
           valor: cobranca.valor,
           descricao: cobranca.descricao,
@@ -67,8 +65,6 @@ export default function CobrancaCard({ cobranca, backendUrl }: CobrancaCardProps
           <span className={`px-3 py-1 rounded-full text-sm font-semibold ${colors.bg} ${colors.border} border-2 ${colors.text}`}>
             {cobranca.status === 'PENDENTE' && 'Pendente'}
             {cobranca.status === 'PAGA' && 'Pago'}
-            {cobranca.status === 'ATRASADA' && 'Atrasado'}
-            {cobranca.status === 'CANCELADA' && 'Cancelado'}
           </span>
         </div>
       </div>
