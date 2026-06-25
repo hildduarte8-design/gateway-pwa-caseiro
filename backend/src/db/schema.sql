@@ -16,3 +16,13 @@ CREATE TABLE IF NOT EXISTS push_subscriptions (
   created_at TIMESTAMP DEFAULT NOW(),
   updated_at TIMESTAMP DEFAULT NOW()
 );
+
+CREATE TABLE IF NOT EXISTS cobrancas (
+  id SERIAL PRIMARY KEY,
+  cliente_id INT,
+  valor DECIMAL(10,2) NOT NULL,
+  descricao TEXT,
+  status TEXT DEFAULT 'PENDENTE',
+  checkout_url TEXT,
+  criado_em TIMESTAMP DEFAULT NOW()
+);
