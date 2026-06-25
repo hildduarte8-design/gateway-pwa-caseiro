@@ -4,7 +4,7 @@ import 'dotenv/config';
 import { pool } from './db.js';
 import { saveSubscription, simulateDueNotifications } from './services/pushService.js';
 import { env } from './config/env.js';
-import { MercadoPago, Preference } from 'mercadopago';
+import { MercadoPagoConfig, Preference } from 'mercadopago';
 
 // ============================================
 // SETUP
