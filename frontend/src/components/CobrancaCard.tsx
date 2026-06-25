@@ -7,13 +7,13 @@ interface CobrancaCardProps {
 
 export default function CobrancaCard({ cobranca, backendUrl }: CobrancaCardProps) {
   const statusColors = {
-    PENDING: { bg: 'bg-yellow-50', border: 'border-yellow-300', text: 'text-yellow-800', badge: '⏳' },
-    PAID: { bg: 'bg-green-50', border: 'border-green-300', text: 'text-green-800', badge: '✅' },
-    OVERDUE: { bg: 'bg-red-50', border: 'border-red-300', text: 'text-red-800', badge: '⚠️' },
-    CANCELLED: { bg: 'bg-gray-50', border: 'border-gray-300', text: 'text-gray-800', badge: '❌' },
+    PENDENTE: { bg: 'bg-yellow-50', border: 'border-yellow-300', text: 'text-yellow-800', badge: '⏳' },
+    PAGA: { bg: 'bg-green-50', border: 'border-green-300', text: 'text-green-800', badge: '✅' },
+    ATRASADA: { bg: 'bg-red-50', border: 'border-red-300', text: 'text-red-800', badge: '⚠️' },
+    CANCELADA: { bg: 'bg-gray-50', border: 'border-gray-300', text: 'text-gray-800', badge: '❌' },
   }
 
-  const colors = statusColors[cobranca.status] || statusColors.PENDING
+  const colors = statusColors[cobranca.status] || statusColors.PENDENTE
 
   const handlePagar = async () => {
     try {
@@ -65,15 +65,15 @@ export default function CobrancaCard({ cobranca, backendUrl }: CobrancaCardProps
         <div className="flex justify-between items-center">
           <span className="text-gray-600">Status:</span>
           <span className={`px-3 py-1 rounded-full text-sm font-semibold ${colors.bg} ${colors.border} border-2 ${colors.text}`}>
-            {cobranca.status === 'PENDING' && 'Pendente'}
-            {cobranca.status === 'PAID' && 'Pago'}
-            {cobranca.status === 'OVERDUE' && 'Atrasado'}
-            {cobranca.status === 'CANCELLED' && 'Cancelado'}
+            {cobranca.status === 'PENDENTE' && 'Pendente'}
+            {cobranca.status === 'PAGA' && 'Pago'}
+            {cobranca.status === 'ATRASADA' && 'Atrasado'}
+            {cobranca.status === 'CANCELADA' && 'Cancelado'}
           </span>
         </div>
       </div>
 
-      {cobranca.status === 'PENDING' && (
+      {cobranca.status === 'PENDENTE' && (
         <button
           onClick={handlePagar}
           className="w-full bg-gradient-to-r from-blue-500 to-cyan-500 text-white font-semibold py-2 rounded-lg hover:shadow-lg transition"
@@ -82,7 +82,7 @@ export default function CobrancaCard({ cobranca, backendUrl }: CobrancaCardProps
         </button>
       )}
 
-      {cobranca.status === 'PAID' && (
+      {cobranca.status === 'PAGA' && (
         <div className="w-full bg-green-200 text-green-800 font-semibold py-2 rounded-lg text-center">
           ✅ Pagamento Confirmado
         </div>
