@@ -25,7 +25,7 @@ export default function DashboardPage({ usuario, onLogout }: DashboardPageProps)
       clienteId: 1,
       valor: 150.0,
       vencimento: 'Hoje',
-      status: 'PENDING',
+      status: 'PENDENTE',
       descricao: 'Fatura #1024 — Serviços Prestados',
     },
     {
@@ -33,7 +33,7 @@ export default function DashboardPage({ usuario, onLogout }: DashboardPageProps)
       clienteId: 1,
       valor: 250.0,
       vencimento: 'Em 5 dias',
-      status: 'PENDING',
+      status: 'PENDENTE',
       descricao: 'Fatura #1025 — Consultoria',
     },
     {
@@ -41,7 +41,7 @@ export default function DashboardPage({ usuario, onLogout }: DashboardPageProps)
       clienteId: 1,
       valor: 500.0,
       vencimento: 'Em 10 dias',
-      status: 'PENDING',
+      status: 'PENDENTE',
       descricao: 'Fatura #1026 — Desenvolvimento',
     },
   ])
