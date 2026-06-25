@@ -1,10 +1,10 @@
 export interface Cobranca {
   id: number
-  clienteId: number
+  clienteId?: number
   descricao: string
   valor: number
   vencimento: string
-  status: 'PENDENTE' | 'PAGA' | 'ATRASADA' | 'CANCELADA'
+  status: 'PENDENTE' | 'PAGA'
   checkoutUrl?: string
 }
 
