@@ -22,7 +22,6 @@ export default function DashboardPage({ usuario, onLogout }: DashboardPageProps)
   const [cobrancas] = useState<Cobranca[]>([
     {
       id: 1024,
-      clienteId: 1,
       valor: 150.0,
       vencimento: 'Hoje',
       status: 'PENDENTE',
@@ -30,7 +29,6 @@ export default function DashboardPage({ usuario, onLogout }: DashboardPageProps)
     },
     {
       id: 1025,
-      clienteId: 1,
       valor: 250.0,
       vencimento: 'Em 5 dias',
       status: 'PENDENTE',
@@ -38,7 +36,6 @@ export default function DashboardPage({ usuario, onLogout }: DashboardPageProps)
     },
     {
       id: 1026,
-      clienteId: 1,
       valor: 500.0,
       vencimento: 'Em 10 dias',
       status: 'PENDENTE',
