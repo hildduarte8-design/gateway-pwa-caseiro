@@ -17,7 +17,7 @@ app.use(cors({ origin: FRONTEND_URL }));
 app.use(express.json());
 
 // Configurar Mercado Pago
-const mpClient = new MercadoPago({
+const mpClient = new MercadoPagoConfig({
   accessToken: env.mercadoPagoAccessToken || process.env.MERCADO_PAGO_ACCESS_TOKEN,
 });
 
