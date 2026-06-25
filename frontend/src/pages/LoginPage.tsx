@@ -23,6 +23,7 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
           id: 1,
           nome: email.split('@')[0],
           email: email,
+          role: 'user',
         }
         onLogin(usuario)
       } else {
