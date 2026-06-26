@@ -15,7 +15,48 @@ const FRONTEND_URL = env.frontendUrl || process.env.FRONTEND_URL || 'http://loca
 
 app.use(cors({ origin: FRONTEND_URL }));
 app.use(express.json());
-
+// ============================================
+// ROTA TEMPORÁRIA DE SETUP DO BANCO
+// ============================================
+app.get('/api/setup-banco', async (req, res) => {
+  if (req.query.senha !== process.env.SETUP_SECRET) {
+    return res.status(403).send('<h1>🚫 Acesso negado.</h1>');
+  }
+  try {
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS clientes (
+        id SERIAL PRIMARY KEY,
+        nome TEXT NOT NULL,
+        subscription JSONB NOT NULL,
+        criado_em TIMESTAMP DEFAULT NOW()
+      );
+      CREATE TABLE IF NOT EXISTS push_subscriptions (
+        id SERIAL PRIMARY KEY,
+        customer_id TEXT,
+        endpoint TEXT UNIQUE NOT NULL,
+        p256dh TEXT NOT NULL,
+        auth TEXT NOT NULL,
+        subscription JSONB NOT NULL,
+        user_agent TEXT,
+        created_at TIMESTAMP DEFAULT NOW(),
+        updated_at TIMESTAMP DEFAULT NOW()
+      );
+      CREATE TABLE IF NOT EXISTS cobrancas (
+        id SERIAL PRIMARY KEY,
+        cliente_id INT,
+        valor DECIMAL(10,2) NOT NULL,
+        descricao TEXT,
+        vencimento DATE,
+        status TEXT DEFAULT 'PENDENTE',
+        checkout_url TEXT,
+        criado_em TIMESTAMP DEFAULT NOW()
+      );
+    `);
+    res.send('<h1>✅ Tabelas criadas com sucesso!</h1>');
+  } catch (error) {
+    res.send('<h1>❌ Erro:</h1><p>' + error.message + '</p>');
+  }
+});
 // Configurar Mercado Pago
 const mpClient = new MercadoPagoConfig({
   accessToken: env.mercadoPagoAccessToken || process.env.MERCADO_PAGO_ACCESS_TOKEN,
