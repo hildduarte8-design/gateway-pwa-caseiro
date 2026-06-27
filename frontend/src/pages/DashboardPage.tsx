@@ -19,33 +19,27 @@ interface DashboardPageProps {
 const BACKEND_URL = import.meta.env.VITE_API_URL || 'http://localhost:3333'
 
 export default function DashboardPage({ usuario, onLogout }: DashboardPageProps) {
-  const [cobrancas] = useState<Cobranca[]>([
-    {
-      id: 1024,
-      valor: 150.0,
-      vencimento: 'Hoje',
-      status: 'PENDENTE',
-      descricao: 'Fatura #1024 — Serviços Prestados',
-    },
-    {
-      id: 1025,
-      valor: 250.0,
-      vencimento: 'Em 5 dias',
-      status: 'PENDENTE',
-      descricao: 'Fatura #1025 — Consultoria',
-    },
-    {
-      id: 1026,
-      valor: 500.0,
-      vencimento: 'Em 10 dias',
-      status: 'PENDENTE',
-      descricao: 'Fatura #1026 — Desenvolvimento',
-    },
-  ])
-
+  const [cobrancas, setCobrancas] = useState<Cobranca[]>([])
+  const [carregando, setCarregando] = useState(true)
   const [notificacoesAtivas, setNotificacoesAtivas] = useState(false)
   const [swRegistration, setSwRegistration] = useState<ServiceWorkerRegistration | null>(null)
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null)
+
+  // Buscar cobranças do backend
+  useEffect(() => {
+    const buscarCobrancas = async () => {
+      try {
+        const response = await fetch(`${BACKEND_URL}/api/cobrancas/${usuario.id}`)
+        const data = await response.json()
+        setCobrancas(data.data || [])
+      } catch (err) {
+        console.error('Erro ao buscar cobranças:', err)
+      } finally {
+        setCarregando(false)
+      }
+    }
+    buscarCobrancas()
+  }, [usuario.id])
 
   // Inicializar Service Worker
   useEffect(() => {
@@ -55,15 +49,12 @@ export default function DashboardPage({ usuario, onLogout }: DashboardPageProps)
     }
     init()
 
-    // Capturar evento de instalação do PWA
     const handleBeforeInstall = (e: Event) => {
       e.preventDefault()
       setDeferredPrompt(e)
-      console.log('PWA pronto para instalar!')
     }
 
     window.addEventListener('beforeinstallprompt', handleBeforeInstall)
-
     return () => {
       window.removeEventListener('beforeinstallprompt', handleBeforeInstall)
     }
@@ -74,16 +65,12 @@ export default function DashboardPage({ usuario, onLogout }: DashboardPageProps)
       alert('Aguarde o app carregar completamente')
       return
     }
-
     try {
       const vapidPublicKey = await getVapidPublicKey()
       const subscription = await subscribeToPushNotifications(swRegistration, vapidPublicKey)
-
       if (subscription) {
         const success = await sendSubscriptionToBackend(subscription, String(usuario.id))
-        if (success) {
-          setNotificacoesAtivas(true)
-        }
+        if (success) setNotificacoesAtivas(true)
       }
     } catch (err) {
       console.error('Erro ao ativar notificações:', err)
@@ -106,16 +93,11 @@ export default function DashboardPage({ usuario, onLogout }: DashboardPageProps)
       alert('O navegador ainda não liberou a instalação. Tente novamente em alguns segundos.')
       return
     }
-
     deferredPrompt.prompt()
     const { outcome } = await deferredPrompt.userChoice
-
     if (outcome === 'accepted') {
       console.log('✅ Usuário aceitou instalar o PWA')
-    } else {
-      console.log('❌ Usuário recusou instalar o PWA')
     }
-
     setDeferredPrompt(null)
   }
 
@@ -124,7 +106,6 @@ export default function DashboardPage({ usuario, onLogout }: DashboardPageProps)
       <Header usuario={usuario} onLogout={onLogout} />
 
       <div className="max-w-6xl mx-auto px-4 py-8">
-        {/* Status de Notificações */}
         <NotificacaoStatus
           ativa={notificacoesAtivas}
           onAtivar={handleAtivarNotificacoes}
@@ -132,17 +113,21 @@ export default function DashboardPage({ usuario, onLogout }: DashboardPageProps)
           onInstalar={handleInstalarApp}
         />
 
-        {/* Seção de Cobranças */}
         <div className="mt-8">
           <h2 className="text-2xl font-bold text-gray-800 mb-6">Cobranças Ativas</h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {cobrancas.map((cobranca) => (
-              <CobrancaCard key={cobranca.id} cobranca={cobranca} backendUrl={BACKEND_URL} />
-            ))}
-          </div>
+          {carregando ? (
+            <p className="text-gray-500">Carregando cobranças...</p>
+          ) : cobrancas.length === 0 ? (
+            <p className="text-gray-500">Nenhuma cobrança encontrada.</p>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {cobrancas.map((cobranca) => (
+                <CobrancaCard key={cobranca.id} cobranca={cobranca} backendUrl={BACKEND_URL} />
+              ))}
+            </div>
+          )}
         </div>
 
-        {/* Info Footer */}
         <div className="mt-12 p-6 bg-blue-50 border-2 border-blue-300 rounded-lg">
           <p className="text-sm text-blue-800">
             <strong>💡 Dica:</strong> Ative as notificações para receber alertas quando suas cobranças
