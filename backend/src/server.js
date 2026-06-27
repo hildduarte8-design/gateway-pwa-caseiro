@@ -207,7 +207,22 @@ app.post('/api/testar-envio-whatsapp', async (req, res) => {
     res.status(500).json({ message: error.message || 'Erro ao testar envio.' });
   }
 });
-
+// ============================================
+// ROTA TEMPORÁRIA — SEED TELEFONE
+// ============================================
+app.get('/api/seed-telefone', async (req, res) => {
+  if (req.query.senha !== process.env.SETUP_SECRET) {
+    return res.status(403).send('<h1>🚫 Acesso negado.</h1>');
+  }
+  try {
+    await pool.query(`
+      UPDATE clientes SET telefone = '55XXXXXXXXXXX' WHERE id = 1;
+    `);
+    res.send('<h1>✅ Telefone atualizado!</h1>');
+  } catch (error) {
+    res.send('<h1>❌ Erro:</h1><p>' + error.message + '</p>');
+  }
+});
 // ============================================
 // 404
 // ============================================
