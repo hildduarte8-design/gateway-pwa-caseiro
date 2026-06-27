@@ -16,10 +16,11 @@ const FRONTEND_URL = env.frontendUrl || process.env.FRONTEND_URL || 'http://loca
 
 app.use(cors({ origin: FRONTEND_URL }));
 app.use(express.json());
-// Iniciar Cron de Cobranças ao ligar o servidor
 iniciarCronCobrancas();
 
-// ROTA TEMPORÁRIA PARA INSERIR DADOS DE TESTE
+// ============================================
+// ROTA TEMPORÁRIA — SEED
+// ============================================
 app.get('/api/seed-dados', async (req, res) => {
   if (req.query.senha !== process.env.SETUP_SECRET) {
     return res.status(403).send('<h1>🚫 Acesso negado.</h1>');
@@ -33,6 +34,24 @@ app.get('/api/seed-dados', async (req, res) => {
         (1, 500.00, 'Fatura #1026 — Desenvolvimento', CURRENT_DATE + 10, 'PENDENTE');
     `);
     res.send('<h1>✅ Dados de teste inseridos!</h1>');
+  } catch (error) {
+    res.send('<h1>❌ Erro:</h1><p>' + error.message + '</p>');
+  }
+});
+
+// ============================================
+// ROTA TEMPORÁRIA — MIGRATION TELEFONE
+// ============================================
+app.get('/api/migration-telefone', async (req, res) => {
+  if (req.query.senha !== process.env.SETUP_SECRET) {
+    return res.status(403).send('<h1>🚫 Acesso negado.</h1>');
+  }
+  try {
+    await pool.query(`
+      ALTER TABLE clientes 
+      ADD COLUMN IF NOT EXISTS telefone VARCHAR(20) NOT NULL DEFAULT '';
+    `);
+    res.send('<h1>✅ Campo telefone adicionado!</h1>');
   } catch (error) {
     res.send('<h1>❌ Erro:</h1><p>' + error.message + '</p>');
   }
@@ -68,13 +87,10 @@ app.get('/api/vapid-public-key', (req, res) => {
 app.post('/api/registar-token', async (req, res) => {
   try {
     const { customerId, subscription, userAgent } = req.body;
-
     if (!subscription || !subscription.endpoint) {
       return res.status(400).json({ message: 'Subscription inválida.' });
     }
-
     const result = await saveSubscription({ customerId, subscription, userAgent });
-
     res.status(201).json({ message: 'Token registado com sucesso.', data: result });
   } catch (err) {
     console.error('[POST /api/registar-token]', err);
@@ -88,9 +104,7 @@ app.post('/api/registar-token', async (req, res) => {
 app.post('/api/simular-cron-vencimento', async (req, res) => {
   try {
     const { customerId, cobrancaId, modo = 'lote' } = req.body;
-
     const result = await simulateDueNotifications({ customerId, cobrancaId, modo });
-
     res.json({
       message: `Notificações simuladas. Enviadas: ${result.enviados}/${result.totalSelecionados}`,
       data: result,
@@ -107,13 +121,11 @@ app.post('/api/simular-cron-vencimento', async (req, res) => {
 app.get('/api/cobrancas/:customerId', async (req, res) => {
   try {
     const { customerId } = req.params;
-
     const { rows } = await pool.query(
       `SELECT id, cliente_id as "clienteId", descricao, valor, vencimento, status, checkout_url as "checkoutUrl"
        FROM cobrancas WHERE cliente_id = $1 ORDER BY vencimento DESC`,
       [customerId]
     );
-
     res.json({ data: rows, total: rows.length });
   } catch (err) {
     console.error('[GET /api/cobrancas]', err);
@@ -127,13 +139,10 @@ app.get('/api/cobrancas/:customerId', async (req, res) => {
 app.post('/api/gerar-pagamento', async (req, res) => {
   try {
     const { customerId, cobrancaId, valor, descricao } = req.body;
-
     if (!customerId || !cobrancaId || !valor) {
       return res.status(400).json({ message: 'customerId, cobrancaId e valor são obrigatórios.' });
     }
-
     const preference = new Preference(mpClient);
-
     const result = await preference.create({
       body: {
         items: [
@@ -154,15 +163,12 @@ app.post('/api/gerar-pagamento', async (req, res) => {
         external_reference: `${customerId}-${cobrancaId}`,
       },
     });
-
-    // Salvar URL no banco
     if (result.id) {
       await pool.query(
         `UPDATE cobrancas SET checkout_url = $1 WHERE id = $2`,
         [result.init_point, cobrancaId]
       );
     }
-
     res.json({
       message: 'Checkout criado com sucesso.',
       checkoutUrl: result.init_point,
@@ -195,10 +201,7 @@ app.post('/api/webhook/mercado-pago', async (req, res) => {
 app.post('/api/testar-envio-whatsapp', async (req, res) => {
   try {
     const resultado = await testarEnvioManual();
-    res.json({
-      message: 'Teste de envio executado.',
-      resultado,
-    });
+    res.json({ message: 'Teste de envio executado.', resultado });
   } catch (error) {
     console.error('[POST /api/testar-envio-whatsapp]', error);
     res.status(500).json({ message: error.message || 'Erro ao testar envio.' });
@@ -211,17 +214,7 @@ app.post('/api/testar-envio-whatsapp', async (req, res) => {
 app.use((req, res) => {
   res.status(404).json({ message: `Rota não encontrada: ${req.method} ${req.path}` });
 });
-  try {
-    const resultado = await testarEnvioManual();
-    res.json({
-      message: 'Teste de envio executado.',
-      resultado,
-    });
-  } catch (error) {
-    console.error('[POST /api/testar-envio-whatsapp]', error);
-    res.status(500).json({ message: error.message || 'Erro ao testar envio.' });
-  }
-});
+
 // ============================================
 // INICIAR
 // ============================================
