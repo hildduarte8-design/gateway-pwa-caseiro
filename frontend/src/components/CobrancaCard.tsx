@@ -58,7 +58,7 @@ export default function CobrancaCard({ cobranca, backendUrl }: CobrancaCardProps
         </div>
         <div className="flex justify-between items-center">
           <span className="text-gray-600">Vencimento:</span>
-          <span className={`font-semibold ${colors.text}`}>{cobranca.vencimento}</span>
+          <span className={`font-semibold ${colors.text}`}>{new Date(cobranca.vencimento).toLocaleDateString('pt-BR')}</span>
         </div>
         <div className="flex justify-between items-center">
           <span className="text-gray-600">Status:</span>
