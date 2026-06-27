@@ -53,7 +53,7 @@ export default function CobrancaCard({ cobranca, backendUrl }: CobrancaCardProps
         <div className="flex justify-between items-center">
           <span className="text-gray-600">Valor:</span>
           <span className="font-bold text-lg text-gray-800">
-            R$ {cobranca.valor.toFixed(2)}
+            R$ {Number(cobranca.valor).toFixed(2)}
           </span>
         </div>
         <div className="flex justify-between items-center">
