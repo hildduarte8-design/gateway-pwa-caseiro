@@ -1,9 +1,11 @@
-export interface Cobranca {
+export interface Usuario {
   id: number;
-  clienteId?: number;
-  valor: number;
-  vencimento: string;
-  status: 'PENDENTE' | 'PAGA';
-  descricao: string;
-  checkoutUrl?: string;
+  email: string;
+  nome: string;
+  role: 'gestor' | 'cliente';
+}
+
+export interface NotificacaoStatus {
+  ativada: boolean;
+  mensagem: string;
 }
