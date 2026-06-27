@@ -24,6 +24,7 @@ export default function DashboardPage({ usuario, onLogout }: DashboardPageProps)
   const [notificacoesAtivas, setNotificacoesAtivas] = useState(false)
   const [swRegistration, setSwRegistration] = useState<ServiceWorkerRegistration | null>(null)
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null)
+  const [appInstalado, setAppInstalado] = useState(false)
 
   // Buscar cobranças do backend
   useEffect(() => {
@@ -41,7 +42,7 @@ export default function DashboardPage({ usuario, onLogout }: DashboardPageProps)
     buscarCobrancas()
   }, [usuario.id])
 
-  // Inicializar Service Worker
+  // Inicializar Service Worker e PWA
   useEffect(() => {
     const init = async () => {
       const reg = await registerServiceWorker()
@@ -49,14 +50,27 @@ export default function DashboardPage({ usuario, onLogout }: DashboardPageProps)
     }
     init()
 
+    // Esconde botão se já está instalado
+    if (window.matchMedia('(display-mode: standalone)').matches) {
+      setAppInstalado(true)
+    }
+
     const handleBeforeInstall = (e: Event) => {
       e.preventDefault()
       setDeferredPrompt(e)
     }
 
+    const handleAppInstalled = () => {
+      setAppInstalado(true)
+      setDeferredPrompt(null)
+    }
+
     window.addEventListener('beforeinstallprompt', handleBeforeInstall)
+    window.addEventListener('appinstalled', handleAppInstalled)
+
     return () => {
       window.removeEventListener('beforeinstallprompt', handleBeforeInstall)
+      window.removeEventListener('appinstalled', handleAppInstalled)
     }
   }, [])
 
@@ -108,6 +122,7 @@ export default function DashboardPage({ usuario, onLogout }: DashboardPageProps)
       <div className="max-w-6xl mx-auto px-4 py-8">
         <NotificacaoStatus
           ativa={notificacoesAtivas}
+          appInstalado={appInstalado}
           onAtivar={handleAtivarNotificacoes}
           onDisparar={handleDispararNotificacao}
           onInstalar={handleInstalarApp}
