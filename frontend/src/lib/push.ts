@@ -18,7 +18,7 @@ export async function requestNotificationPermission(): Promise<boolean> {
   return false
 }
 
-export function urlBase64ToUint8Array(base64String: string): BufferSource {
+export function urlBase64ToUint8Array(base64String: string): Uint8Array {
   const padding = '='.repeat((4 - (base64String.length % 4)) % 4)
   const base64 = (base64String + padding)
     .replace(/\-/g, '+')
@@ -62,7 +62,7 @@ export async function subscribeToPushNotifications(
       return null
     }
 
-    const applicationServerKey = urlBase64ToUint8Array(vapidPublicKey)
+    const applicationServerKey = urlBase64ToUint8Array(vapidPublicKey) as any
 
     const subscription = await registration.pushManager.subscribe({
       userVisibleOnly: true,
