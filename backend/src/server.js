@@ -216,7 +216,7 @@ app.get('/api/seed-telefone', async (req, res) => {
   }
   try {
     await pool.query(`
-      UPDATE clientes SET telefone = '55XXXXXXXXXXX' WHERE id = 1;
+      UPDATE clientes SET telefone = '5516992488817' WHERE id = 1;
     `);
     res.send('<h1>✅ Telefone atualizado!</h1>');
   } catch (error) {
