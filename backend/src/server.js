@@ -1,11 +1,13 @@
 import express from 'express';
 import cors from 'cors';
 import 'dotenv/config';
+import qrcode from 'qrcode';
 import { pool } from './db.js';
 import { saveSubscription, simulateDueNotifications } from './services/pushService.js';
 import { env } from './config/env.js';
 import { MercadoPagoConfig, Preference } from 'mercadopago';
 import { iniciarCronCobrancas, testarEnvioManual } from './services/cronService.js';
+import { getCurrentQR } from './services/whatsappSession.js';
 
 // ============================================
 // SETUP
@@ -52,6 +54,21 @@ app.get('/api/migration-telefone', async (req, res) => {
       ADD COLUMN IF NOT EXISTS telefone VARCHAR(20) NOT NULL DEFAULT '';
     `);
     res.send('<h1>✅ Campo telefone adicionado!</h1>');
+  } catch (error) {
+    res.send('<h1>❌ Erro:</h1><p>' + error.message + '</p>');
+  }
+});
+
+// ============================================
+// ROTA TEMPORÁRIA — SEED TELEFONE
+// ============================================
+app.get('/api/seed-telefone', async (req, res) => {
+  if (req.query.senha !== process.env.SETUP_SECRET) {
+    return res.status(403).send('<h1>🚫 Acesso negado.</h1>');
+  }
+  try {
+    await pool.query(`UPDATE clientes SET telefone = '5533974007275' WHERE id = 1;`);
+    res.send('<h1>✅ Telefone atualizado!</h1>');
   } catch (error) {
     res.send('<h1>❌ Erro:</h1><p>' + error.message + '</p>');
   }
@@ -207,28 +224,10 @@ app.post('/api/testar-envio-whatsapp', async (req, res) => {
     res.status(500).json({ message: error.message || 'Erro ao testar envio.' });
   }
 });
-// ============================================
-// ROTA TEMPORÁRIA — SEED TELEFONE
-// ============================================
-app.get('/api/seed-telefone', async (req, res) => {
-  if (req.query.senha !== process.env.SETUP_SECRET) {
-    return res.status(403).send('<h1>🚫 Acesso negado.</h1>');
-  }
-  try {
-    await pool.query(`
-      UPDATE clientes SET telefone = '5516992488817' WHERE id = 1;
-    `);
-    res.send('<h1>✅ Telefone atualizado!</h1>');
-  } catch (error) {
-    res.send('<h1>❌ Erro:</h1><p>' + error.message + '</p>');
-  }
-});
+
 // ============================================
 // 7. QR CODE WHATSAPP
 // ============================================
-import { getCurrentQR } from './services/whatsappSession.js';
-import qrcode from 'qrcode';
-
 app.get('/api/whatsapp-qr', async (req, res) => {
   const qr = getCurrentQR();
   if (!qr) {
@@ -241,6 +240,7 @@ app.get('/api/whatsapp-qr', async (req, res) => {
     res.status(500).send('Erro ao gerar QR');
   }
 });
+
 // ============================================
 // 404
 // ============================================
