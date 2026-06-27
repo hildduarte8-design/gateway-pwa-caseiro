@@ -5,6 +5,7 @@ import { pool } from './db.js';
 import { saveSubscription, simulateDueNotifications } from './services/pushService.js';
 import { env } from './config/env.js';
 import { MercadoPagoConfig, Preference } from 'mercadopago';
+import { iniciarCronCobrancas, testarEnvioManual } from './services/cronService.js';
 
 // ============================================
 // SETUP
