@@ -132,9 +132,9 @@ async function enviarCobrancas(cobrancas) {
 export function iniciarCronCobrancas() {
   console.log('🕐 Agendador de cobranças iniciado. Rodarà às 09:00 diariamente.');
 
-  // ALTERNAR AQUI: use o schedule de TESTE ou PRODUÇÃO
+// ALTERNAR AQUI: use o schedule de TESTE ou PRODUÇÃO
   const schedule = '0 9 * * *'; // Produção: 09:00 todos os dias
-  // const schedule = '*/5 * * * *'; // Teste: a cada 5 minutos
+  // const schedule = '0-59/5 * * * *'; // Teste: a cada 5 minutos
 
   cron.schedule(schedule, async () => {
     console.log('\n' + '='.repeat(60));
