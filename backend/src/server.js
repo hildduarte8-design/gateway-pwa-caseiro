@@ -16,6 +16,25 @@ const FRONTEND_URL = env.frontendUrl || process.env.FRONTEND_URL || 'http://loca
 app.use(cors({ origin: FRONTEND_URL }));
 app.use(express.json());
 
+// ROTA TEMPORÁRIA PARA INSERIR DADOS DE TESTE
+app.get('/api/seed-dados', async (req, res) => {
+  if (req.query.senha !== process.env.SETUP_SECRET) {
+    return res.status(403).send('<h1>🚫 Acesso negado.</h1>');
+  }
+  try {
+    await pool.query(`
+      INSERT INTO cobrancas (cliente_id, valor, descricao, vencimento, status)
+      VALUES
+        (1, 150.00, 'Fatura #1024 — Serviços Prestados', CURRENT_DATE, 'PENDENTE'),
+        (1, 250.00, 'Fatura #1025 — Consultoria', CURRENT_DATE + 5, 'PENDENTE'),
+        (1, 500.00, 'Fatura #1026 — Desenvolvimento', CURRENT_DATE + 10, 'PENDENTE');
+    `);
+    res.send('<h1>✅ Dados de teste inseridos!</h1>');
+  } catch (error) {
+    res.send('<h1>❌ Erro:</h1><p>' + error.message + '</p>');
+  }
+});
+
 // Configurar Mercado Pago
 const mpClient = new MercadoPagoConfig({
   accessToken: env.mercadoPagoAccessToken || process.env.MERCADO_PAGO_ACCESS_TOKEN,
