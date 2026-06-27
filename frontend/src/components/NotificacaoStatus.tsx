@@ -1,5 +1,6 @@
 interface NotificacaoStatusProps {
   ativa: boolean
+  appInstalado: boolean
   onAtivar: () => void
   onDisparar: () => void
   onInstalar: () => void
@@ -7,6 +8,7 @@ interface NotificacaoStatusProps {
 
 export default function NotificacaoStatus({
   ativa,
+  appInstalado,
   onAtivar,
   onDisparar,
   onInstalar,
@@ -28,25 +30,14 @@ export default function NotificacaoStatus({
             {ativa ? '✅' : '🔔'}
           </div>
           <div>
-            <h3
-              className={`font-bold text-lg ${
-                ativa ? 'text-green-800' : 'text-yellow-800'
-              }`}
-            >
+            <h3 className={`font-bold text-lg ${ativa ? 'text-green-800' : 'text-yellow-800'}`}>
               {ativa ? 'Notificações Ativas' : 'Ativar Notificações'}
             </h3>
-            <p
-              className={`text-sm ${
-                ativa ? 'text-green-700' : 'text-yellow-700'
-              }`}
-            >
-              {ativa
-                ? 'Você receberá alertas de cobrança'
-                : 'Clique para receber alertas em tempo real'}
+            <p className={`text-sm ${ativa ? 'text-green-700' : 'text-yellow-700'}`}>
+              {ativa ? 'Você receberá alertas de cobrança' : 'Clique para receber alertas em tempo real'}
             </p>
           </div>
         </div>
-
         {!ativa && (
           <button
             onClick={onAtivar}
@@ -55,7 +46,6 @@ export default function NotificacaoStatus({
             🔔 Ativar Notificações
           </button>
         )}
-
         {ativa && (
           <div className="space-y-2">
             <p className="text-sm text-green-700">✓ Push notifications ativadas</p>
@@ -71,26 +61,43 @@ export default function NotificacaoStatus({
       </div>
 
       {/* Instalação do App */}
-      <div className="bg-blue-50 rounded-lg p-6 border-2 border-blue-300">
-        <div className="flex items-center gap-3 mb-4">
-          <div className="w-12 h-12 rounded-full flex items-center justify-center bg-blue-200">
-            📱
+      {!appInstalado && (
+        <div className="bg-blue-50 rounded-lg p-6 border-2 border-blue-300">
+          <div className="flex items-center gap-3 mb-4">
+            <div className="w-12 h-12 rounded-full flex items-center justify-center bg-blue-200">
+              📱
+            </div>
+            <div>
+              <h3 className="font-bold text-lg text-blue-800">Instalar App</h3>
+              <p className="text-sm text-blue-700">Adicione à tela inicial</p>
+            </div>
           </div>
-          <div>
-            <h3 className="font-bold text-lg text-blue-800">Instalar App</h3>
-            <p className="text-sm text-blue-700">Adicione à tela inicial</p>
+          <p className="text-sm text-blue-700 mb-3">
+            Um ícone aparecerá quando você abrir em um navegador mobile-friendly
+          </p>
+          <button
+            onClick={onInstalar}
+            className="w-full bg-gradient-to-r from-blue-500 to-cyan-500 text-white font-semibold py-2 rounded-lg hover:shadow-lg transition"
+          >
+            📥 Instalar App
+          </button>
+        </div>
+      )}
+
+      {/* App já instalado */}
+      {appInstalado && (
+        <div className="bg-green-50 rounded-lg p-6 border-2 border-green-300">
+          <div className="flex items-center gap-3">
+            <div className="w-12 h-12 rounded-full flex items-center justify-center bg-green-200">
+              ✅
+            </div>
+            <div>
+              <h3 className="font-bold text-lg text-green-800">App Instalado</h3>
+              <p className="text-sm text-green-700">Você já está usando o app instalado</p>
+            </div>
           </div>
         </div>
-        <p className="text-sm text-blue-700 mb-3">
-          Um ícone aparecerá quando você abrir em um navegador mobile-friendly
-        </p>
-        <button
-          onClick={onInstalar}
-          className="w-full bg-gradient-to-r from-blue-500 to-cyan-500 text-white font-semibold py-2 rounded-lg hover:shadow-lg transition"
-        >
-          📥 Instalar App
-        </button>
-      </div>
+      )}
     </div>
   )
 }
