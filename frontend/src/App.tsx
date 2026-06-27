@@ -4,7 +4,10 @@ import LoginPage from './pages/LoginPage'
 import DashboardPage from './pages/DashboardPage'
 
 export default function App() {
-  const [usuario, setUsuario] = useState<Usuario | null>(null)
+  const [usuario, setUsuario] = useState<Usuario | null>(() => {
+    const saved = localStorage.getItem('usuario')
+    return saved ? JSON.parse(saved) : null
+  })
 
   const handleLogin = (u: Usuario) => {
     setUsuario(u)
@@ -16,13 +19,7 @@ export default function App() {
     localStorage.removeItem('usuario')
   }
 
-  // Verificar se há usuário armazenado
   if (!usuario) {
-    const saved = localStorage.getItem('usuario')
-    if (saved) {
-      setUsuario(JSON.parse(saved))
-      return <DashboardPage usuario={JSON.parse(saved)} onLogout={handleLogout} />
-    }
     return <LoginPage onLogin={handleLogin} />
   }
 
