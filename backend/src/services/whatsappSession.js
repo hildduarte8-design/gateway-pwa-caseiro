@@ -1,4 +1,4 @@
-import makeWASocket, { Browsers, useMultiFileAuthState } from '@whiskeysockets/baileys';
+import makeWASocket, { Browsers, useMultiFileAuthState, DisconnectReason } from '@whiskeysockets/baileys';
 import P from 'pino';
 import fs from 'fs';
 
@@ -10,6 +10,11 @@ if (!fs.existsSync(SESSION_DIR)) {
 
 let sock = null;
 let isConnecting = false;
+let currentQR = null;
+
+export function getCurrentQR() {
+  return currentQR;
+}
 
 export async function connectWhatsApp() {
   if (sock && sock.ws && sock.ws.readyState === 1) {
@@ -17,8 +22,7 @@ export async function connectWhatsApp() {
     return sock;
   }
 
-  if (isConnecting) {
-    console.log('Conexão em progresso...');
+  if (isConnecting && sock) {
     return new Promise((resolve) => {
       const interval = setInterval(() => {
         if (sock && sock.ws && sock.ws.readyState === 1) {
@@ -30,30 +34,39 @@ export async function connectWhatsApp() {
   }
 
   isConnecting = true;
+  currentQR = null;
 
   try {
     const { state, saveCreds } = await useMultiFileAuthState(SESSION_DIR);
 
     sock = makeWASocket({
       auth: state,
-      printQRInTerminal: true,
+      printQRInTerminal: false,
       logger: P({ level: 'silent' }),
       browser: Browsers.ubuntu('Chrome'),
     });
 
     sock.ev.on('creds.update', saveCreds);
 
-    await new Promise((resolve, reject) => {
-      const timeout = setTimeout(() => reject(new Error('Timeout ao conectar')), 60000);
+    return new Promise((resolve, reject) => {
+      const timeout = setTimeout(() => {
+        reject(new Error('Timeout ao conectar — escaneie o QR em /api/whatsapp-qr'));
+      }, 120000);
 
       sock.ev.on('connection.update', (update) => {
-        const { connection } = update;
+        const { connection, qr } = update;
+
+        if (qr) {
+          currentQR = qr;
+          console.log('QR disponível em: /api/whatsapp-qr');
+        }
 
         if (connection === 'open') {
           clearTimeout(timeout);
+          currentQR = null;
           console.log('WhatsApp conectado!');
           isConnecting = false;
-          resolve();
+          resolve(sock);
         }
 
         if (connection === 'close') {
@@ -61,12 +74,11 @@ export async function connectWhatsApp() {
           console.log('Conexão fechada.');
           sock = null;
           isConnecting = false;
+          currentQR = null;
           reject(new Error('Conexão fechada antes de abrir'));
         }
       });
     });
-
-    return sock;
   } catch (error) {
     console.error('Erro ao conectar WhatsApp:', error.message);
     isConnecting = false;
