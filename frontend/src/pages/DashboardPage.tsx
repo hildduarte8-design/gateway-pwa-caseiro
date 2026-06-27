@@ -42,13 +42,18 @@ export default function DashboardPage({ usuario, onLogout }: DashboardPageProps)
     buscarCobrancas()
   }, [usuario.id])
 
-  // Inicializar Service Worker e PWA
+ // Inicializar Service Worker e PWA
   useEffect(() => {
     const init = async () => {
       const reg = await registerServiceWorker()
       setSwRegistration(reg)
     }
     init()
+
+    // 👇 AS 3 LINHAS NOVAS QUE CURAM A AMNÉSIA DAS NOTIFICAÇÕES 👇
+    if ('Notification' in window && Notification.permission === 'granted') {
+      setNotificacoesAtivas(true)
+    }
 
     // Esconde botão se já está instalado
     if (window.matchMedia('(display-mode: standalone)').matches) {
