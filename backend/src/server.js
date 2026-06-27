@@ -16,6 +16,8 @@ const FRONTEND_URL = env.frontendUrl || process.env.FRONTEND_URL || 'http://loca
 
 app.use(cors({ origin: FRONTEND_URL }));
 app.use(express.json());
+// Iniciar Cron de Cobranças ao ligar o servidor
+iniciarCronCobrancas();
 
 // ROTA TEMPORÁRIA PARA INSERIR DADOS DE TESTE
 app.get('/api/seed-dados', async (req, res) => {
@@ -188,12 +190,38 @@ app.post('/api/webhook/mercado-pago', async (req, res) => {
 });
 
 // ============================================
+// 6. TESTAR ENVIO WHATSAPP MANUALMENTE
+// ============================================
+app.post('/api/testar-envio-whatsapp', async (req, res) => {
+  try {
+    const resultado = await testarEnvioManual();
+    res.json({
+      message: 'Teste de envio executado.',
+      resultado,
+    });
+  } catch (error) {
+    console.error('[POST /api/testar-envio-whatsapp]', error);
+    res.status(500).json({ message: error.message || 'Erro ao testar envio.' });
+  }
+});
+
+// ============================================
 // 404
 // ============================================
 app.use((req, res) => {
   res.status(404).json({ message: `Rota não encontrada: ${req.method} ${req.path}` });
 });
-
+  try {
+    const resultado = await testarEnvioManual();
+    res.json({
+      message: 'Teste de envio executado.',
+      resultado,
+    });
+  } catch (error) {
+    console.error('[POST /api/testar-envio-whatsapp]', error);
+    res.status(500).json({ message: error.message || 'Erro ao testar envio.' });
+  }
+});
 // ============================================
 // INICIAR
 // ============================================
