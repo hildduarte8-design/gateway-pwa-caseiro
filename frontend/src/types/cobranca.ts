@@ -12,5 +12,15 @@ export interface Usuario {
   id: number
   nome: string
   email: string
+  clienteId: number
+  telefone?: string
+  servicoContratado?: string
+  diaVencimento?: number
+  fotoUrl?: string
   role?: string
+}
+
+export interface AuthResponse {
+  token: string
+  usuario: Usuario
 }
