@@ -1,13 +1,11 @@
 import express from 'express';
 import cors from 'cors';
 import 'dotenv/config';
-import qrcode from 'qrcode';
 import { pool } from './db.js';
 import { saveSubscription, simulateDueNotifications } from './services/pushService.js';
 import { env } from './config/env.js';
 import { MercadoPagoConfig, Preference } from 'mercadopago';
 import { iniciarCronCobrancas, testarEnvioManual } from './services/cronService.js';
-import { getCurrentQR } from './services/whatsappSession.js';
 
 // ============================================
 // SETUP
@@ -224,22 +222,7 @@ app.post('/api/testar-envio-whatsapp', async (req, res) => {
     res.status(500).json({ message: error.message || 'Erro ao testar envio.' });
   }
 });
-
-// ============================================
-// 7. QR CODE WHATSAPP
-// ============================================
-app.get('/api/whatsapp-qr', async (req, res) => {
-  const qr = getCurrentQR();
-  if (!qr) {
-    return res.send('<h1>Nenhum QR disponível. Dispare /api/testar-envio-whatsapp primeiro.</h1>');
-  }
-  try {
-    const qrImage = await qrcode.toDataURL(qr);
-    res.send(`<html><body style="text-align:center"><h2>Escaneie com o WhatsApp</h2><img src="${qrImage}" /></body></html>`);
-  } catch (e) {
-    res.status(500).send('Erro ao gerar QR');
-  }
-});
+  
 
 // ============================================
 // 404
