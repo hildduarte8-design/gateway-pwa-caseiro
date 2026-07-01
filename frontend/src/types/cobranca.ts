@@ -17,10 +17,15 @@ export interface Usuario {
   servicoContratado?: string
   diaVencimento?: number
   fotoUrl?: string
-  role?: string
+  role?: 'gestor' | 'cliente'
 }
 
 export interface AuthResponse {
   token: string
   usuario: Usuario
+}
+
+export interface NotificacaoStatus {
+  ativada: boolean
+  mensagem: string
 }
