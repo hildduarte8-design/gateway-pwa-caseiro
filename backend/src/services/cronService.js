@@ -1,6 +1,5 @@
 import cron from 'node-cron';
 import { pool } from '../db.js';
-import { sendWhatsAppMessage, connectWhatsApp, disconnectWhatsApp } from './whatsappSession.js';
 
 async function buscarCobrancasVencendoHoje() {
   try {
@@ -99,7 +98,6 @@ export function iniciarCronCobrancas() {
 
     try {
       const cobrancas = await buscarCobrancasVencendoHoje();
-      const resultado = await enviarCobrancas(cobrancas);
       console.log(`Enviados: ${resultado.enviados} | Falhados: ${resultado.falhados} | Total: ${resultado.total}`);
     } catch (error) {
       console.error('ERRO CRÍTICO no Cron:', error.message);
