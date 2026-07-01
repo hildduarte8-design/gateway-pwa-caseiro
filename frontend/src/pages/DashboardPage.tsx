@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { Cobranca, Usuario } from '../types'
+import { Cobranca, Usuario } from '../types/cobranca'
 import CobrancaCard from '../components/CobrancaCard'
 import Header from '../components/Header'
 import NotificacaoStatus from '../components/NotificacaoStatus'
