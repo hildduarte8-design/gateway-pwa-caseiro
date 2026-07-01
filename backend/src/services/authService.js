@@ -5,6 +5,14 @@ import { pool } from '../db.js';
 const JWT_SECRET = process.env.JWT_SECRET || 'imperial-secret-key';
 const SALT_ROUNDS = 10;
 
+export async function atualizarFotoPerfil(clienteId, fotoUrl) {
+  const { rows } = await pool.query(
+    `UPDATE clientes SET foto_url = $1 WHERE id = $2 RETURNING id, foto_url`,
+    [fotoUrl, clienteId]
+  );
+  return rows[0];
+}
+
 export async function registrarUsuario({ clienteId, email, senha }) {
   const senhaHash = await bcrypt.hash(senha, SALT_ROUNDS);
 
