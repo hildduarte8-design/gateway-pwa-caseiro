@@ -30,7 +30,7 @@ export default function DashboardPage({ usuario, onLogout }: DashboardPageProps)
   useEffect(() => {
     const buscarCobrancas = async () => {
       try {
-        const response = await fetch(`${BACKEND_URL}/api/cobrancas/${usuario.id}`)
+        const response = await fetch(`${BACKEND_URL}/api/cobrancas/${usuario.clienteId}`)
         const data = await response.json()
         setCobrancas(data.data || [])
       } catch (err) {
