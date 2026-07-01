@@ -1,3 +1,4 @@
+import { registrarUsuario, loginUsuario, verificarToken } from './services/authService.js';
 import express from 'express';
 import cors from 'cors';
 import 'dotenv/config';
@@ -214,6 +215,86 @@ app.get('/api/migration-fase1', async (req, res) => {
     res.send('<h1>✅ Migration Fase 1 concluída!</h1>');
   } catch (error) {
     res.send('<h1>❌ Erro:</h1><p>' + error.message + '</p>');
+  }
+});
+
+// ============================================
+// AUTH — REGISTRAR USUÁRIO
+// ============================================
+app.post('/api/auth/registrar', async (req, res) => {
+  try {
+    const { clienteId, email, senha } = req.body;
+
+    if (!clienteId || !email || !senha) {
+      return res.status(400).json({ message: 'clienteId, email e senha são obrigatórios.' });
+    }
+
+    if (senha.length < 6) {
+      return res.status(400).json({ message: 'Senha deve ter no mínimo 6 caracteres.' });
+    }
+
+    const usuario = await registrarUsuario({ clienteId, email, senha });
+    res.status(201).json({ message: 'Usuário registrado com sucesso.', data: usuario });
+  } catch (err) {
+    console.error('[POST /api/auth/registrar]', err);
+    if (err.message.includes('unique')) {
+      return res.status(409).json({ message: 'Email já cadastrado.' });
+    }
+    res.status(500).json({ message: err.message || 'Erro ao registrar usuário.' });
+  }
+});
+
+// ============================================
+// AUTH — LOGIN
+// ============================================
+app.post('/api/auth/login', async (req, res) => {
+  try {
+    const { email, senha } = req.body;
+
+    if (!email || !senha) {
+      return res.status(400).json({ message: 'Email e senha são obrigatórios.' });
+    }
+
+    const resultado = await loginUsuario({ email, senha });
+    res.json({ message: 'Login realizado com sucesso.', ...resultado });
+  } catch (err) {
+    console.error('[POST /api/auth/login]', err);
+    res.status(401).json({ message: err.message || 'Erro ao realizar login.' });
+  }
+});
+
+// ============================================
+// AUTH — PERFIL DO USUÁRIO LOGADO
+// ============================================
+app.get('/api/auth/perfil', async (req, res) => {
+  try {
+    const authHeader = req.headers.authorization;
+
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      return res.status(401).json({ message: 'Token não fornecido.' });
+    }
+
+    const token = authHeader.split(' ')[1];
+    const decoded = verificarToken(token);
+
+    const { rows } = await pool.query(
+      `SELECT u.id, u.email, u.cliente_id as "clienteId",
+              c.nome, c.telefone, c.servico_contratado as "servicoContratado",
+              c.dia_vencimento as "diaVencimento", c.foto_url as "fotoUrl"
+       FROM usuarios u
+       JOIN clientes c ON u.cliente_id = c.id
+       WHERE u.id = $1`,
+      [decoded.userId]
+    );
+
+    if (rows.length === 0) {
+      return res.status(404).json({ message: 'Usuário não encontrado.' });
+    }
+
+    res.json({ data: rows[0] });
+  } catch (err) {
+    console.error('[GET /api/auth/perfil]', err);
+    res.status(401).json({ message: 'Token inválido ou expirado.' });
   }
 });
 
