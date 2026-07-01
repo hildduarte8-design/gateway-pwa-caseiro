@@ -1,5 +1,4 @@
-import { Cobranca } from '../types'
-
+import { Cobranca } from '../types/cobranca'
 interface CobrancaCardProps {
   cobranca: Cobranca
   backendUrl: string
