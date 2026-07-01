@@ -17,6 +17,7 @@ interface DashboardPageProps {
 }
 
 const BACKEND_URL = import.meta.env.VITE_API_URL || 'http://localhost:3333'
+const WHATSAPP_SUPORTE = import.meta.env.VITE_WHATSAPP_SUPORTE || '5511999999999'
 
 export default function DashboardPage({ usuario, onLogout }: DashboardPageProps) {
   const [cobrancas, setCobrancas] = useState<Cobranca[]>([])
@@ -25,7 +26,7 @@ export default function DashboardPage({ usuario, onLogout }: DashboardPageProps)
   const [swRegistration, setSwRegistration] = useState<ServiceWorkerRegistration | null>(null)
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null)
   const [appInstalado, setAppInstalado] = useState(false)
-  
+
   // 👉 NOVO ESTADO: Controla qual página está aparecendo
   const [paginaAtual, setPaginaAtual] = useState('dashboard')
 
@@ -121,6 +122,13 @@ export default function DashboardPage({ usuario, onLogout }: DashboardPageProps)
     setDeferredPrompt(null)
   }
 
+  const handleAbrirSuporte = () => {
+    const mensagem = encodeURIComponent(
+      `Olá! Sou ${usuario.nome} e preciso de ajuda com minha conta.`
+    )
+    window.open(`https://wa.me/${WHATSAPP_SUPORTE}?text=${mensagem}`, '_blank')
+  }
+
   // 👉 NOVA LÓGICA: Decide o que desenhar na tela com base na aba selecionada
   const renderConteudo = () => {
     switch (paginaAtual) {
@@ -158,7 +166,7 @@ export default function DashboardPage({ usuario, onLogout }: DashboardPageProps)
             </div>
           </>
         )
-      
+
       case 'faturas':
         return (
           <div className="bg-white rounded-lg p-8 shadow-sm border border-gray-100">
@@ -216,7 +224,10 @@ export default function DashboardPage({ usuario, onLogout }: DashboardPageProps)
             <p className="text-gray-600 mb-8">
               Nossa equipe está pronta para te atender. Clique no botão abaixo para falar diretamente com o suporte financeiro via WhatsApp.
             </p>
-            <button className="w-full bg-green-500 hover:bg-green-600 text-white font-bold py-3 px-4 rounded-lg flex items-center justify-center gap-2 transition shadow-md">
+            <button
+              onClick={handleAbrirSuporte}
+              className="w-full bg-green-500 hover:bg-green-600 text-white font-bold py-3 px-4 rounded-lg flex items-center justify-center gap-2 transition shadow-md"
+            >
               <span className="text-xl">📱</span> Chamar no WhatsApp
             </button>
           </div>
@@ -230,9 +241,9 @@ export default function DashboardPage({ usuario, onLogout }: DashboardPageProps)
   return (
     <div className="min-h-screen bg-gray-50">
       {/* 👉 HEADER AGORA RECEBE O CONTROLE DE NAVEGAÇÃO */}
-      <Header 
-        usuario={usuario} 
-        onLogout={onLogout} 
+      <Header
+        usuario={usuario}
+        onLogout={onLogout}
         paginaAtual={paginaAtual}
         onNavegar={setPaginaAtual}
       />
