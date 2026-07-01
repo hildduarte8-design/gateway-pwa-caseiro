@@ -7,6 +7,47 @@ import { saveSubscription, simulateDueNotifications } from './services/pushServi
 import { env } from './config/env.js';
 import { MercadoPagoConfig, Preference } from 'mercadopago';
 import { iniciarCronCobrancas } from './services/cronService.js';
+import multer from 'multer';
+import { uploadFotoPerfil, atualizarFotoPerfil, verificarToken } from './services/authService.js';
+
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 5 * 1024 * 1024 }, // 5MB máximo
+  fileFilter: (req, file, cb) => {
+    if (!file.mimetype.startsWith('image/')) {
+      return cb(new Error('Apenas imagens são permitidas'));
+    }
+    cb(null, true);
+  },
+});
+
+// Middleware simples de autenticação
+function autenticar(req, res, next) {
+  const authHeader = req.headers.authorization;
+  if (!authHeader) return res.status(401).json({ message: 'Token não fornecido' });
+  try {
+    const token = authHeader.split(' ')[1];
+    req.usuario = verificarToken(token);
+    next();
+  } catch (err) {
+    return res.status(401).json({ message: 'Token inválido ou expirado' });
+  }
+}
+
+app.post('/api/auth/foto', autenticar, upload.single('foto'), async (req, res) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ message: 'Nenhuma imagem enviada' });
+    }
+    const clienteId = req.usuario.clienteId;
+    const fotoUrl = await uploadFotoPerfil(req.file.buffer, clienteId);
+    await atualizarFotoPerfil(clienteId, fotoUrl);
+    res.json({ fotoUrl });
+  } catch (err) {
+    console.error('Erro no upload da foto:', err);
+    res.status(500).json({ message: 'Erro ao enviar a foto' });
+  }
+});
 
 // ============================================
 // SETUP
