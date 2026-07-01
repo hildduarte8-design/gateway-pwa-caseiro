@@ -219,6 +219,26 @@ app.get('/api/migration-fase1', async (req, res) => {
 });
 
 // ============================================
+// ROTA SECRETA (SIMULAÇÃO DE PAGAMENTO)
+// ============================================
+app.get('/api/forcar-pagamento', async (req, res) => {
+  try {
+    // Atualiza todas as faturas pendentes para PAID
+    const result = await pool.query(
+      "UPDATE cobrancas SET status = 'PAID' RETURNING id, status"
+    );
+    
+    res.json({
+      message: 'Mágica feita! Faturas atualizadas para PAID.',
+      quantidadeAtualizada: result.rowCount
+    });
+  } catch (err) {
+    console.error('[GET /api/forcar-pagamento]', err);
+    res.status(500).json({ message: 'Erro ao forçar pagamento.' });
+  }
+});
+
+// ============================================
 // AUTH — REGISTRAR USUÁRIO
 // ============================================
 app.post('/api/auth/registrar', async (req, res) => {
