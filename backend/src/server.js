@@ -190,6 +190,34 @@ app.post('/api/webhook/mercado-pago', async (req, res) => {
 });
 
 // ============================================
+// ROTA TEMPORÁRIA — MIGRATION FASE 1
+// ============================================
+app.get('/api/migration-fase1', async (req, res) => {
+  if (req.query.senha !== process.env.SETUP_SECRET) {
+    return res.status(403).send('<h1>🚫 Acesso negado.</h1>');
+  }
+  try {
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS usuarios (
+        id SERIAL PRIMARY KEY,
+        cliente_id INTEGER REFERENCES clientes(id) ON DELETE CASCADE,
+        email VARCHAR(255) UNIQUE NOT NULL,
+        senha_hash VARCHAR(255) NOT NULL,
+        criado_em TIMESTAMP DEFAULT NOW()
+      );
+
+      ALTER TABLE clientes
+        ADD COLUMN IF NOT EXISTS dia_vencimento INTEGER,
+        ADD COLUMN IF NOT EXISTS servico_contratado VARCHAR(255),
+        ADD COLUMN IF NOT EXISTS foto_url TEXT;
+    `);
+    res.send('<h1>✅ Migration Fase 1 concluída!</h1>');
+  } catch (error) {
+    res.send('<h1>❌ Erro:</h1><p>' + error.message + '</p>');
+  }
+});
+
+// ============================================
 // 404
 // ============================================
 app.use((req, res) => {
