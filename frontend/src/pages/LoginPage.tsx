@@ -1,8 +1,10 @@
 import { useState } from 'react'
-import { Usuario } from '../types'
+import { Usuario, AuthResponse } from '../types/cobranca'
+
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3333'
 
 interface LoginPageProps {
-  onLogin: (usuario: Usuario) => void
+  onLogin: (usuario: Usuario, token: string) => void
 }
 
 export default function LoginPage({ onLogin }: LoginPageProps) {
@@ -17,20 +19,22 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
     setErro('')
 
     try {
-      // Demo: aceitar qualquer email/senha
-      if (email && senha) {
-        const usuario: Usuario = {
-          id: 1,
-          nome: email.split('@')[0],
-          email: email,
-         role: 'cliente',
-        }
-        onLogin(usuario)
-      } else {
-        setErro('Email e senha são obrigatórios')
+      const response = await fetch(`${API_URL}/api/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, senha }),
+      })
+
+      const data: AuthResponse & { message: string } = await response.json()
+
+      if (!response.ok) {
+        setErro(data.message || 'Email ou senha inválidos.')
+        return
       }
+
+      onLogin(data.usuario, data.token)
     } catch (err) {
-      setErro('Erro ao fazer login')
+      setErro('Erro de conexão. Tente novamente.')
     } finally {
       setLoading(false)
     }
@@ -49,7 +53,6 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
 
           {/* Form */}
           <form onSubmit={handleSubmit} className="space-y-4">
-            {/* Email */}
             <div>
               <label className="block text-sm font-semibold text-gray-700 mb-2">
                 Email
@@ -64,7 +67,6 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
               />
             </div>
 
-            {/* Senha */}
             <div>
               <label className="block text-sm font-semibold text-gray-700 mb-2">
                 Senha
@@ -79,14 +81,12 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
               />
             </div>
 
-            {/* Erro */}
             {erro && (
               <div className="bg-red-100 border-2 border-red-300 text-red-800 px-4 py-2 rounded-lg text-sm">
                 {erro}
               </div>
             )}
 
-            {/* Submit */}
             <button
               type="submit"
               disabled={loading}
@@ -96,17 +96,8 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
             </button>
           </form>
 
-          {/* Demo Info */}
-          <div className="mt-6 p-4 bg-blue-50 border-2 border-blue-300 rounded-lg">
-            <p className="text-xs text-blue-800 font-semibold mb-2">Demo:</p>
-            <p className="text-xs text-blue-700">
-              Use qualquer email e senha para testar. (Exemplo: teste@email.com / 123456)
-            </p>
-          </div>
-
-          {/* Footer */}
           <p className="text-center text-xs text-gray-500 mt-6">
-            © 2024 Gateway Imperial - Pastel e Batata Imperial
+            © 2026 Gateway Imperial
           </p>
         </div>
       </div>
