@@ -144,7 +144,7 @@ export default function DashboardPage({ usuario, onLogout }: DashboardPageProps)
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                   {cobrancas.map((cobranca) => (
-                    <CobrancaCard key={cobranca.id} cobranca={cobranca} backendUrl={BACKEND_URL} />
+                    <CobrancaCard key={cobranca.id} cobranca={cobranca} />
                   ))}
                 </div>
               )}
