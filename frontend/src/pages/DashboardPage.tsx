@@ -25,6 +25,9 @@ export default function DashboardPage({ usuario, onLogout }: DashboardPageProps)
   const [swRegistration, setSwRegistration] = useState<ServiceWorkerRegistration | null>(null)
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null)
   const [appInstalado, setAppInstalado] = useState(false)
+  
+  // 👉 NOVO ESTADO: Controla qual página está aparecendo
+  const [paginaAtual, setPaginaAtual] = useState('dashboard')
 
   // Buscar cobranças do backend
   useEffect(() => {
@@ -40,9 +43,9 @@ export default function DashboardPage({ usuario, onLogout }: DashboardPageProps)
       }
     }
     buscarCobrancas()
-  }, [usuario.id])
+  }, [usuario.id]) // Nota: Como ajustamos no passo anterior, o endpoint já usa usuario.clienteId
 
- // Inicializar Service Worker e PWA
+  // Inicializar Service Worker e PWA
   useEffect(() => {
     const init = async () => {
       const reg = await registerServiceWorker()
@@ -50,12 +53,10 @@ export default function DashboardPage({ usuario, onLogout }: DashboardPageProps)
     }
     init()
 
-    // 👇 AS 3 LINHAS NOVAS QUE CURAM A AMNÉSIA DAS NOTIFICAÇÕES 👇
     if ('Notification' in window && Notification.permission === 'granted') {
       setNotificacoesAtivas(true)
     }
 
-    // Esconde botão se já está instalado
     if (window.matchMedia('(display-mode: standalone)').matches) {
       setAppInstalado(true)
     }
@@ -120,40 +121,125 @@ export default function DashboardPage({ usuario, onLogout }: DashboardPageProps)
     setDeferredPrompt(null)
   }
 
+  // 👉 NOVA LÓGICA: Decide o que desenhar na tela com base na aba selecionada
+  const renderConteudo = () => {
+    switch (paginaAtual) {
+      case 'dashboard':
+        return (
+          <>
+            <NotificacaoStatus
+              ativa={notificacoesAtivas}
+              appInstalado={appInstalado}
+              onAtivar={handleAtivarNotificacoes}
+              onDisparar={handleDispararNotificacao}
+              onInstalar={handleInstalarApp}
+            />
+
+            <div className="mt-8">
+              <h2 className="text-2xl font-bold text-gray-800 mb-6">Cobranças Ativas</h2>
+              {carregando ? (
+                <p className="text-gray-500">Carregando cobranças...</p>
+              ) : cobrancas.length === 0 ? (
+                <p className="text-gray-500">Nenhuma cobrança encontrada.</p>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                  {cobrancas.map((cobranca) => (
+                    <CobrancaCard key={cobranca.id} cobranca={cobranca} backendUrl={BACKEND_URL} />
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="mt-12 p-6 bg-blue-50 border-2 border-blue-300 rounded-lg">
+              <p className="text-sm text-blue-800">
+                <strong>💡 Dica:</strong> Ative as notificações para receber alertas quando suas cobranças
+                vencerem. Instale o app para receber notificações mesmo com o navegador fechado.
+              </p>
+            </div>
+          </>
+        )
+      
+      case 'faturas':
+        return (
+          <div className="bg-white rounded-lg p-8 shadow-sm border border-gray-100">
+            <h2 className="text-2xl font-bold text-gray-800 mb-4">Minhas Faturas</h2>
+            <p className="text-gray-600">O seu histórico completo de faturas será exibido aqui em breve.</p>
+          </div>
+        )
+
+      case 'plano':
+        return (
+          <div className="bg-white rounded-lg p-8 shadow-sm border border-gray-100">
+            <h2 className="text-2xl font-bold text-gray-800 mb-6">Meu Plano</h2>
+            <div className="space-y-4">
+              <div className="p-4 bg-indigo-50 rounded-lg border border-indigo-100">
+                <p className="text-sm text-indigo-800 mb-1">Serviço Contratado</p>
+                <p className="font-bold text-indigo-900 text-lg">{usuario.servicoContratado || 'Nenhum plano definido'}</p>
+              </div>
+              <div className="p-4 bg-gray-50 rounded-lg border border-gray-200">
+                <p className="text-sm text-gray-600 mb-1">Dia do Vencimento</p>
+                <p className="font-bold text-gray-800 text-lg">Todo dia {usuario.diaVencimento || '--'}</p>
+              </div>
+            </div>
+          </div>
+        )
+
+      case 'perfil':
+        return (
+          <div className="bg-white rounded-lg p-8 shadow-sm border border-gray-100">
+            <h2 className="text-2xl font-bold text-gray-800 mb-6">Meu Perfil</h2>
+            <div className="space-y-4 max-w-md">
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-1">Nome</label>
+                <div className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg bg-gray-50">{usuario.nome}</div>
+              </div>
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-1">Email</label>
+                <div className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg bg-gray-50">{usuario.email}</div>
+              </div>
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-1">WhatsApp</label>
+                <div className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg bg-gray-50">{usuario.telefone || 'Não cadastrado'}</div>
+              </div>
+              <button className="mt-4 w-full bg-indigo-600 text-white font-semibold py-2 rounded-lg hover:shadow-lg transition">
+                Editar Dados
+              </button>
+            </div>
+          </div>
+        )
+
+      case 'suporte':
+        return (
+          <div className="bg-white rounded-lg p-8 shadow-sm border border-gray-100 text-center max-w-lg mx-auto">
+            <div className="text-6xl mb-4">🎧</div>
+            <h2 className="text-2xl font-bold text-gray-800 mb-4">Precisa de Ajuda?</h2>
+            <p className="text-gray-600 mb-8">
+              Nossa equipe está pronta para te atender. Clique no botão abaixo para falar diretamente com o suporte financeiro via WhatsApp.
+            </p>
+            <button className="w-full bg-green-500 hover:bg-green-600 text-white font-bold py-3 px-4 rounded-lg flex items-center justify-center gap-2 transition shadow-md">
+              <span className="text-xl">📱</span> Chamar no WhatsApp
+            </button>
+          </div>
+        )
+
+      default:
+        return null
+    }
+  }
+
   return (
     <div className="min-h-screen bg-gray-50">
-      <Header usuario={usuario} onLogout={onLogout} />
+      {/* 👉 HEADER AGORA RECEBE O CONTROLE DE NAVEGAÇÃO */}
+      <Header 
+        usuario={usuario} 
+        onLogout={onLogout} 
+        paginaAtual={paginaAtual}
+        onNavegar={setPaginaAtual}
+      />
 
       <div className="max-w-6xl mx-auto px-4 py-8">
-        <NotificacaoStatus
-          ativa={notificacoesAtivas}
-          appInstalado={appInstalado}
-          onAtivar={handleAtivarNotificacoes}
-          onDisparar={handleDispararNotificacao}
-          onInstalar={handleInstalarApp}
-        />
-
-        <div className="mt-8">
-          <h2 className="text-2xl font-bold text-gray-800 mb-6">Cobranças Ativas</h2>
-          {carregando ? (
-            <p className="text-gray-500">Carregando cobranças...</p>
-          ) : cobrancas.length === 0 ? (
-            <p className="text-gray-500">Nenhuma cobrança encontrada.</p>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {cobrancas.map((cobranca) => (
-                <CobrancaCard key={cobranca.id} cobranca={cobranca} backendUrl={BACKEND_URL} />
-              ))}
-            </div>
-          )}
-        </div>
-
-        <div className="mt-12 p-6 bg-blue-50 border-2 border-blue-300 rounded-lg">
-          <p className="text-sm text-blue-800">
-            <strong>💡 Dica:</strong> Ative as notificações para receber alertas quando suas cobranças
-            vencerem. Instale o app para receber notificações mesmo com o navegador fechado.
-          </p>
-        </div>
+        {/* Renderiza a aba correspondente */}
+        {renderConteudo()}
       </div>
     </div>
   )
