@@ -30,6 +30,11 @@ export default function DashboardPage({ usuario, onLogout }: DashboardPageProps)
   // 👉 NOVO ESTADO: Controla qual página está aparecendo
   const [paginaAtual, setPaginaAtual] = useState('dashboard')
 
+  // 👉 Estado do upload de foto de perfil
+  const [fotoPreview, setFotoPreview] = useState<string | null>(null)
+  const [enviandoFoto, setEnviandoFoto] = useState(false)
+  const [fotoUrlAtual, setFotoUrlAtual] = useState<string | undefined>(usuario.fotoUrl)
+
   // Buscar cobranças do backend
   useEffect(() => {
     const buscarCobrancas = async () => {
@@ -122,9 +127,59 @@ export default function DashboardPage({ usuario, onLogout }: DashboardPageProps)
     setDeferredPrompt(null)
   }
 
+  const handleSelecionarFoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const arquivo = e.target.files?.[0]
+    if (!arquivo) return
+
+    if (!arquivo.type.startsWith('image/')) {
+      alert('Por favor, selecione um arquivo de imagem.')
+      return
+    }
+    if (arquivo.size > 5 * 1024 * 1024) {
+      alert('A imagem deve ter no máximo 5MB.')
+      return
+    }
+
+    // Preview local imediato
+    const previewUrl = URL.createObjectURL(arquivo)
+    setFotoPreview(previewUrl)
+    setEnviandoFoto(true)
+
+    try {
+      const token = localStorage.getItem('token')
+      const formData = new FormData()
+      formData.append('foto', arquivo)
+
+      const response = await fetch(`${BACKEND_URL}/api/auth/foto`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+        body: formData,
+      })
+
+      if (!response.ok) {
+        throw new Error('Falha no upload')
+      }
+
+      const data = await response.json()
+      setFotoUrlAtual(data.fotoUrl)
+
+      // Atualiza o usuário salvo localmente para persistir após reload
+      const usuarioAtualizado = { ...usuario, fotoUrl: data.fotoUrl }
+      localStorage.setItem('usuario', JSON.stringify(usuarioAtualizado))
+    } catch (err) {
+      console.error('Erro ao enviar foto:', err)
+      alert('Erro ao enviar a foto. Tente novamente.')
+      setFotoPreview(null)
+    } finally {
+      setEnviandoFoto(false)
+    }
+  }
+
   const handleAbrirSuporte = () => {
     const mensagem = encodeURIComponent(
-      `Olá! Sou ${usuario.nome} e preciso de ajuda com minha conta.`
+      `Olá! Sou ${usuario.nome} e preciso de ajuda com minha conta no Gateway Imperial.`
     )
     window.open(`https://wa.me/${WHATSAPP_SUPORTE}?text=${mensagem}`, '_blank')
   }
@@ -196,6 +251,50 @@ export default function DashboardPage({ usuario, onLogout }: DashboardPageProps)
         return (
           <div className="bg-white rounded-lg p-8 shadow-sm border border-gray-100">
             <h2 className="text-2xl font-bold text-gray-800 mb-6">Meu Perfil</h2>
+
+            <div className="flex flex-col items-center mb-8">
+              <label htmlFor="upload-foto" className="relative cursor-pointer group">
+                <div className="w-28 h-28 rounded-full overflow-hidden border-4 border-indigo-100 bg-indigo-600 flex items-center justify-center shadow-md">
+                  {fotoPreview || fotoUrlAtual ? (
+                    <img
+                      src={fotoPreview || fotoUrlAtual}
+                      alt="Foto de perfil"
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <span className="text-4xl font-bold text-white">
+                      {usuario.nome?.charAt(0).toUpperCase() || '?'}
+                    </span>
+                  )}
+                </div>
+                <div className="absolute inset-0 rounded-full bg-black bg-opacity-0 group-hover:bg-opacity-40 transition-all flex items-center justify-center">
+                  <span className="text-white text-xs font-semibold opacity-0 group-hover:opacity-100 transition-opacity">
+                    {enviandoFoto ? '⏳' : '📷 Trocar'}
+                  </span>
+                </div>
+                {!fotoPreview && !fotoUrlAtual && !enviandoFoto && (
+                  <div className="absolute -bottom-1 -right-1 w-8 h-8 rounded-full bg-indigo-600 border-2 border-white flex items-center justify-center shadow-md animate-pulse">
+                    <span className="text-white text-base leading-none">+</span>
+                  </div>
+                )}
+                <input
+                  id="upload-foto"
+                  type="file"
+                  accept="image/*"
+                  onChange={handleSelecionarFoto}
+                  disabled={enviandoFoto}
+                  className="hidden"
+                />
+              </label>
+              <p className="text-xs text-gray-500 mt-2 text-center max-w-[180px]">
+                {enviandoFoto
+                  ? 'Enviando foto...'
+                  : fotoPreview || fotoUrlAtual
+                    ? 'Clique na foto para trocar'
+                    : '📸 Adicione sua foto de perfil'}
+              </p>
+            </div>
+
             <div className="space-y-4 max-w-md">
               <div>
                 <label className="block text-sm font-semibold text-gray-700 mb-1">Nome</label>
