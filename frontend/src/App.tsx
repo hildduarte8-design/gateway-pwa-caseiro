@@ -21,9 +21,25 @@ export default function App() {
     localStorage.removeItem('token')
   }
 
+  // 👉 Atualiza o usuário em memória (Header, etc.) sem precisar relogar
+  const handleAtualizarUsuario = (dadosParciais: Partial<Usuario>) => {
+    setUsuario((atual) => {
+      if (!atual) return atual
+      const atualizado = { ...atual, ...dadosParciais }
+      localStorage.setItem('usuario', JSON.stringify(atualizado))
+      return atualizado
+    })
+  }
+
   if (!usuario) {
     return <LoginPage onLogin={handleLogin} />
   }
 
-  return <DashboardPage usuario={usuario} onLogout={handleLogout} />
+  return (
+    <DashboardPage
+      usuario={usuario}
+      onLogout={handleLogout}
+      onAtualizarUsuario={handleAtualizarUsuario}
+    />
+  )
 }
