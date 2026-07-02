@@ -64,6 +64,95 @@ app.post('/api/auth/foto', autenticar, upload.single('foto'), async (req, res) =
 });
 
 // ============================================
+// AUTH — TROCAR SENHA
+// ============================================
+app.put('/api/auth/senha', autenticar, async (req, res) => {
+  try {
+    const { senhaAtual, novaSenha } = req.body;
+    if (!senhaAtual || !novaSenha) {
+      return res.status(400).json({ message: 'Senha atual e nova senha são obrigatórias.' });
+    }
+    if (novaSenha.length < 6) {
+      return res.status(400).json({ message: 'A nova senha deve ter no mínimo 6 caracteres.' });
+    }
+    await trocarSenha(req.usuario.userId, senhaAtual, novaSenha);
+    res.json({ message: 'Senha alterada com sucesso.' });
+  } catch (err) {
+    console.error('[PUT /api/auth/senha]', err);
+    res.status(400).json({ message: err.message || 'Erro ao trocar senha.' });
+  }
+});
+
+// ============================================
+// ADMIN — CRIAR NOVA CONTA DE CLIENTE (formulário protegido)
+// ============================================
+app.get('/api/admin/nova-conta', (req, res) => {
+  if (req.query.senha !== process.env.SETUP_SECRET) {
+    return res.status(403).send('<h1>🚫 Acesso negado.</h1>');
+  }
+  res.send(`
+    <html>
+      <head>
+        <meta charset="utf-8" />
+        <title>Nova Conta — Gateway Imperial</title>
+        <style>
+          body { font-family: sans-serif; max-width: 480px; margin: 40px auto; padding: 0 16px; }
+          label { display: block; margin-top: 12px; font-weight: bold; }
+          input { width: 100%; padding: 8px; margin-top: 4px; box-sizing: border-box; }
+          button { margin-top: 20px; padding: 10px 20px; background: #4f46e5; color: white; border: none; border-radius: 6px; cursor: pointer; }
+        </style>
+      </head>
+      <body>
+        <h2>👑 Criar Nova Conta de Cliente</h2>
+        <form method="POST" action="/api/admin/nova-conta?senha=${req.query.senha}">
+          <label>Nome do Cliente</label>
+          <input name="nome" required />
+          <label>Telefone (WhatsApp, só números com DDI)</label>
+          <input name="telefone" placeholder="5511999999999" />
+          <label>Serviço Contratado</label>
+          <input name="servicoContratado" />
+          <label>Dia do Vencimento</label>
+          <input name="diaVencimento" type="number" min="1" max="31" />
+          <label>Email de Login</label>
+          <input name="email" type="email" required />
+          <label>Senha</label>
+          <input name="senha" type="password" required minlength="6" />
+          <button type="submit">Criar Conta</button>
+        </form>
+      </body>
+    </html>
+  `);
+});
+
+app.post('/api/admin/nova-conta', express.urlencoded({ extended: true }), async (req, res) => {
+  if (req.query.senha !== process.env.SETUP_SECRET) {
+    return res.status(403).send('<h1>🚫 Acesso negado.</h1>');
+  }
+  try {
+    const { nome, telefone, servicoContratado, diaVencimento, email, senha } = req.body;
+    if (!nome || !email || !senha) {
+      return res.send('<h1>❌ Nome, email e senha são obrigatórios.</h1>');
+    }
+    const resultado = await criarClienteComUsuario({
+      nome, telefone, servicoContratado,
+      diaVencimento: diaVencimento ? parseInt(diaVencimento) : null,
+      email, senha,
+    });
+    res.send(`
+      <h1>✅ Conta criada com sucesso!</h1>
+      <p><strong>Cliente:</strong> ${resultado.cliente.nome} (ID ${resultado.cliente.id})</p>
+      <p><strong>Login:</strong> ${resultado.usuario.email}</p>
+      <p><a href="/api/admin/nova-conta?senha=${req.query.senha}">← Criar outra conta</a></p>
+    `);
+  } catch (error) {
+    if (error.message && error.message.includes('unique')) {
+      return res.send('<h1>❌ Email já cadastrado.</h1>');
+    }
+    res.send('<h1>❌ Erro:</h1><p>' + error.message + '</p>');
+  }
+});
+
+// ============================================
 // ROTA TEMPORÁRIA — MIGRATION TELEFONE
 // ============================================
 app.get('/api/migration-telefone', async (req, res) => {
