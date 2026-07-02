@@ -24,6 +24,8 @@ export default function Header({ usuario, onLogout, paginaAtual, onNavegar }: He
     { id: 'suporte', icone: '🎧', label: 'Falar com a Agência' },
   ]
 
+  const isGestor = usuario.role === 'gestor'
+
   return (
     <>
       {/* Header fixo */}
@@ -110,6 +112,24 @@ export default function Header({ usuario, onLogout, paginaAtual, onNavegar }: He
               <span>{item.label}</span>
             </button>
           ))}
+
+          {/* 👑 Item exclusivo do gestor/admin */}
+          {isGestor && (
+            <div className="pt-3 mt-3 border-t border-gray-200">
+              <p className="px-4 pb-1 text-xs font-bold text-gray-400 uppercase tracking-wide">Administração</p>
+              <button
+                onClick={() => navegar('admin')}
+                className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left transition font-medium ${
+                  paginaAtual === 'admin'
+                    ? 'bg-amber-50 text-amber-700 border-l-4 border-amber-500'
+                    : 'text-gray-700 hover:bg-gray-100'
+                }`}
+              >
+                <span className="text-xl">👑</span>
+                <span>Painel Admin</span>
+              </button>
+            </div>
+          )}
         </nav>
 
         {/* Logout */}
