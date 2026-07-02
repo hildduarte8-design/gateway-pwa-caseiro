@@ -35,6 +35,13 @@ export default function DashboardPage({ usuario, onLogout }: DashboardPageProps)
   const [enviandoFoto, setEnviandoFoto] = useState(false)
   const [fotoUrlAtual, setFotoUrlAtual] = useState<string | undefined>(usuario.fotoUrl)
 
+  // 👉 Estado da troca de senha
+  const [senhaAtual, setSenhaAtual] = useState('')
+  const [novaSenha, setNovaSenha] = useState('')
+  const [confirmarSenha, setConfirmarSenha] = useState('')
+  const [trocandoSenha, setTrocandoSenha] = useState(false)
+  const [mensagemSenha, setMensagemSenha] = useState<{ tipo: 'erro' | 'sucesso'; texto: string } | null>(null)
+
   // Buscar cobranças do backend
   useEffect(() => {
     const buscarCobrancas = async () => {
@@ -177,6 +184,49 @@ export default function DashboardPage({ usuario, onLogout }: DashboardPageProps)
     }
   }
 
+  const handleTrocarSenha = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setMensagemSenha(null)
+
+    if (novaSenha.length < 6) {
+      setMensagemSenha({ tipo: 'erro', texto: 'A nova senha deve ter no mínimo 6 caracteres.' })
+      return
+    }
+    if (novaSenha !== confirmarSenha) {
+      setMensagemSenha({ tipo: 'erro', texto: 'A confirmação não corresponde à nova senha.' })
+      return
+    }
+
+    setTrocandoSenha(true)
+    try {
+      const token = localStorage.getItem('token')
+      const response = await fetch(`${BACKEND_URL}/api/auth/senha`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ senhaAtual, novaSenha }),
+      })
+      const data = await response.json()
+
+      if (!response.ok) {
+        setMensagemSenha({ tipo: 'erro', texto: data.message || 'Erro ao trocar senha.' })
+        return
+      }
+
+      setMensagemSenha({ tipo: 'sucesso', texto: 'Senha alterada com sucesso!' })
+      setSenhaAtual('')
+      setNovaSenha('')
+      setConfirmarSenha('')
+    } catch (err) {
+      console.error('Erro ao trocar senha:', err)
+      setMensagemSenha({ tipo: 'erro', texto: 'Erro de conexão. Tente novamente.' })
+    } finally {
+      setTrocandoSenha(false)
+    }
+  }
+
   const handleAbrirSuporte = () => {
     const mensagem = encodeURIComponent(
       `Olá! Sou ${usuario.nome} e preciso de ajuda com minha conta no Gateway Imperial.`
@@ -308,9 +358,64 @@ export default function DashboardPage({ usuario, onLogout }: DashboardPageProps)
                 <label className="block text-sm font-semibold text-gray-700 mb-1">WhatsApp</label>
                 <div className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg bg-gray-50">{usuario.telefone || 'Não cadastrado'}</div>
               </div>
-              <button className="mt-4 w-full bg-indigo-600 text-white font-semibold py-2 rounded-lg hover:shadow-lg transition">
-                Editar Dados
-              </button>
+            </div>
+
+            <div className="mt-10 max-w-md">
+              <h3 className="text-lg font-bold text-gray-800 mb-4">Trocar Senha</h3>
+              <form onSubmit={handleTrocarSenha} className="space-y-4">
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-1">Senha Atual</label>
+                  <input
+                    type="password"
+                    value={senhaAtual}
+                    onChange={(e) => setSenhaAtual(e.target.value)}
+                    className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:border-indigo-500 focus:outline-none"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-1">Nova Senha</label>
+                  <input
+                    type="password"
+                    value={novaSenha}
+                    onChange={(e) => setNovaSenha(e.target.value)}
+                    className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:border-indigo-500 focus:outline-none"
+                    minLength={6}
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-1">Confirmar Nova Senha</label>
+                  <input
+                    type="password"
+                    value={confirmarSenha}
+                    onChange={(e) => setConfirmarSenha(e.target.value)}
+                    className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:border-indigo-500 focus:outline-none"
+                    minLength={6}
+                    required
+                  />
+                </div>
+
+                {mensagemSenha && (
+                  <div
+                    className={`px-4 py-2 rounded-lg text-sm border-2 ${
+                      mensagemSenha.tipo === 'erro'
+                        ? 'bg-red-100 border-red-300 text-red-800'
+                        : 'bg-green-100 border-green-300 text-green-800'
+                    }`}
+                  >
+                    {mensagemSenha.texto}
+                  </div>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={trocandoSenha}
+                  className="w-full bg-indigo-600 text-white font-semibold py-2 rounded-lg hover:shadow-lg transition disabled:opacity-50"
+                >
+                  {trocandoSenha ? '⏳ Alterando...' : 'Alterar Senha'}
+                </button>
+              </form>
             </div>
           </div>
         )
