@@ -132,12 +132,12 @@ app.post('/api/admin/notificar/:clienteId', autenticar, exigirGestor, async (req
 // ============================================
 app.put('/api/auth/perfil', autenticar, async (req, res) => {
   try {
-    const { nome, telefone, servicoContratado } = req.body;
+    const { nome } = req.body;
     const clienteId = req.usuario.clienteId;
     const cliente = await editarCliente(clienteId, {
       nome: nome ?? null,
-      telefone: telefone ?? null,
-      servicoContratado: servicoContratado ?? null,
+      telefone: null,
+      servicoContratado: null,
       diaVencimento: null,
       subscription: null,
     });
