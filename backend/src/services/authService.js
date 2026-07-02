@@ -26,7 +26,7 @@ export async function registrarUsuario({ clienteId, email, senha }) {
 
 export async function loginUsuario({ email, senha }) {
   const { rows } = await pool.query(
-    `SELECT u.id, u.email, u.senha_hash, u.cliente_id,
+    `SELECT u.id, u.email, u.senha_hash, u.cliente_id, u.role,
             c.nome, c.telefone, c.servico_contratado, c.dia_vencimento, c.foto_url
      FROM usuarios u
      JOIN clientes c ON u.cliente_id = c.id
@@ -42,7 +42,7 @@ export async function loginUsuario({ email, senha }) {
     throw new Error('Email ou senha inválidos.');
   }
   const token = jwt.sign(
-    { userId: usuario.id, clienteId: usuario.cliente_id, email: usuario.email },
+    { userId: usuario.id, clienteId: usuario.cliente_id, email: usuario.email, role: usuario.role },
     JWT_SECRET,
     { expiresIn: '7d' }
   );
@@ -57,12 +57,60 @@ export async function loginUsuario({ email, senha }) {
       servicoContratado: usuario.servico_contratado,
       diaVencimento: usuario.dia_vencimento,
       fotoUrl: usuario.foto_url,
+      role: usuario.role,
     },
   };
 }
 
 export function verificarToken(token) {
   return jwt.verify(token, JWT_SECRET);
+}
+
+// ============================================
+// ADMIN — LISTAR TODOS OS CLIENTES
+// ============================================
+export async function listarClientes() {
+  const { rows } = await pool.query(`
+    SELECT c.id, c.nome, c.telefone, c.servico_contratado as "servicoContratado",
+           c.dia_vencimento as "diaVencimento", c.foto_url as "fotoUrl", c.subscription,
+           u.email, u.id as "usuarioId"
+    FROM clientes c
+    LEFT JOIN usuarios u ON u.cliente_id = c.id
+    ORDER BY c.nome ASC
+  `);
+  return rows;
+}
+
+// ============================================
+// ADMIN — EDITAR CLIENTE
+// ============================================
+export async function editarCliente(clienteId, { nome, telefone, servicoContratado, diaVencimento, subscription }) {
+  const { rows } = await pool.query(
+    `UPDATE clientes
+     SET nome = COALESCE($1, nome),
+         telefone = COALESCE($2, telefone),
+         servico_contratado = COALESCE($3, servico_contratado),
+         dia_vencimento = COALESCE($4, dia_vencimento),
+         subscription = COALESCE($5, subscription)
+     WHERE id = $6
+     RETURNING id, nome, telefone, servico_contratado as "servicoContratado", dia_vencimento as "diaVencimento", subscription`,
+    [nome, telefone, servicoContratado, diaVencimento, subscription, clienteId]
+  );
+  if (rows.length === 0) {
+    throw new Error('Cliente não encontrado.');
+  }
+  return rows[0];
+}
+
+// ============================================
+// ADMIN — REMOVER CLIENTE (e usuário/cobranças em cascata)
+// ============================================
+export async function removerCliente(clienteId) {
+  const { rowCount } = await pool.query(`DELETE FROM clientes WHERE id = $1`, [clienteId]);
+  if (rowCount === 0) {
+    throw new Error('Cliente não encontrado.');
+  }
+  return true;
 }
 
 // ============================================
@@ -91,11 +139,11 @@ export async function trocarSenha(usuarioId, senhaAtual, novaSenha) {
 // ============================================
 // ADMIN — CRIAR CLIENTE + USUÁRIO (CONTA COMPLETA)
 // ============================================
-export async function criarClienteComUsuario({ nome, telefone, servicoContratado, diaVencimento, email, senha }) {
+export async function criarClienteComUsuario({ nome, telefone, servicoContratado, diaVencimento, email, senha, subscription }) {
   const clienteResult = await pool.query(
-    `INSERT INTO clientes (nome, telefone, servico_contratado, dia_vencimento)
-     VALUES ($1, $2, $3, $4) RETURNING id`,
-    [nome, telefone || '', servicoContratado || null, diaVencimento || null]
+    `INSERT INTO clientes (nome, telefone, servico_contratado, dia_vencimento, subscription)
+     VALUES ($1, $2, $3, $4, $5) RETURNING id`,
+    [nome, telefone || '', servicoContratado || null, diaVencimento || null, subscription || 'ativa']
   );
   const clienteId = clienteResult.rows[0].id;
 
