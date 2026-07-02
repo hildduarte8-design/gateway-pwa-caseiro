@@ -1,4 +1,4 @@
-import { registrarUsuario, loginUsuario, verificarToken, atualizarFotoPerfil, trocarSenha, criarClienteComUsuario } from './services/authService.js';
+import { registrarUsuario, loginUsuario, verificarToken, atualizarFotoPerfil, trocarSenha, criarClienteComUsuario, listarClientes, editarCliente, removerCliente } from './services/authService.js';
 import { uploadFotoPerfil } from './services/uploadService.js';
 import express from 'express';
 import cors from 'cors';
@@ -34,6 +34,14 @@ function autenticar(req, res, next) {
   }
 }
 
+// Middleware que exige role de gestor (admin)
+function exigirGestor(req, res, next) {
+  if (req.usuario?.role !== 'gestor') {
+    return res.status(403).json({ message: 'Acesso restrito a gestores.' });
+  }
+  next();
+}
+
 // ============================================
 // SETUP
 // ============================================
@@ -60,6 +68,62 @@ app.post('/api/auth/foto', autenticar, upload.single('foto'), async (req, res) =
   } catch (err) {
     console.error('Erro no upload da foto:', err);
     res.status(500).json({ message: 'Erro ao enviar a foto' });
+  }
+});
+
+// ============================================
+// ADMIN — LISTAR CLIENTES (painel)
+// ============================================
+app.get('/api/admin/clientes', autenticar, exigirGestor, async (req, res) => {
+  try {
+    const clientes = await listarClientes();
+    res.json({ data: clientes });
+  } catch (err) {
+    console.error('[GET /api/admin/clientes]', err);
+    res.status(500).json({ message: 'Erro ao listar clientes.' });
+  }
+});
+
+// ============================================
+// ADMIN — EDITAR CLIENTE (nome, telefone, plano, vencimento)
+// ============================================
+app.put('/api/admin/clientes/:id', autenticar, exigirGestor, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { nome, telefone, servicoContratado, diaVencimento, subscription } = req.body;
+    const cliente = await editarCliente(id, { nome, telefone, servicoContratado, diaVencimento, subscription });
+    res.json({ message: 'Cliente atualizado.', data: cliente });
+  } catch (err) {
+    console.error('[PUT /api/admin/clientes/:id]', err);
+    res.status(400).json({ message: err.message || 'Erro ao editar cliente.' });
+  }
+});
+
+// ============================================
+// ADMIN — REMOVER CLIENTE
+// ============================================
+app.delete('/api/admin/clientes/:id', autenticar, exigirGestor, async (req, res) => {
+  try {
+    const { id } = req.params;
+    await removerCliente(id);
+    res.json({ message: 'Cliente removido com sucesso.' });
+  } catch (err) {
+    console.error('[DELETE /api/admin/clientes/:id]', err);
+    res.status(400).json({ message: err.message || 'Erro ao remover cliente.' });
+  }
+});
+
+// ============================================
+// ADMIN — ENVIAR ALERTA MANUAL DE VENCIMENTO
+// ============================================
+app.post('/api/admin/notificar/:clienteId', autenticar, exigirGestor, async (req, res) => {
+  try {
+    const { clienteId } = req.params;
+    const result = await simulateDueNotifications({ customerId: clienteId, modo: 'lote' });
+    res.json({ message: 'Notificação enviada.', data: result });
+  } catch (err) {
+    console.error('[POST /api/admin/notificar/:clienteId]', err);
+    res.status(500).json({ message: err.message || 'Erro ao enviar notificação.' });
   }
 });
 
@@ -136,7 +200,7 @@ app.post('/api/admin/nova-conta', express.urlencoded({ extended: true }), async 
     const resultado = await criarClienteComUsuario({
       nome, telefone, servicoContratado,
       diaVencimento: diaVencimento ? parseInt(diaVencimento) : null,
-      email, senha,
+      email, senha, subscription: 'ativa',
     });
     res.send(`
       <h1>✅ Conta criada com sucesso!</h1>
@@ -148,6 +212,49 @@ app.post('/api/admin/nova-conta', express.urlencoded({ extended: true }), async 
     if (error.message && error.message.includes('unique')) {
       return res.send('<h1>❌ Email já cadastrado.</h1>');
     }
+    res.send('<h1>❌ Erro:</h1><p>' + error.message + '</p>');
+  }
+});
+
+// ============================================
+// ROTA TEMPORÁRIA — MIGRATION ROLE (ADMIN/GESTOR)
+// ============================================
+app.get('/api/migration-role', async (req, res) => {
+  if (req.query.senha !== process.env.SETUP_SECRET) {
+    return res.status(403).send('<h1>🚫 Acesso negado.</h1>');
+  }
+  try {
+    await pool.query(`
+      ALTER TABLE usuarios
+      ADD COLUMN IF NOT EXISTS role VARCHAR(20) NOT NULL DEFAULT 'cliente';
+    `);
+    res.send('<h1>✅ Coluna role adicionada! Todos os usuários existentes ficaram como "cliente".</h1>');
+  } catch (error) {
+    res.send('<h1>❌ Erro:</h1><p>' + error.message + '</p>');
+  }
+});
+
+// ============================================
+// ROTA TEMPORÁRIA — TORNAR USUÁRIO GESTOR
+// ============================================
+app.get('/api/migration-tornar-gestor', async (req, res) => {
+  if (req.query.senha !== process.env.SETUP_SECRET) {
+    return res.status(403).send('<h1>🚫 Acesso negado.</h1>');
+  }
+  try {
+    const { email } = req.query;
+    if (!email) {
+      return res.send('<h1>❌ Informe ?email=seu@email.com na URL.</h1>');
+    }
+    const result = await pool.query(
+      `UPDATE usuarios SET role = 'gestor' WHERE email = $1 RETURNING id, email, role`,
+      [email]
+    );
+    if (result.rows.length === 0) {
+      return res.send('<h1>❌ Email não encontrado.</h1>');
+    }
+    res.send(`<h1>✅ ${result.rows[0].email} agora é gestor!</h1>`);
+  } catch (error) {
     res.send('<h1>❌ Erro:</h1><p>' + error.message + '</p>');
   }
 });
