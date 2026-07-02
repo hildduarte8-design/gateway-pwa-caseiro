@@ -15,12 +15,13 @@ import {
 interface DashboardPageProps {
   usuario: Usuario
   onLogout: () => void
+  onAtualizarUsuario: (dadosParciais: Partial<Usuario>) => void
 }
 
 const BACKEND_URL = import.meta.env.VITE_API_URL || 'http://localhost:3333'
 const WHATSAPP_SUPORTE = import.meta.env.VITE_WHATSAPP_SUPORTE || '5511999999999'
 
-export default function DashboardPage({ usuario, onLogout }: DashboardPageProps) {
+export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }: DashboardPageProps) {
   const [cobrancas, setCobrancas] = useState<Cobranca[]>([])
   const [carregando, setCarregando] = useState(true)
   const [notificacoesAtivas, setNotificacoesAtivas] = useState(false)
@@ -178,10 +179,7 @@ export default function DashboardPage({ usuario, onLogout }: DashboardPageProps)
 
       const data = await response.json()
       setFotoUrlAtual(data.fotoUrl)
-
-      // Atualiza o usuário salvo localmente para persistir após reload
-      const usuarioAtualizado = { ...usuario, fotoUrl: data.fotoUrl }
-      localStorage.setItem('usuario', JSON.stringify(usuarioAtualizado))
+      onAtualizarUsuario({ fotoUrl: data.fotoUrl })
     } catch (err) {
       console.error('Erro ao enviar foto:', err)
       alert('Erro ao enviar a foto. Tente novamente.')
@@ -216,9 +214,8 @@ export default function DashboardPage({ usuario, onLogout }: DashboardPageProps)
         return
       }
 
-      // Atualiza o usuário salvo localmente para refletir no Header/app sem precisar relogar
-      const usuarioAtualizado = { ...usuario, nome: nomeEdit }
-      localStorage.setItem('usuario', JSON.stringify(usuarioAtualizado))
+      // Atualiza o usuário em memória (Header reflete na hora, sem precisar relogar)
+      onAtualizarUsuario({ nome: nomeEdit })
 
       setMensagemPerfil({ tipo: 'sucesso', texto: 'Dados atualizados com sucesso!' })
       setEditandoPerfil(false)
