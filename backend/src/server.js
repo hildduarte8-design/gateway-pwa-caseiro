@@ -1,4 +1,4 @@
-import { registrarUsuario, loginUsuario, verificarToken, atualizarFotoPerfil } from './services/authService.js';
+import { registrarUsuario, loginUsuario, verificarToken, atualizarFotoPerfil, trocarSenha, criarClienteComUsuario } from './services/authService.js';
 import { uploadFotoPerfil } from './services/uploadService.js';
 import express from 'express';
 import cors from 'cors';
