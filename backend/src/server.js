@@ -128,6 +128,27 @@ app.post('/api/admin/notificar/:clienteId', autenticar, exigirGestor, async (req
 });
 
 // ============================================
+// AUTH — EDITAR MEU PERFIL (cliente editando os próprios dados)
+// ============================================
+app.put('/api/auth/perfil', autenticar, async (req, res) => {
+  try {
+    const { nome, telefone, servicoContratado } = req.body;
+    const clienteId = req.usuario.clienteId;
+    const cliente = await editarCliente(clienteId, {
+      nome: nome ?? null,
+      telefone: telefone ?? null,
+      servicoContratado: servicoContratado ?? null,
+      diaVencimento: null,
+      subscription: null,
+    });
+    res.json({ message: 'Perfil atualizado com sucesso.', data: cliente });
+  } catch (err) {
+    console.error('[PUT /api/auth/perfil]', err);
+    res.status(400).json({ message: err.message || 'Erro ao atualizar perfil.' });
+  }
+});
+
+// ============================================
 // AUTH — TROCAR SENHA
 // ============================================
 app.put('/api/auth/senha', autenticar, async (req, res) => {
