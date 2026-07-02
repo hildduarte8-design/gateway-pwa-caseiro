@@ -1,4 +1,5 @@
-import { registrarUsuario, loginUsuario, verificarToken } from './services/authService.js';
+import { registrarUsuario, loginUsuario, verificarToken, atualizarFotoPerfil } from './services/authService.js';
+import { uploadFotoPerfil } from './services/uploadService.js';
 import express from 'express';
 import cors from 'cors';
 import 'dotenv/config';
@@ -8,7 +9,6 @@ import { env } from './config/env.js';
 import { MercadoPagoConfig, Preference } from 'mercadopago';
 import { iniciarCronCobrancas } from './services/cronService.js';
 import multer from 'multer';
-import { uploadFotoPerfil, atualizarFotoPerfil, verificarToken } from './services/authService.js';
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -34,6 +34,20 @@ function autenticar(req, res, next) {
   }
 }
 
+// ============================================
+// SETUP
+// ============================================
+const app = express();
+const PORT = env.port || process.env.PORT || 3333;
+const FRONTEND_URL = env.frontendUrl || process.env.FRONTEND_URL || 'http://localhost:5173';
+
+app.use(cors({ origin: FRONTEND_URL }));
+app.use(express.json());
+iniciarCronCobrancas();
+
+// ============================================
+// AUTH — UPLOAD DE FOTO DE PERFIL
+// ============================================
 app.post('/api/auth/foto', autenticar, upload.single('foto'), async (req, res) => {
   try {
     if (!req.file) {
@@ -48,17 +62,6 @@ app.post('/api/auth/foto', autenticar, upload.single('foto'), async (req, res) =
     res.status(500).json({ message: 'Erro ao enviar a foto' });
   }
 });
-
-// ============================================
-// SETUP
-// ============================================
-const app = express();
-const PORT = env.port || process.env.PORT || 3333;
-const FRONTEND_URL = env.frontendUrl || process.env.FRONTEND_URL || 'http://localhost:5173';
-
-app.use(cors({ origin: FRONTEND_URL }));
-app.use(express.json());
-iniciarCronCobrancas();
 
 // ============================================
 // ROTA TEMPORÁRIA — MIGRATION TELEFONE
