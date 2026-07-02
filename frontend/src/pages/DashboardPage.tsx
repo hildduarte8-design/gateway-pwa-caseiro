@@ -43,6 +43,13 @@ export default function DashboardPage({ usuario, onLogout }: DashboardPageProps)
   const [trocandoSenha, setTrocandoSenha] = useState(false)
   const [mensagemSenha, setMensagemSenha] = useState<{ tipo: 'erro' | 'sucesso'; texto: string } | null>(null)
 
+  // 👉 Estado da edição de dados do perfil
+  const [editandoPerfil, setEditandoPerfil] = useState(false)
+  const [nomeEdit, setNomeEdit] = useState(usuario.nome || '')
+  const [telefoneEdit, setTelefoneEdit] = useState(usuario.telefone || '')
+  const [salvandoPerfil, setSalvandoPerfil] = useState(false)
+  const [mensagemPerfil, setMensagemPerfil] = useState<{ tipo: 'erro' | 'sucesso'; texto: string } | null>(null)
+
   // Buscar cobranças do backend
   useEffect(() => {
     const buscarCobrancas = async () => {
@@ -182,6 +189,45 @@ export default function DashboardPage({ usuario, onLogout }: DashboardPageProps)
       setFotoPreview(null)
     } finally {
       setEnviandoFoto(false)
+    }
+  }
+
+  const handleSalvarPerfil = async () => {
+    setMensagemPerfil(null)
+    if (!nomeEdit.trim()) {
+      setMensagemPerfil({ tipo: 'erro', texto: 'O nome não pode ficar vazio.' })
+      return
+    }
+
+    setSalvandoPerfil(true)
+    try {
+      const token = localStorage.getItem('token')
+      const response = await fetch(`${BACKEND_URL}/api/auth/perfil`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ nome: nomeEdit, telefone: telefoneEdit }),
+      })
+      const data = await response.json()
+
+      if (!response.ok) {
+        setMensagemPerfil({ tipo: 'erro', texto: data.message || 'Erro ao salvar.' })
+        return
+      }
+
+      // Atualiza o usuário salvo localmente para refletir no Header/app sem precisar relogar
+      const usuarioAtualizado = { ...usuario, nome: nomeEdit, telefone: telefoneEdit }
+      localStorage.setItem('usuario', JSON.stringify(usuarioAtualizado))
+
+      setMensagemPerfil({ tipo: 'sucesso', texto: 'Dados atualizados com sucesso!' })
+      setEditandoPerfil(false)
+    } catch (err) {
+      console.error('Erro ao salvar perfil:', err)
+      setMensagemPerfil({ tipo: 'erro', texto: 'Erro de conexão. Tente novamente.' })
+    } finally {
+      setSalvandoPerfil(false)
     }
   }
 
@@ -347,18 +393,79 @@ export default function DashboardPage({ usuario, onLogout }: DashboardPageProps)
             </div>
 
             <div className="space-y-4 max-w-md">
+              {mensagemPerfil && (
+                <div
+                  className={`px-4 py-2 rounded-lg text-sm border-2 ${
+                    mensagemPerfil.tipo === 'erro'
+                      ? 'bg-red-100 border-red-300 text-red-800'
+                      : 'bg-green-100 border-green-300 text-green-800'
+                  }`}
+                >
+                  {mensagemPerfil.texto}
+                </div>
+              )}
+
               <div>
                 <label className="block text-sm font-semibold text-gray-700 mb-1">Nome</label>
-                <div className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg bg-gray-50">{usuario.nome}</div>
+                {editandoPerfil ? (
+                  <input
+                    value={nomeEdit}
+                    onChange={(e) => setNomeEdit(e.target.value)}
+                    className="w-full px-4 py-2 border-2 border-indigo-300 rounded-lg focus:border-indigo-500 focus:outline-none"
+                  />
+                ) : (
+                  <div className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg bg-gray-50">{usuario.nome}</div>
+                )}
               </div>
               <div>
                 <label className="block text-sm font-semibold text-gray-700 mb-1">Email</label>
                 <div className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg bg-gray-50">{usuario.email}</div>
+                <p className="text-xs text-gray-400 mt-1">O email de login não pode ser alterado por aqui.</p>
               </div>
               <div>
                 <label className="block text-sm font-semibold text-gray-700 mb-1">WhatsApp</label>
-                <div className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg bg-gray-50">{usuario.telefone || 'Não cadastrado'}</div>
+                {editandoPerfil ? (
+                  <input
+                    value={telefoneEdit}
+                    onChange={(e) => setTelefoneEdit(e.target.value)}
+                    placeholder="5511999999999"
+                    className="w-full px-4 py-2 border-2 border-indigo-300 rounded-lg focus:border-indigo-500 focus:outline-none"
+                  />
+                ) : (
+                  <div className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg bg-gray-50">{usuario.telefone || 'Não cadastrado'}</div>
+                )}
               </div>
+
+              {editandoPerfil ? (
+                <div className="flex gap-2">
+                  <button
+                    onClick={handleSalvarPerfil}
+                    disabled={salvandoPerfil}
+                    className="flex-1 bg-indigo-600 text-white font-semibold py-2 rounded-lg hover:shadow-lg transition disabled:opacity-50"
+                  >
+                    {salvandoPerfil ? '⏳ Salvando...' : 'Salvar'}
+                  </button>
+                  <button
+                    onClick={() => {
+                      setEditandoPerfil(false)
+                      setNomeEdit(usuario.nome || '')
+                      setTelefoneEdit(usuario.telefone || '')
+                      setMensagemPerfil(null)
+                    }}
+                    disabled={salvandoPerfil}
+                    className="flex-1 bg-gray-100 text-gray-700 font-semibold py-2 rounded-lg hover:bg-gray-200 transition"
+                  >
+                    Cancelar
+                  </button>
+                </div>
+              ) : (
+                <button
+                  onClick={() => setEditandoPerfil(true)}
+                  className="mt-4 w-full bg-indigo-600 text-white font-semibold py-2 rounded-lg hover:shadow-lg transition"
+                >
+                  Editar Dados
+                </button>
+              )}
             </div>
 
             <div className="mt-10 max-w-md">
