@@ -15,14 +15,12 @@ export async function atualizarFotoPerfil(clienteId, fotoUrl) {
 
 export async function registrarUsuario({ clienteId, email, senha }) {
   const senhaHash = await bcrypt.hash(senha, SALT_ROUNDS);
-
   const { rows } = await pool.query(
     `INSERT INTO usuarios (cliente_id, email, senha_hash)
      VALUES ($1, $2, $3)
      RETURNING id, cliente_id, email, criado_em`,
     [clienteId, email, senhaHash]
   );
-
   return rows[0];
 }
 
@@ -35,24 +33,19 @@ export async function loginUsuario({ email, senha }) {
      WHERE u.email = $1`,
     [email]
   );
-
   if (rows.length === 0) {
     throw new Error('Email ou senha inválidos.');
   }
-
   const usuario = rows[0];
   const senhaValida = await bcrypt.compare(senha, usuario.senha_hash);
-
   if (!senhaValida) {
     throw new Error('Email ou senha inválidos.');
   }
-
   const token = jwt.sign(
     { userId: usuario.id, clienteId: usuario.cliente_id, email: usuario.email },
     JWT_SECRET,
     { expiresIn: '7d' }
   );
-
   return {
     token,
     usuario: {
@@ -72,6 +65,9 @@ export function verificarToken(token) {
   return jwt.verify(token, JWT_SECRET);
 }
 
+// ============================================
+// TROCAR SENHA
+// ============================================
 export async function trocarSenha(usuarioId, senhaAtual, novaSenha) {
   const { rows } = await pool.query(
     `SELECT senha_hash FROM usuarios WHERE id = $1`,
@@ -92,6 +88,9 @@ export async function trocarSenha(usuarioId, senhaAtual, novaSenha) {
   return true;
 }
 
+// ============================================
+// ADMIN — CRIAR CLIENTE + USUÁRIO (CONTA COMPLETA)
+// ============================================
 export async function criarClienteComUsuario({ nome, telefone, servicoContratado, diaVencimento, email, senha }) {
   const clienteResult = await pool.query(
     `INSERT INTO clientes (nome, telefone, servico_contratado, dia_vencimento)
