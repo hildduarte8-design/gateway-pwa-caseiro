@@ -46,7 +46,6 @@ export default function DashboardPage({ usuario, onLogout }: DashboardPageProps)
   // 👉 Estado da edição de dados do perfil
   const [editandoPerfil, setEditandoPerfil] = useState(false)
   const [nomeEdit, setNomeEdit] = useState(usuario.nome || '')
-  const [telefoneEdit, setTelefoneEdit] = useState(usuario.telefone || '')
   const [salvandoPerfil, setSalvandoPerfil] = useState(false)
   const [mensagemPerfil, setMensagemPerfil] = useState<{ tipo: 'erro' | 'sucesso'; texto: string } | null>(null)
 
@@ -208,7 +207,7 @@ export default function DashboardPage({ usuario, onLogout }: DashboardPageProps)
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({ nome: nomeEdit, telefone: telefoneEdit }),
+        body: JSON.stringify({ nome: nomeEdit }),
       })
       const data = await response.json()
 
@@ -218,7 +217,7 @@ export default function DashboardPage({ usuario, onLogout }: DashboardPageProps)
       }
 
       // Atualiza o usuário salvo localmente para refletir no Header/app sem precisar relogar
-      const usuarioAtualizado = { ...usuario, nome: nomeEdit, telefone: telefoneEdit }
+      const usuarioAtualizado = { ...usuario, nome: nomeEdit }
       localStorage.setItem('usuario', JSON.stringify(usuarioAtualizado))
 
       setMensagemPerfil({ tipo: 'sucesso', texto: 'Dados atualizados com sucesso!' })
@@ -424,16 +423,10 @@ export default function DashboardPage({ usuario, onLogout }: DashboardPageProps)
               </div>
               <div>
                 <label className="block text-sm font-semibold text-gray-700 mb-1">WhatsApp</label>
-                {editandoPerfil ? (
-                  <input
-                    value={telefoneEdit}
-                    onChange={(e) => setTelefoneEdit(e.target.value)}
-                    placeholder="5511999999999"
-                    className="w-full px-4 py-2 border-2 border-indigo-300 rounded-lg focus:border-indigo-500 focus:outline-none"
-                  />
-                ) : (
-                  <div className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg bg-gray-50">{usuario.telefone || 'Não cadastrado'}</div>
-                )}
+                <div className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg bg-gray-50">{usuario.telefone || 'Não cadastrado'}</div>
+                <p className="text-xs text-gray-400 mt-1">
+                  Para alterar seu WhatsApp, fale com o suporte na aba "Falar com a Agência".
+                </p>
               </div>
 
               {editandoPerfil ? (
@@ -449,7 +442,6 @@ export default function DashboardPage({ usuario, onLogout }: DashboardPageProps)
                     onClick={() => {
                       setEditandoPerfil(false)
                       setNomeEdit(usuario.nome || '')
-                      setTelefoneEdit(usuario.telefone || '')
                       setMensagemPerfil(null)
                     }}
                     disabled={salvandoPerfil}
