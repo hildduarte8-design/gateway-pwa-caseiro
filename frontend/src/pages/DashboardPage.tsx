@@ -3,6 +3,7 @@ import { Cobranca, Usuario } from '../types/cobranca'
 import CobrancaCard from '../components/CobrancaCard'
 import Header from '../components/Header'
 import NotificacaoStatus from '../components/NotificacaoStatus'
+import AdminPage from './AdminPage'
 import {
   registerServiceWorker,
   subscribeToPushNotifications,
@@ -436,6 +437,9 @@ export default function DashboardPage({ usuario, onLogout }: DashboardPageProps)
             </button>
           </div>
         )
+
+      case 'admin':
+        return <AdminPage />
 
       default:
         return null
