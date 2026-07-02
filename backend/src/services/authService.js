@@ -71,3 +71,41 @@ export async function loginUsuario({ email, senha }) {
 export function verificarToken(token) {
   return jwt.verify(token, JWT_SECRET);
 }
+
+export async function trocarSenha(usuarioId, senhaAtual, novaSenha) {
+  const { rows } = await pool.query(
+    `SELECT senha_hash FROM usuarios WHERE id = $1`,
+    [usuarioId]
+  );
+  if (rows.length === 0) {
+    throw new Error('Usuário não encontrado.');
+  }
+  const senhaValida = await bcrypt.compare(senhaAtual, rows[0].senha_hash);
+  if (!senhaValida) {
+    throw new Error('Senha atual incorreta.');
+  }
+  const novaSenhaHash = await bcrypt.hash(novaSenha, SALT_ROUNDS);
+  await pool.query(
+    `UPDATE usuarios SET senha_hash = $1 WHERE id = $2`,
+    [novaSenhaHash, usuarioId]
+  );
+  return true;
+}
+
+export async function criarClienteComUsuario({ nome, telefone, servicoContratado, diaVencimento, email, senha }) {
+  const clienteResult = await pool.query(
+    `INSERT INTO clientes (nome, telefone, servico_contratado, dia_vencimento)
+     VALUES ($1, $2, $3, $4) RETURNING id`,
+    [nome, telefone || '', servicoContratado || null, diaVencimento || null]
+  );
+  const clienteId = clienteResult.rows[0].id;
+
+  const senhaHash = await bcrypt.hash(senha, SALT_ROUNDS);
+  const usuarioResult = await pool.query(
+    `INSERT INTO usuarios (cliente_id, email, senha_hash)
+     VALUES ($1, $2, $3) RETURNING id, cliente_id, email`,
+    [clienteId, email, senhaHash]
+  );
+
+  return { cliente: { id: clienteId, nome }, usuario: usuarioResult.rows[0] };
+}
