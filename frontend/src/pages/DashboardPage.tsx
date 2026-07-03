@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { Cobranca, Usuario } from '../types/cobranca'
 import CobrancaCard from '../components/CobrancaCard'
 import Header from '../components/Header'
@@ -122,6 +122,42 @@ export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }:
       window.removeEventListener('appinstalled', handleAppInstalled)
     }
   }, [])
+
+  // 👉 Resumo calculado a partir das cobranças (cards da tela inicial)
+  const resumo = useMemo(() => {
+    const abertas = cobrancas.filter((c) => c.status === 'PENDENTE' || c.status === 'ATRASADA')
+    const totalAberto = abertas.reduce((soma, c) => soma + Number(c.valor), 0)
+    const temAtrasada = cobrancas.some((c) => c.status === 'ATRASADA')
+
+    const proximaAberta = [...abertas].sort(
+      (a, b) => new Date(a.vencimento).getTime() - new Date(b.vencimento).getTime()
+    )[0]
+
+    const pagas = cobrancas.filter((c) => c.status === 'PAGA').length
+    const totalCobrancas = cobrancas.length
+    const percentualPago = totalCobrancas > 0 ? Math.round((pagas / totalCobrancas) * 100) : 0
+
+    return {
+      totalAberto,
+      quantidadeAbertas: abertas.length,
+      temAtrasada,
+      proximoVencimento: proximaAberta ? new Date(proximaAberta.vencimento) : null,
+      percentualPago,
+    }
+  }, [cobrancas])
+
+  const saudacao = useMemo(() => {
+    const hora = new Date().getHours()
+    if (hora < 12) return 'Bom dia'
+    if (hora < 18) return 'Boa tarde'
+    return 'Boa noite'
+  }, [])
+
+  const dataHoje = new Date().toLocaleDateString('pt-BR', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  })
 
   const handleAtivarNotificacoes = async () => {
     if (!swRegistration) {
@@ -309,6 +345,60 @@ export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }:
       case 'dashboard':
         return (
           <>
+            {/* 👉 Saudação personalizada */}
+            <div className="mb-6">
+              <h2 className="text-2xl font-bold text-gray-800">
+                {saudacao}, {usuario.nome?.split(' ')[0] || 'Cliente'}! 👋
+              </h2>
+              <p className="text-gray-500 text-sm capitalize">{dataHoje}</p>
+            </div>
+
+            {/* 👉 Alerta de cobrança atrasada */}
+            {resumo.temAtrasada && (
+              <div className="mb-6 p-4 bg-red-50 border-2 border-red-300 rounded-lg flex items-center gap-3">
+                <span className="text-2xl">⚠️</span>
+                <p className="text-sm text-red-800 font-semibold">
+                  Você tem cobranças atrasadas. Regularize para evitar interrupção do serviço.
+                </p>
+              </div>
+            )}
+
+            {/* 👉 Cards de resumo */}
+            {!carregando && cobrancas.length > 0 && (
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+                <div className="bg-white rounded-xl p-4 border-2 border-gray-100 shadow-sm">
+                  <p className="text-xs text-gray-500 mb-1">Total em Aberto</p>
+                  <p className="text-2xl font-black text-gray-800">
+                    R$ {resumo.totalAberto.toFixed(2).replace('.', ',')}
+                  </p>
+                </div>
+                <div className="bg-white rounded-xl p-4 border-2 border-gray-100 shadow-sm">
+                  <p className="text-xs text-gray-500 mb-1">Faturas Pendentes</p>
+                  <p className="text-2xl font-black text-gray-800">{resumo.quantidadeAbertas}</p>
+                </div>
+                <div className="bg-white rounded-xl p-4 border-2 border-gray-100 shadow-sm">
+                  <p className="text-xs text-gray-500 mb-1">Próximo Vencimento</p>
+                  <p className="text-2xl font-black text-gray-800">
+                    {resumo.proximoVencimento
+                      ? resumo.proximoVencimento.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })
+                      : '—'}
+                  </p>
+                </div>
+                <div className="bg-white rounded-xl p-4 border-2 border-gray-100 shadow-sm">
+                  <p className="text-xs text-gray-500 mb-1">Faturas Pagas no Período</p>
+                  <div className="flex items-center gap-2">
+                    <div className="flex-1 h-2 bg-gray-100 rounded-full overflow-hidden">
+                      <div
+                        className="h-full bg-green-500 rounded-full transition-all"
+                        style={{ width: `${resumo.percentualPago}%` }}
+                      />
+                    </div>
+                    <span className="text-sm font-bold text-gray-700">{resumo.percentualPago}%</span>
+                  </div>
+                </div>
+              </div>
+            )}
+
             <NotificacaoStatus
               ativa={notificacoesAtivas}
               appInstalado={appInstalado}
@@ -581,7 +671,7 @@ export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }:
             <div className="text-6xl mb-4">🎧</div>
             <h2 className="text-2xl font-bold text-gray-800 mb-4">Precisa de Ajuda?</h2>
             <p className="text-gray-600 mb-8">
-              Nossa equipe está pronta para te atender. Clique no botão abaixo para falar diretamente com o suporte via WhatsApp.
+              Nossa equipe está pronta para te atender. Clique no botão abaixo para falar diretamente com o suporte financeiro via WhatsApp.
             </p>
             <button
               onClick={handleAbrirSuporte}
