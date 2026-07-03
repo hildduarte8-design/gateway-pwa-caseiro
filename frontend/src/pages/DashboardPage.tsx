@@ -30,7 +30,28 @@ export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }:
   const [appInstalado, setAppInstalado] = useState(false)
 
   // 👉 NOVO ESTADO: Controla qual página está aparecendo
-  const [paginaAtual, setPaginaAtual] = useState('dashboard')
+  // Inicializa a partir da URL (#faturas, #perfil, etc.) para sobreviver a refresh
+  const [paginaAtual, setPaginaAtualState] = useState(() => {
+    const hash = window.location.hash.replace('#', '')
+    return hash || 'dashboard'
+  })
+
+  // Muda a página E registra no histórico do navegador, para que o botão "voltar"
+  // do celular navegue entre as abas do app em vez de sair do app
+  const setPaginaAtual = (pagina: string) => {
+    setPaginaAtualState(pagina)
+    window.history.pushState({ pagina }, '', `#${pagina}`)
+  }
+
+  // Escuta o botão "voltar" do navegador/celular
+  useEffect(() => {
+    const handlePopState = (e: PopStateEvent) => {
+      const pagina = e.state?.pagina || 'dashboard'
+      setPaginaAtualState(pagina)
+    }
+    window.addEventListener('popstate', handlePopState)
+    return () => window.removeEventListener('popstate', handlePopState)
+  }, [])
 
   // 👉 Estado do upload de foto de perfil
   const [fotoPreview, setFotoPreview] = useState<string | null>(null)
@@ -263,7 +284,10 @@ export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }:
       setSenhaAtual('')
       setNovaSenha('')
       setConfirmarSenha('')
-      setMostrarFormSenha(false)
+      setTimeout(() => {
+        setMostrarFormSenha(false)
+        setMensagemSenha(null)
+      }, 2000)
     } catch (err) {
       console.error('Erro ao trocar senha:', err)
       setMensagemSenha({ tipo: 'erro', texto: 'Erro de conexão. Tente novamente.' })
@@ -302,23 +326,21 @@ export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }:
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                   {cobrancas.map((cobranca) => (
-                    <CobrancaCard
-                      key={cobranca.id}
-                      cobranca={cobranca}
-                      isGestor={usuario.role === 'gestor'}
-                      token={localStorage.getItem('token') || undefined}
-                    />
+                    <CobrancaCard key={cobranca.id} cobranca={cobranca} />
                   ))}
                 </div>
               )}
             </div>
 
-            <div className="mt-12 p-6 bg-blue-50 border-2 border-blue-300 rounded-lg">
-              <p className="text-sm text-blue-800">
-                <strong>💡 Dica:</strong> Ative as notificações para receber alertas quando suas cobranças
-                vencerem. Instale o app para receber notificações mesmo com o navegador fechado.
-              </p>
-            </div>
+            {(!notificacoesAtivas || !appInstalado) && (
+              <div className="mt-12 p-6 bg-blue-50 border-2 border-blue-300 rounded-lg">
+                <p className="text-sm text-blue-800">
+                  <strong>💡 Dica:</strong>{' '}
+                  {!notificacoesAtivas && 'Ative as notificações para receber alertas quando suas cobranças vencerem. '}
+                  {!appInstalado && 'Instale o app para receber notificações mesmo com o navegador fechado.'}
+                </p>
+              </div>
+            )}
           </>
         )
 
@@ -465,16 +487,19 @@ export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }:
             </div>
 
             <div className="mt-10 max-w-md">
-              <h3 className="text-lg font-bold text-gray-800 mb-4">Trocar Senha</h3>
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-lg font-bold text-gray-800">Senha</h3>
+                {!mostrarFormSenha && (
+                  <button
+                    onClick={() => setMostrarFormSenha(true)}
+                    className="text-sm font-semibold text-indigo-600 hover:text-indigo-800 transition"
+                  >
+                    Alterar Senha
+                  </button>
+                )}
+              </div>
 
-              {!mostrarFormSenha ? (
-                <button
-                  onClick={() => setMostrarFormSenha(true)}
-                  className="w-full bg-gray-100 text-gray-700 font-semibold py-2 rounded-lg hover:bg-gray-200 transition"
-                >
-                  🔒 Alterar minha senha
-                </button>
-              ) : (
+              {mostrarFormSenha && (
                 <form onSubmit={handleTrocarSenha} className="space-y-4">
                   <div>
                     <label className="block text-sm font-semibold text-gray-700 mb-1">Senha Atual</label>
@@ -527,7 +552,7 @@ export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }:
                       disabled={trocandoSenha}
                       className="flex-1 bg-indigo-600 text-white font-semibold py-2 rounded-lg hover:shadow-lg transition disabled:opacity-50"
                     >
-                      {trocandoSenha ? '⏳ Alterando...' : 'Alterar Senha'}
+                      {trocandoSenha ? '⏳ Alterando...' : 'Salvar Nova Senha'}
                     </button>
                     <button
                       type="button"
@@ -556,7 +581,7 @@ export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }:
             <div className="text-6xl mb-4">🎧</div>
             <h2 className="text-2xl font-bold text-gray-800 mb-4">Precisa de Ajuda?</h2>
             <p className="text-gray-600 mb-8">
-              Nossa equipe está pronta para te atender. Clique no botão abaixo para falar diretamente com o suporte financeiro via WhatsApp.
+              Nossa equipe está pronta para te atender. Clique no botão abaixo para falar diretamente com o suporte via WhatsApp.
             </p>
             <button
               onClick={handleAbrirSuporte}
