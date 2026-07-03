@@ -1,4 +1,5 @@
-import { registrarUsuario, loginUsuario, verificarToken, atualizarFotoPerfil, trocarSenha, criarClienteComUsuario, listarClientes, editarCliente, removerCliente } from './services/authService.js';
+import { registrarUsuario, loginUsuario, verificarToken, atualizarFotoPerfil, trocarSenha, criarClienteComUsuario, listarClientes, editarCliente, removerCliente, gerarTokenRecuperacao, redefinirSenhaComToken } from './services/authService.js';
+import { Resend } from 'resend';
 import { uploadFotoPerfil } from './services/uploadService.js';
 import express from 'express';
 import cors from 'cors';
@@ -58,6 +59,7 @@ function exigirGestor(req, res, next) {
 const app = express();
 const PORT = env.port || process.env.PORT || 3333;
 const FRONTEND_URL = env.frontendUrl || process.env.FRONTEND_URL || 'http://localhost:5173';
+const resend = new Resend(process.env.RESEND_API_KEY);
 
 app.use(cors({ origin: FRONTEND_URL }));
 app.use(express.json());
@@ -202,6 +204,25 @@ app.put('/api/auth/senha', autenticar, async (req, res) => {
   } catch (err) {
     console.error('[PUT /api/auth/senha]', err);
     res.status(400).json({ message: err.message || 'Erro ao trocar senha.' });
+  }
+});
+
+// ============================================
+// ROTA TEMPORÁRIA — MIGRATION RECUPERAÇÃO DE SENHA
+// ============================================
+app.get('/api/migration-reset-senha', async (req, res) => {
+  if (req.query.senha !== process.env.SETUP_SECRET) {
+    return res.status(403).send('<h1>🚫 Acesso negado.</h1>');
+  }
+  try {
+    await pool.query(`
+      ALTER TABLE usuarios
+      ADD COLUMN IF NOT EXISTS reset_token VARCHAR(255),
+      ADD COLUMN IF NOT EXISTS reset_token_expira TIMESTAMP;
+    `);
+    res.send('<h1>✅ Colunas de recuperação de senha adicionadas!</h1>');
+  } catch (error) {
+    res.send('<h1>❌ Erro:</h1><p>' + error.message + '</p>');
   }
 });
 
@@ -551,8 +572,66 @@ app.post('/api/auth/login', loginLimiter, async (req, res) => {
 });
 
 // ============================================
-// AUTH — PERFIL DO USUÁRIO LOGADO
+// AUTH — ESQUECI MINHA SENHA (solicita link por email)
 // ============================================
+app.post('/api/auth/esqueci-senha', loginLimiter, async (req, res) => {
+  try {
+    const { email } = req.body;
+    if (!email) {
+      return res.status(400).json({ message: 'Email é obrigatório.' });
+    }
+
+    const resultado = await gerarTokenRecuperacao(email);
+
+    if (resultado) {
+      const linkReset = `${FRONTEND_URL}?resetToken=${resultado.token}`;
+      try {
+        await resend.emails.send({
+          from: 'Gateway Imperial <onboarding@resend.dev>',
+          to: resultado.email,
+          subject: 'Redefinir sua senha — Gateway Imperial',
+          html: `
+            <div style="font-family: sans-serif; max-width: 480px; margin: 0 auto;">
+              <h2>👑 Gateway Imperial</h2>
+              <p>Você solicitou a redefinição da sua senha.</p>
+              <p><a href="${linkReset}" style="display:inline-block;background:#4f46e5;color:#fff;padding:10px 20px;border-radius:6px;text-decoration:none;">Criar nova senha</a></p>
+              <p style="color:#666;font-size:13px;">Este link expira em 1 hora. Se você não solicitou essa alteração, pode ignorar este email com segurança.</p>
+            </div>
+          `,
+        });
+      } catch (emailErr) {
+        console.error('[POST /api/auth/esqueci-senha] Erro ao enviar email:', emailErr);
+      }
+    }
+
+    // Sempre responde com a mesma mensagem, exista o email ou não
+    // (evita que alguém descubra quais emails estão cadastrados)
+    res.json({ message: 'Se este email estiver cadastrado, você receberá um link de recuperação em instantes.' });
+  } catch (err) {
+    console.error('[POST /api/auth/esqueci-senha]', err);
+    res.status(500).json({ message: 'Erro ao processar solicitação.' });
+  }
+});
+
+// ============================================
+// AUTH — REDEFINIR SENHA (com token do email)
+// ============================================
+app.post('/api/auth/redefinir-senha', async (req, res) => {
+  try {
+    const { token, novaSenha } = req.body;
+    if (!token || !novaSenha) {
+      return res.status(400).json({ message: 'Token e nova senha são obrigatórios.' });
+    }
+    if (novaSenha.length < 6) {
+      return res.status(400).json({ message: 'A senha deve ter no mínimo 6 caracteres.' });
+    }
+    await redefinirSenhaComToken(token, novaSenha);
+    res.json({ message: 'Senha redefinida com sucesso. Já pode fazer login.' });
+  } catch (err) {
+    console.error('[POST /api/auth/redefinir-senha]', err);
+    res.status(400).json({ message: err.message || 'Erro ao redefinir senha.' });
+  }
+});
 app.get('/api/auth/perfil', async (req, res) => {
   try {
     const authHeader = req.headers.authorization;
