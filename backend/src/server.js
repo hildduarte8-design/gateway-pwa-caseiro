@@ -6,7 +6,7 @@ import 'dotenv/config';
 import { pool } from './db.js';
 import { saveSubscription, simulateDueNotifications } from './services/pushService.js';
 import { env } from './config/env.js';
-import { MercadoPagoConfig, Preference } from 'mercadopago';
+import { MercadoPagoConfig, Preference, Payment } from 'mercadopago';
 import { iniciarCronCobrancas } from './services/cronService.js';
 import multer from 'multer';
 import rateLimit from 'express-rate-limit';
@@ -408,17 +408,49 @@ app.post('/api/gerar-pagamento', async (req, res) => {
 });
 
 // ============================================
-// 5. WEBHOOK MERCADO PAGO
+// 5. WEBHOOK MERCADO PAGO — BAIXA AUTOMÁTICA
 // ============================================
 app.post('/api/webhook/mercado-pago', async (req, res) => {
+  // Responde rápido: o Mercado Pago exige resposta em poucos segundos,
+  // senão ele reenvia o mesmo evento várias vezes.
+  res.status(200).json({ received: true });
+
   try {
     const { type, data } = req.body;
-    if (type === 'payment') {
-      console.log(`[WEBHOOK MP] Pagamento ${data.id}`);
+
+    if (type !== 'payment' || !data?.id) {
+      return; // Ignora outros tipos de evento (ex: merchant_order)
     }
-    res.json({ received: true });
+
+    // Busca os detalhes reais do pagamento direto na API do Mercado Pago
+    // (o corpo do webhook em si só traz o ID, não confiamos em mais nada dele)
+    const payment = new Payment(mpClient);
+    const paymentInfo = await payment.get({ id: data.id });
+
+    const status = paymentInfo.status; // 'approved', 'pending', 'rejected', 'cancelled', etc.
+    const externalReference = paymentInfo.external_reference; // formato: "clienteId-cobrancaId"
+
+    if (!externalReference) {
+      console.warn(`[WEBHOOK MP] Pagamento ${data.id} sem external_reference — ignorado.`);
+      return;
+    }
+
+    const partes = externalReference.split('-');
+    const cobrancaId = partes[partes.length - 1];
+
+    if (status === 'approved') {
+      const resultado = await pool.query(
+        `UPDATE cobrancas SET status = 'PAGA' WHERE id = $1 AND status != 'PAGA' RETURNING id`,
+        [cobrancaId]
+      );
+      if (resultado.rowCount > 0) {
+        console.log(`[WEBHOOK MP] ✅ Cobrança ${cobrancaId} marcada como PAGA (pagamento ${data.id}).`);
+      }
+    } else {
+      console.log(`[WEBHOOK MP] Pagamento ${data.id} com status "${status}" — nenhuma alteração feita na cobrança ${cobrancaId}.`);
+    }
   } catch (err) {
-    res.status(500).json({ message: 'Erro ao processar webhook.' });
+    console.error('[WEBHOOK MP] Erro ao processar webhook:', err);
   }
 });
 
@@ -451,17 +483,20 @@ app.get('/api/migration-fase1', async (req, res) => {
 });
 
 // ============================================
-// ROTA SECRETA (SIMULAÇÃO DE PAGAMENTO)
+// ROTA SECRETA (SIMULAÇÃO DE PAGAMENTO) — uso interno de testes apenas
 // ============================================
 app.get('/api/forcar-pagamento', async (req, res) => {
+  if (req.query.senha !== process.env.SETUP_SECRET) {
+    return res.status(403).send('<h1>🚫 Acesso negado.</h1>');
+  }
   try {
-    // Atualiza todas as faturas pendentes para PAID
+    // Atualiza apenas faturas pendentes/atrasadas para PAGA (não mexe em já pagas/canceladas)
     const result = await pool.query(
-      "UPDATE cobrancas SET status = 'PAID' RETURNING id, status"
+      "UPDATE cobrancas SET status = 'PAGA' WHERE status IN ('PENDENTE', 'ATRASADA') RETURNING id, status"
     );
-    
+
     res.json({
-      message: 'Mágica feita! Faturas atualizadas para PAID.',
+      message: 'Faturas atualizadas para PAGA.',
       quantidadeAtualizada: result.rowCount
     });
   } catch (err) {
