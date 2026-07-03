@@ -1,5 +1,6 @@
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
+import crypto from 'crypto';
 import { pool } from '../db.js';
 
 const JWT_SECRET = process.env.JWT_SECRET || 'imperial-secret-key';
@@ -110,6 +111,49 @@ export async function removerCliente(clienteId) {
   if (rowCount === 0) {
     throw new Error('Cliente não encontrado.');
   }
+  return true;
+}
+
+// ============================================
+// RECUPERAÇÃO DE SENHA — GERAR TOKEN
+// ============================================
+export async function gerarTokenRecuperacao(email) {
+  const { rows } = await pool.query(`SELECT id, email FROM usuarios WHERE email = $1`, [email]);
+  if (rows.length === 0) {
+    return null; // Não revela se o email existe ou não (proteção contra enumeração)
+  }
+  const token = crypto.randomBytes(32).toString('hex');
+  const expira = new Date(Date.now() + 60 * 60 * 1000); // válido por 1 hora
+
+  await pool.query(
+    `UPDATE usuarios SET reset_token = $1, reset_token_expira = $2 WHERE id = $3`,
+    [token, expira, rows[0].id]
+  );
+
+  return { token, email: rows[0].email };
+}
+
+// ============================================
+// RECUPERAÇÃO DE SENHA — REDEFINIR COM O TOKEN
+// ============================================
+export async function redefinirSenhaComToken(token, novaSenha) {
+  const { rows } = await pool.query(
+    `SELECT id, reset_token_expira FROM usuarios WHERE reset_token = $1`,
+    [token]
+  );
+  if (rows.length === 0) {
+    throw new Error('Link inválido ou já utilizado.');
+  }
+  const usuario = rows[0];
+  if (new Date(usuario.reset_token_expira) < new Date()) {
+    throw new Error('Link expirado. Solicite um novo.');
+  }
+
+  const novaSenhaHash = await bcrypt.hash(novaSenha, SALT_ROUNDS);
+  await pool.query(
+    `UPDATE usuarios SET senha_hash = $1, reset_token = NULL, reset_token_expira = NULL WHERE id = $2`,
+    [novaSenhaHash, usuario.id]
+  );
   return true;
 }
 
