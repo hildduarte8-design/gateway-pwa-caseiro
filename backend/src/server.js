@@ -1,4 +1,4 @@
-import { enviarTesteHelloWorld, notificarNovaCobranca, notificarPagamentoConfirmado } from './services/whatsappService.js';
+import { enviarTesteHelloWorld, notificarNovaCobranca, notificarPagamentoConfirmado, notificarVencimentoProximo, notificarCobrancaAtrasada } from './services/whatsappService.js';
 import { registrarUsuario, loginUsuario, verificarToken, atualizarFotoPerfil, trocarSenha, criarClienteComUsuario, listarClientes, editarCliente, removerCliente } from './services/authService.js';
 import { uploadFotoPerfil } from './services/uploadService.js';
 import express from 'express';
@@ -488,6 +488,44 @@ app.post('/api/whatsapp/webhook', (req, res) => {
 app.get('/api/whatsapp/testar/:telefone', async (req, res) => {
   const resultado = await enviarTesteHelloWorld(req.params.telefone);
   res.json(resultado);
+});
+
+// ============================================
+// WHATSAPP — REFORÇO MANUAL (botão do gestor)
+// ============================================
+app.post('/api/whatsapp/reforcar/:cobrancaId', autenticar, exigirGestor, async (req, res) => {
+  try {
+    const { cobrancaId } = req.params;
+
+    const { rows } = await pool.query(
+      `SELECT c.*, cl.nome, cl.telefone
+       FROM cobrancas c
+       JOIN clientes cl ON cl.id = c.cliente_id
+       WHERE c.id = $1`,
+      [cobrancaId]
+    );
+
+    if (rows.length === 0) {
+      return res.status(404).json({ erro: 'Cobrança não encontrada.' });
+    }
+
+    const cobranca = rows[0];
+    const cliente = { nome: cobranca.nome, telefone: cobranca.telefone };
+
+    const resultado =
+      cobranca.status === 'ATRASADA'
+        ? await notificarCobrancaAtrasada(cliente, cobranca)
+        : await notificarVencimentoProximo(cliente, cobranca);
+
+    if (!resultado.success) {
+      return res.status(502).json({ erro: 'Falha ao enviar WhatsApp.', detalhe: resultado.error });
+    }
+
+    return res.json({ sucesso: true });
+  } catch (err) {
+    console.error('[WhatsApp] Erro na rota de reforço:', err);
+    return res.status(500).json({ erro: 'Erro interno.' });
+  }
 });
 
 // ============================================
