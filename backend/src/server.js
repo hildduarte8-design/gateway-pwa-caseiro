@@ -498,7 +498,8 @@ app.post('/api/whatsapp/reforcar/:cobrancaId', autenticar, exigirGestor, async (
     const { cobrancaId } = req.params;
 
     const { rows } = await pool.query(
-      `SELECT c.*, cl.nome, cl.telefone
+      `SELECT c.id, c.valor, c.vencimento, c.status, c.checkout_url as "checkoutUrl",
+              cl.nome, cl.telefone
        FROM cobrancas c
        JOIN clientes cl ON cl.id = c.cliente_id
        WHERE c.id = $1`,
