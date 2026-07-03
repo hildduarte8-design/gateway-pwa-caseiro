@@ -438,6 +438,59 @@ app.post('/api/gerar-pagamento', async (req, res) => {
 });
 
 // ============================================
+// WHATSAPP — VERIFICAÇÃO DO WEBHOOK (Meta chama 1x na configuração)
+// ============================================
+app.get('/api/whatsapp/webhook', (req, res) => {
+  const mode = req.query['hub.mode'];
+  const token = req.query['hub.verify_token'];
+  const challenge = req.query['hub.challenge'];
+
+  if (mode === 'subscribe' && token === env.whatsappVerifyToken) {
+    console.log('[WhatsApp Webhook] Verificado com sucesso.');
+    return res.status(200).send(challenge);
+  }
+
+  console.warn('[WhatsApp Webhook] Falha na verificação — token não confere.');
+  return res.sendStatus(403);
+});
+
+// ============================================
+// WHATSAPP — RECEBER STATUS DE ENTREGA E MENSAGENS
+// ============================================
+app.post('/api/whatsapp/webhook', (req, res) => {
+  res.sendStatus(200); // responde rápido, Meta exige isso
+
+  try {
+    const value = req.body?.entry?.[0]?.changes?.[0]?.value;
+
+    if (value?.statuses) {
+      for (const status of value.statuses) {
+        console.log(
+          `[WhatsApp Webhook] Mensagem ${status.id} -> status: ${status.status}` +
+          (status.errors ? ` | erro: ${JSON.stringify(status.errors)}` : '')
+        );
+      }
+    }
+
+    if (value?.messages) {
+      for (const msg of value.messages) {
+        console.log(`[WhatsApp Webhook] Mensagem recebida de ${msg.from}: ${msg.text?.body || '(mídia/outro tipo)'}`);
+      }
+    }
+  } catch (err) {
+    console.error('[WhatsApp Webhook] Erro ao processar payload:', err);
+  }
+});
+
+// ============================================
+// WHATSAPP — ROTA TEMPORÁRIA DE TESTE (remover depois)
+// ============================================
+app.get('/api/whatsapp/testar/:telefone', async (req, res) => {
+  const resultado = await enviarTesteHelloWorld(req.params.telefone);
+  res.json(resultado);
+});
+
+// ============================================
 // 5. WEBHOOK MERCADO PAGO
 // ============================================
 app.post('/api/webhook/mercado-pago', async (req, res) => {
