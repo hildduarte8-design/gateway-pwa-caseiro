@@ -23,6 +23,13 @@ export default function AdminPage() {
   const [notificandoId, setNotificandoId] = useState<number | null>(null)
   const [mensagem, setMensagem] = useState<{ tipo: 'erro' | 'sucesso'; texto: string } | null>(null)
 
+  // 👉 Estado do formulário de criar nova conta
+  const [mostrarFormNovaConta, setMostrarFormNovaConta] = useState(false)
+  const [novaContaForm, setNovaContaForm] = useState({
+    nome: '', telefone: '', servicoContratado: '', diaVencimento: '', email: '', senha: '',
+  })
+  const [criandoConta, setCriandoConta] = useState(false)
+
   const token = localStorage.getItem('token')
 
   const buscarClientes = async () => {
@@ -132,19 +139,117 @@ export default function AdminPage() {
     }
   }
 
+  const handleCriarConta = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setCriandoConta(true)
+    setMensagem(null)
+    try {
+      const response = await fetch(`${BACKEND_URL}/api/admin/clientes`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(novaContaForm),
+      })
+      const data = await response.json()
+      if (!response.ok) {
+        throw new Error(data.message || 'Erro ao criar conta')
+      }
+      setMensagem({ tipo: 'sucesso', texto: `Conta de "${novaContaForm.nome}" criada com sucesso!` })
+      setNovaContaForm({ nome: '', telefone: '', servicoContratado: '', diaVencimento: '', email: '', senha: '' })
+      setMostrarFormNovaConta(false)
+      buscarClientes()
+    } catch (err: any) {
+      setMensagem({ tipo: 'erro', texto: err.message || 'Erro ao criar conta.' })
+    } finally {
+      setCriandoConta(false)
+    }
+  }
+
   return (
     <div className="bg-white rounded-lg p-6 md:p-8 shadow-sm border border-gray-100">
       <div className="flex items-center justify-between mb-6 flex-wrap gap-2">
         <h2 className="text-2xl font-bold text-gray-800">👑 Painel Admin</h2>
-        <a
-          href={`${BACKEND_URL}/api/admin/nova-conta?senha=`}
-          target="_blank"
-          rel="noreferrer"
-          className="text-sm text-indigo-600 hover:underline"
+        <button
+          onClick={() => setMostrarFormNovaConta(!mostrarFormNovaConta)}
+          className="text-sm font-semibold text-indigo-600 hover:text-indigo-800 transition"
         >
-          + Criar nova conta
-        </a>
+          {mostrarFormNovaConta ? '✕ Cancelar' : '+ Criar nova conta'}
+        </button>
       </div>
+
+      {mostrarFormNovaConta && (
+        <form onSubmit={handleCriarConta} className="mb-6 p-4 bg-indigo-50 border-2 border-indigo-200 rounded-lg space-y-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-semibold text-gray-600 mb-1">Nome</label>
+              <input
+                required
+                value={novaContaForm.nome}
+                onChange={(e) => setNovaContaForm({ ...novaContaForm, nome: e.target.value })}
+                className="w-full px-3 py-2 border-2 border-gray-300 rounded-lg text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-gray-600 mb-1">Telefone</label>
+              <input
+                value={novaContaForm.telefone}
+                onChange={(e) => setNovaContaForm({ ...novaContaForm, telefone: e.target.value })}
+                placeholder="5511999999999"
+                className="w-full px-3 py-2 border-2 border-gray-300 rounded-lg text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-gray-600 mb-1">Serviço Contratado</label>
+              <input
+                value={novaContaForm.servicoContratado}
+                onChange={(e) => setNovaContaForm({ ...novaContaForm, servicoContratado: e.target.value })}
+                className="w-full px-3 py-2 border-2 border-gray-300 rounded-lg text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-gray-600 mb-1">Dia do Vencimento</label>
+              <input
+                type="number"
+                min={1}
+                max={31}
+                value={novaContaForm.diaVencimento}
+                onChange={(e) => setNovaContaForm({ ...novaContaForm, diaVencimento: e.target.value })}
+                className="w-full px-3 py-2 border-2 border-gray-300 rounded-lg text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-gray-600 mb-1">Email de Login</label>
+              <input
+                type="email"
+                required
+                value={novaContaForm.email}
+                onChange={(e) => setNovaContaForm({ ...novaContaForm, email: e.target.value })}
+                className="w-full px-3 py-2 border-2 border-gray-300 rounded-lg text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-gray-600 mb-1">Senha</label>
+              <input
+                type="password"
+                required
+                minLength={6}
+                value={novaContaForm.senha}
+                onChange={(e) => setNovaContaForm({ ...novaContaForm, senha: e.target.value })}
+                className="w-full px-3 py-2 border-2 border-gray-300 rounded-lg text-sm"
+              />
+            </div>
+          </div>
+          <button
+            type="submit"
+            disabled={criandoConta}
+            className="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold px-4 py-2 rounded-lg transition disabled:opacity-50"
+          >
+            {criandoConta ? 'Criando...' : 'Criar Conta'}
+          </button>
+        </form>
+      )}
 
       {mensagem && (
         <div
