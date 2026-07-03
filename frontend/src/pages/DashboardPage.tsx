@@ -38,6 +38,7 @@ export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }:
   const [fotoUrlAtual, setFotoUrlAtual] = useState<string | undefined>(usuario.fotoUrl)
 
   // 👉 Estado da troca de senha
+  const [mostrarFormSenha, setMostrarFormSenha] = useState(false)
   const [senhaAtual, setSenhaAtual] = useState('')
   const [novaSenha, setNovaSenha] = useState('')
   const [confirmarSenha, setConfirmarSenha] = useState('')
@@ -262,6 +263,7 @@ export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }:
       setSenhaAtual('')
       setNovaSenha('')
       setConfirmarSenha('')
+      setMostrarFormSenha(false)
     } catch (err) {
       console.error('Erro ao trocar senha:', err)
       setMensagemSenha({ tipo: 'erro', texto: 'Erro de conexão. Tente novamente.' })
@@ -544,8 +546,6 @@ export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }:
                   </div>
                 </form>
               )}
-            </div>                 
-            
             </div>
           </div>
         )
