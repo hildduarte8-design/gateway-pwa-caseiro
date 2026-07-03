@@ -1,4 +1,3 @@
-import { enviarTesteHelloWorld, notificarNovaCobranca, notificarPagamentoConfirmado, notificarVencimentoProximo, notificarCobrancaAtrasada } from './services/whatsappService.js';
 import { registrarUsuario, loginUsuario, verificarToken, atualizarFotoPerfil, trocarSenha, criarClienteComUsuario, listarClientes, editarCliente, removerCliente } from './services/authService.js';
 import { uploadFotoPerfil } from './services/uploadService.js';
 import express from 'express';
@@ -10,6 +9,16 @@ import { env } from './config/env.js';
 import { MercadoPagoConfig, Preference } from 'mercadopago';
 import { iniciarCronCobrancas } from './services/cronService.js';
 import multer from 'multer';
+import rateLimit from 'express-rate-limit';
+
+// Limita tentativas de login: no máximo 10 por IP a cada 15 minutos
+const loginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  message: { message: 'Muitas tentativas de login. Tente novamente em alguns minutos.' },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -69,6 +78,33 @@ app.post('/api/auth/foto', autenticar, upload.single('foto'), async (req, res) =
   } catch (err) {
     console.error('Erro no upload da foto:', err);
     res.status(500).json({ message: 'Erro ao enviar a foto' });
+  }
+});
+
+// ============================================
+// ADMIN — CRIAR NOVA CONTA (autenticado, via painel)
+// ============================================
+app.post('/api/admin/clientes', autenticar, exigirGestor, async (req, res) => {
+  try {
+    const { nome, telefone, servicoContratado, diaVencimento, email, senha } = req.body;
+    if (!nome || !email || !senha) {
+      return res.status(400).json({ message: 'Nome, email e senha são obrigatórios.' });
+    }
+    if (senha.length < 6) {
+      return res.status(400).json({ message: 'A senha deve ter no mínimo 6 caracteres.' });
+    }
+    const resultado = await criarClienteComUsuario({
+      nome, telefone, servicoContratado,
+      diaVencimento: diaVencimento ? parseInt(diaVencimento) : null,
+      email, senha, subscription: 'ativa',
+    });
+    res.status(201).json({ message: 'Conta criada com sucesso.', data: resultado });
+  } catch (err) {
+    console.error('[POST /api/admin/clientes]', err);
+    if (err.message && err.message.includes('unique')) {
+      return res.status(409).json({ message: 'Email já cadastrado.' });
+    }
+    res.status(400).json({ message: err.message || 'Erro ao criar conta.' });
   }
 });
 
@@ -166,75 +202,6 @@ app.put('/api/auth/senha', autenticar, async (req, res) => {
   } catch (err) {
     console.error('[PUT /api/auth/senha]', err);
     res.status(400).json({ message: err.message || 'Erro ao trocar senha.' });
-  }
-});
-
-// ============================================
-// ADMIN — CRIAR NOVA CONTA DE CLIENTE (formulário protegido)
-// ============================================
-app.get('/api/admin/nova-conta', (req, res) => {
-  if (req.query.senha !== process.env.SETUP_SECRET) {
-    return res.status(403).send('<h1>🚫 Acesso negado.</h1>');
-  }
-  res.send(`
-    <html>
-      <head>
-        <meta charset="utf-8" />
-        <title>Nova Conta — Gateway Imperial</title>
-        <style>
-          body { font-family: sans-serif; max-width: 480px; margin: 40px auto; padding: 0 16px; }
-          label { display: block; margin-top: 12px; font-weight: bold; }
-          input { width: 100%; padding: 8px; margin-top: 4px; box-sizing: border-box; }
-          button { margin-top: 20px; padding: 10px 20px; background: #4f46e5; color: white; border: none; border-radius: 6px; cursor: pointer; }
-        </style>
-      </head>
-      <body>
-        <h2>👑 Criar Nova Conta de Cliente</h2>
-        <form method="POST" action="/api/admin/nova-conta?senha=${req.query.senha}">
-          <label>Nome do Cliente</label>
-          <input name="nome" required />
-          <label>Telefone (WhatsApp, só números com DDI)</label>
-          <input name="telefone" placeholder="5511999999999" />
-          <label>Serviço Contratado</label>
-          <input name="servicoContratado" />
-          <label>Dia do Vencimento</label>
-          <input name="diaVencimento" type="number" min="1" max="31" />
-          <label>Email de Login</label>
-          <input name="email" type="email" required />
-          <label>Senha</label>
-          <input name="senha" type="password" required minlength="6" />
-          <button type="submit">Criar Conta</button>
-        </form>
-      </body>
-    </html>
-  `);
-});
-
-app.post('/api/admin/nova-conta', express.urlencoded({ extended: true }), async (req, res) => {
-  if (req.query.senha !== process.env.SETUP_SECRET) {
-    return res.status(403).send('<h1>🚫 Acesso negado.</h1>');
-  }
-  try {
-    const { nome, telefone, servicoContratado, diaVencimento, email, senha } = req.body;
-    if (!nome || !email || !senha) {
-      return res.send('<h1>❌ Nome, email e senha são obrigatórios.</h1>');
-    }
-    const resultado = await criarClienteComUsuario({
-      nome, telefone, servicoContratado,
-      diaVencimento: diaVencimento ? parseInt(diaVencimento) : null,
-      email, senha, subscription: 'ativa',
-    });
-    res.send(`
-      <h1>✅ Conta criada com sucesso!</h1>
-      <p><strong>Cliente:</strong> ${resultado.cliente.nome} (ID ${resultado.cliente.id})</p>
-      <p><strong>Login:</strong> ${resultado.usuario.email}</p>
-      <p><a href="/api/admin/nova-conta?senha=${req.query.senha}">← Criar outra conta</a></p>
-    `);
-  } catch (error) {
-    if (error.message && error.message.includes('unique')) {
-      return res.send('<h1>❌ Email já cadastrado.</h1>');
-    }
-    res.send('<h1>❌ Erro:</h1><p>' + error.message + '</p>');
   }
 });
 
@@ -438,98 +405,6 @@ app.post('/api/gerar-pagamento', async (req, res) => {
 });
 
 // ============================================
-// WHATSAPP — VERIFICAÇÃO DO WEBHOOK (Meta chama 1x na configuração)
-// ============================================
-app.get('/api/whatsapp/webhook', (req, res) => {
-  const mode = req.query['hub.mode'];
-  const token = req.query['hub.verify_token'];
-  const challenge = req.query['hub.challenge'];
-
-  if (mode === 'subscribe' && token === env.whatsappVerifyToken) {
-    console.log('[WhatsApp Webhook] Verificado com sucesso.');
-    return res.status(200).send(challenge);
-  }
-
-  console.warn('[WhatsApp Webhook] Falha na verificação — token não confere.');
-  return res.sendStatus(403);
-});
-
-// ============================================
-// WHATSAPP — RECEBER STATUS DE ENTREGA E MENSAGENS
-// ============================================
-app.post('/api/whatsapp/webhook', (req, res) => {
-  res.sendStatus(200); // responde rápido, Meta exige isso
-
-  try {
-    const value = req.body?.entry?.[0]?.changes?.[0]?.value;
-
-    if (value?.statuses) {
-      for (const status of value.statuses) {
-        console.log(
-          `[WhatsApp Webhook] Mensagem ${status.id} -> status: ${status.status}` +
-          (status.errors ? ` | erro: ${JSON.stringify(status.errors)}` : '')
-        );
-      }
-    }
-
-    if (value?.messages) {
-      for (const msg of value.messages) {
-        console.log(`[WhatsApp Webhook] Mensagem recebida de ${msg.from}: ${msg.text?.body || '(mídia/outro tipo)'}`);
-      }
-    }
-  } catch (err) {
-    console.error('[WhatsApp Webhook] Erro ao processar payload:', err);
-  }
-});
-
-// ============================================
-// WHATSAPP — ROTA TEMPORÁRIA DE TESTE (remover depois)
-// ============================================
-app.get('/api/whatsapp/testar/:telefone', async (req, res) => {
-  const resultado = await enviarTesteHelloWorld(req.params.telefone);
-  res.json(resultado);
-});
-
-// ============================================
-// WHATSAPP — REFORÇO MANUAL (botão do gestor)
-// ============================================
-app.post('/api/whatsapp/reforcar/:cobrancaId', autenticar, exigirGestor, async (req, res) => {
-  try {
-    const { cobrancaId } = req.params;
-
-    const { rows } = await pool.query(
-      `SELECT c.id, c.valor, c.vencimento, c.status, c.checkout_url as "checkoutUrl",
-              cl.nome, cl.telefone
-       FROM cobrancas c
-       JOIN clientes cl ON cl.id = c.cliente_id
-       WHERE c.id = $1`,
-      [cobrancaId]
-    );
-
-    if (rows.length === 0) {
-      return res.status(404).json({ erro: 'Cobrança não encontrada.' });
-    }
-
-    const cobranca = rows[0];
-    const cliente = { nome: cobranca.nome, telefone: cobranca.telefone };
-
-    const resultado =
-      cobranca.status === 'ATRASADA'
-        ? await notificarCobrancaAtrasada(cliente, cobranca)
-        : await notificarVencimentoProximo(cliente, cobranca);
-
-    if (!resultado.success) {
-      return res.status(502).json({ erro: 'Falha ao enviar WhatsApp.', detalhe: resultado.error });
-    }
-
-    return res.json({ sucesso: true });
-  } catch (err) {
-    console.error('[WhatsApp] Erro na rota de reforço:', err);
-    return res.status(500).json({ erro: 'Erro interno.' });
-  }
-});
-
-// ============================================
 // 5. WEBHOOK MERCADO PAGO
 // ============================================
 app.post('/api/webhook/mercado-pago', async (req, res) => {
@@ -621,7 +496,7 @@ app.post('/api/auth/registrar', async (req, res) => {
 // ============================================
 // AUTH — LOGIN
 // ============================================
-app.post('/api/auth/login', async (req, res) => {
+app.post('/api/auth/login', loginLimiter, async (req, res) => {
   try {
     const { email, senha } = req.body;
 
