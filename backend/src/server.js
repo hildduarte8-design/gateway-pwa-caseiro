@@ -345,6 +345,9 @@ app.post('/api/simular-cron-vencimento', async (req, res) => {
 app.get('/api/cobrancas/:customerId', async (req, res) => {
   try {
     const { customerId } = req.params;
+    if (!customerId || !/^\d+$/.test(customerId)) {
+      return res.status(400).json({ message: 'ID de cliente inválido.' });
+    }
     const { rows } = await pool.query(
       `SELECT id, cliente_id as "clienteId", descricao, valor, vencimento, status, checkout_url as "checkoutUrl"
        FROM cobrancas WHERE cliente_id = $1 ORDER BY vencimento DESC`,
