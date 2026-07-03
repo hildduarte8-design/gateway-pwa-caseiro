@@ -300,7 +300,12 @@ export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }:
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                   {cobrancas.map((cobranca) => (
-                    <CobrancaCard key={cobranca.id} cobranca={cobranca} />
+                    <CobrancaCard
+                      key={cobranca.id}
+                      cobranca={cobranca}
+                      isGestor={usuario.role === 'gestor'}
+                      token={localStorage.getItem('token') || undefined}
+                    />
                   ))}
                 </div>
               )}
