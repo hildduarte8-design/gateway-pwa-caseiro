@@ -2,11 +2,18 @@ import { useState } from 'react'
 import { Usuario } from './types/cobranca'
 import LoginPage from './pages/LoginPage'
 import DashboardPage from './pages/DashboardPage'
+import ResetPasswordPage from './pages/ResetPasswordPage'
 
 export default function App() {
   const [usuario, setUsuario] = useState<Usuario | null>(() => {
     const saved = localStorage.getItem('usuario')
     return saved ? JSON.parse(saved) : null
+  })
+
+  // 👉 Detecta se o link veio do email de recuperação de senha (?resetToken=xxx)
+  const [resetToken, setResetToken] = useState<string | null>(() => {
+    const params = new URLSearchParams(window.location.search)
+    return params.get('resetToken')
   })
 
   const handleLogin = (u: Usuario, token: string) => {
@@ -29,6 +36,16 @@ export default function App() {
       localStorage.setItem('usuario', JSON.stringify(atualizado))
       return atualizado
     })
+  }
+
+  const limparResetToken = () => {
+    setResetToken(null)
+    window.history.replaceState({}, '', window.location.pathname)
+  }
+
+  // Link de recuperação tem prioridade sobre qualquer outro estado
+  if (resetToken) {
+    return <ResetPasswordPage token={resetToken} onConcluido={limparResetToken} />
   }
 
   if (!usuario) {
