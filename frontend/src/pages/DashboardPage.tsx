@@ -464,60 +464,88 @@ export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }:
 
             <div className="mt-10 max-w-md">
               <h3 className="text-lg font-bold text-gray-800 mb-4">Trocar Senha</h3>
-              <form onSubmit={handleTrocarSenha} className="space-y-4">
-                <div>
-                  <label className="block text-sm font-semibold text-gray-700 mb-1">Senha Atual</label>
-                  <input
-                    type="password"
-                    value={senhaAtual}
-                    onChange={(e) => setSenhaAtual(e.target.value)}
-                    className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:border-indigo-500 focus:outline-none"
-                    required
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-semibold text-gray-700 mb-1">Nova Senha</label>
-                  <input
-                    type="password"
-                    value={novaSenha}
-                    onChange={(e) => setNovaSenha(e.target.value)}
-                    className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:border-indigo-500 focus:outline-none"
-                    minLength={6}
-                    required
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-semibold text-gray-700 mb-1">Confirmar Nova Senha</label>
-                  <input
-                    type="password"
-                    value={confirmarSenha}
-                    onChange={(e) => setConfirmarSenha(e.target.value)}
-                    className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:border-indigo-500 focus:outline-none"
-                    minLength={6}
-                    required
-                  />
-                </div>
 
-                {mensagemSenha && (
-                  <div
-                    className={`px-4 py-2 rounded-lg text-sm border-2 ${
-                      mensagemSenha.tipo === 'erro'
-                        ? 'bg-red-100 border-red-300 text-red-800'
-                        : 'bg-green-100 border-green-300 text-green-800'
-                    }`}
-                  >
-                    {mensagemSenha.texto}
-                  </div>
-                )}
-
+              {!mostrarFormSenha ? (
                 <button
-                  type="submit"
-                  disabled={trocandoSenha}
-                  className="w-full bg-indigo-600 text-white font-semibold py-2 rounded-lg hover:shadow-lg transition disabled:opacity-50"
+                  onClick={() => setMostrarFormSenha(true)}
+                  className="w-full bg-gray-100 text-gray-700 font-semibold py-2 rounded-lg hover:bg-gray-200 transition"
                 >
-                  {trocandoSenha ? '⏳ Alterando...' : 'Alterar Senha'}
+                  🔒 Alterar minha senha
                 </button>
-              </form>
+              ) : (
+                <form onSubmit={handleTrocarSenha} className="space-y-4">
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-1">Senha Atual</label>
+                    <input
+                      type="password"
+                      value={senhaAtual}
+                      onChange={(e) => setSenhaAtual(e.target.value)}
+                      className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:border-indigo-500 focus:outline-none"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-1">Nova Senha</label>
+                    <input
+                      type="password"
+                      value={novaSenha}
+                      onChange={(e) => setNovaSenha(e.target.value)}
+                      className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:border-indigo-500 focus:outline-none"
+                      minLength={6}
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-1">Confirmar Nova Senha</label>
+                    <input
+                      type="password"
+                      value={confirmarSenha}
+                      onChange={(e) => setConfirmarSenha(e.target.value)}
+                      className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:border-indigo-500 focus:outline-none"
+                      minLength={6}
+                      required
+                    />
+                  </div>
+
+                  {mensagemSenha && (
+                    <div
+                      className={`px-4 py-2 rounded-lg text-sm border-2 ${
+                        mensagemSenha.tipo === 'erro'
+                          ? 'bg-red-100 border-red-300 text-red-800'
+                          : 'bg-green-100 border-green-300 text-green-800'
+                      }`}
+                    >
+                      {mensagemSenha.texto}
+                    </div>
+                  )}
+
+                  <div className="flex gap-2">
+                    <button
+                      type="submit"
+                      disabled={trocandoSenha}
+                      className="flex-1 bg-indigo-600 text-white font-semibold py-2 rounded-lg hover:shadow-lg transition disabled:opacity-50"
+                    >
+                      {trocandoSenha ? '⏳ Alterando...' : 'Alterar Senha'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMostrarFormSenha(false)
+                        setSenhaAtual('')
+                        setNovaSenha('')
+                        setConfirmarSenha('')
+                        setMensagemSenha(null)
+                      }}
+                      disabled={trocandoSenha}
+                      className="flex-1 bg-gray-100 text-gray-700 font-semibold py-2 rounded-lg hover:bg-gray-200 transition"
+                    >
+                      Cancelar
+                    </button>
+                  </div>
+                </form>
+              )}
+            </div>                 
+            
             </div>
           </div>
         )
