@@ -75,6 +75,13 @@ export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }:
   // Buscar cobranças do backend
   useEffect(() => {
     const buscarCobrancas = async () => {
+      // Proteção: nunca faz o fetch se o clienteId não estiver disponível
+      // (evita requisições tipo /api/cobrancas/undefined, ex: sessão antiga em cache)
+      if (!usuario.clienteId) {
+        console.warn('clienteId ausente — sessão pode estar desatualizada. Faça login novamente.')
+        setCarregando(false)
+        return
+      }
       try {
         const response = await fetch(`${BACKEND_URL}/api/cobrancas/${usuario.clienteId}`)
         const data = await response.json()
