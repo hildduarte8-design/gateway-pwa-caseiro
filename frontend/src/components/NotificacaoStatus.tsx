@@ -10,57 +10,39 @@ export default function NotificacaoStatus({
   ativa,
   appInstalado,
   onAtivar,
-  onDisparar,
   onInstalar,
 }: NotificacaoStatusProps) {
+  // Se já está tudo certo (notificações ativas + app instalado), não há nada a mostrar
+  if (ativa && appInstalado) {
+    return null
+  }
+
+  const mostrarAmbos = !ativa && !appInstalado
+
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-      {/* Notificações Push */}
-      <div
-        className={`rounded-lg p-6 border-2 transition ${
-          ativa ? 'bg-green-50 border-green-300' : 'bg-yellow-50 border-yellow-300'
-        }`}
-      >
-        <div className="flex items-center gap-3 mb-4">
-          <div
-            className={`w-12 h-12 rounded-full flex items-center justify-center ${
-              ativa ? 'bg-green-200' : 'bg-yellow-200'
-            }`}
-          >
-            {ativa ? '✅' : '🔔'}
+    <div className={`grid grid-cols-1 ${mostrarAmbos ? 'md:grid-cols-2' : ''} gap-6`}>
+      {/* Notificações Push — só aparece se ainda não estiver ativa */}
+      {!ativa && (
+        <div className="rounded-lg p-6 border-2 bg-yellow-50 border-yellow-300 transition">
+          <div className="flex items-center gap-3 mb-4">
+            <div className="w-12 h-12 rounded-full flex items-center justify-center bg-yellow-200">
+              🔔
+            </div>
+            <div>
+              <h3 className="font-bold text-lg text-yellow-800">Ativar Notificações</h3>
+              <p className="text-sm text-yellow-700">Clique para receber alertas em tempo real</p>
+            </div>
           </div>
-          <div>
-            <h3 className={`font-bold text-lg ${ativa ? 'text-green-800' : 'text-yellow-800'}`}>
-              {ativa ? 'Notificações Ativas' : 'Ativar Notificações'}
-            </h3>
-            <p className={`text-sm ${ativa ? 'text-green-700' : 'text-yellow-700'}`}>
-              {ativa ? 'Você receberá alertas de cobrança' : 'Clique para receber alertas em tempo real'}
-            </p>
-          </div>
-        </div>
-        {!ativa && (
           <button
             onClick={onAtivar}
             className="w-full bg-gradient-to-r from-yellow-500 to-orange-500 text-white font-semibold py-2 rounded-lg hover:shadow-lg transition"
           >
             🔔 Ativar Notificações
           </button>
-        )}
-        {ativa && (
-          <div className="space-y-2">
-            <p className="text-sm text-green-700">✓ Push notifications ativadas</p>
-            <p className="text-sm text-green-700">✓ Token de dispositivo registrado</p>
-            <button
-              onClick={onDisparar}
-              className="w-full bg-gradient-to-r from-green-500 to-emerald-500 text-white font-semibold py-2 rounded-lg hover:shadow-lg transition mt-3"
-            >
-              🚨 Disparar Teste
-            </button>
-          </div>
-        )}
-      </div>
+        </div>
+      )}
 
-      {/* Instalação do App */}
+      {/* Instalação do App — só aparece se ainda não estiver instalado */}
       {!appInstalado && (
         <div className="bg-blue-50 rounded-lg p-6 border-2 border-blue-300">
           <div className="flex items-center gap-3 mb-4">
@@ -81,21 +63,6 @@ export default function NotificacaoStatus({
           >
             📥 Instalar App
           </button>
-        </div>
-      )}
-
-      {/* App já instalado */}
-      {appInstalado && (
-        <div className="bg-green-50 rounded-lg p-6 border-2 border-green-300">
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-full flex items-center justify-center bg-green-200">
-              ✅
-            </div>
-            <div>
-              <h3 className="font-bold text-lg text-green-800">App Instalado</h3>
-              <p className="text-sm text-green-700">Você já está usando o app instalado</p>
-            </div>
-          </div>
         </div>
       )}
     </div>
