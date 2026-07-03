@@ -1,3 +1,4 @@
+import { enviarTesteHelloWorld, notificarNovaCobranca, notificarPagamentoConfirmado } from './services/whatsappService.js';
 import { registrarUsuario, loginUsuario, verificarToken, atualizarFotoPerfil, trocarSenha, criarClienteComUsuario, listarClientes, editarCliente, removerCliente } from './services/authService.js';
 import { uploadFotoPerfil } from './services/uploadService.js';
 import express from 'express';
