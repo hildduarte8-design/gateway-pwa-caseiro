@@ -24,4 +24,9 @@ export const env = {
   vapidPublicKey: process.env.VAPID_PUBLIC_KEY,
   vapidPrivateKey: process.env.VAPID_PRIVATE_KEY,
   mercadoPagoAccessToken: process.env.MERCADO_PAGO_ACCESS_TOKEN,
+  whatsappToken: process.env.WHATSAPP_TOKEN,
+  whatsappPhoneNumberId: process.env.WHATSAPP_PHONE_NUMBER_ID,
+  whatsappBusinessAccountId: process.env.WHATSAPP_BUSINESS_ACCOUNT_ID,
+  whatsappVerifyToken: process.env.WHATSAPP_VERIFY_TOKEN,
+  whatsappApiVersion: process.env.WHATSAPP_API_VERSION || 'v25.0',
 };
