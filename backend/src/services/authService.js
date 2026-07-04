@@ -184,10 +184,14 @@ export async function trocarSenha(usuarioId, senhaAtual, novaSenha) {
 // ADMIN — CRIAR CLIENTE + USUÁRIO (CONTA COMPLETA)
 // ============================================
 export async function criarClienteComUsuario({ nome, telefone, servicoContratado, diaVencimento, email, senha, subscription }) {
+  // A coluna "subscription" é do tipo JSON no banco — precisa ser um JSON válido,
+  // não uma string crua. JSON.stringify('ativa') vira '"ativa"', que o Postgres aceita.
+  const subscriptionJson = JSON.stringify(subscription || 'ativa');
+
   const clienteResult = await pool.query(
     `INSERT INTO clientes (nome, telefone, servico_contratado, dia_vencimento, subscription)
      VALUES ($1, $2, $3, $4, $5) RETURNING id`,
-    [nome, telefone || '', servicoContratado || null, diaVencimento || null, subscription || 'ativa']
+    [nome, telefone || '', servicoContratado || null, diaVencimento || null, subscriptionJson]
   );
   const clienteId = clienteResult.rows[0].id;
 
