@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from 'react'
 import { Cobranca, Usuario } from '../types/cobranca'
 import CobrancaCard from '../components/CobrancaCard'
+import SkeletonCard, { SkeletonResumoCard } from '../components/SkeletonCard'
 import Header from '../components/Header'
 import NotificacaoStatus from '../components/NotificacaoStatus'
 import AdminPage from './AdminPage'
@@ -398,40 +399,49 @@ export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }:
               </div>
             )}
 
-            {/* 👉 Cards de resumo */}
-            {!carregando && cobrancas.length > 0 && (
+            {/* 👉 Cards de resumo: skeleton enquanto carrega, dados reais depois */}
+            {carregando ? (
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-                <div className="bg-white rounded-xl p-4 border-2 border-gray-100 shadow-sm">
-                  <p className="text-xs text-gray-500 mb-1">Total em Aberto</p>
-                  <p className="text-2xl font-black text-gray-800">
-                    R$ {resumo.totalAberto.toFixed(2).replace('.', ',')}
-                  </p>
-                </div>
-                <div className="bg-white rounded-xl p-4 border-2 border-gray-100 shadow-sm">
-                  <p className="text-xs text-gray-500 mb-1">Faturas Pendentes</p>
-                  <p className="text-2xl font-black text-gray-800">{resumo.quantidadeAbertas}</p>
-                </div>
-                <div className="bg-white rounded-xl p-4 border-2 border-gray-100 shadow-sm">
-                  <p className="text-xs text-gray-500 mb-1">Próximo Vencimento</p>
-                  <p className="text-2xl font-black text-gray-800">
-                    {resumo.proximoVencimento
-                      ? resumo.proximoVencimento.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })
-                      : '—'}
-                  </p>
-                </div>
-                <div className="bg-white rounded-xl p-4 border-2 border-gray-100 shadow-sm">
-                  <p className="text-xs text-gray-500 mb-1">Faturas Pagas no Período</p>
-                  <div className="flex items-center gap-2">
-                    <div className="flex-1 h-2 bg-gray-100 rounded-full overflow-hidden">
-                      <div
-                        className="h-full bg-green-500 rounded-full transition-all"
-                        style={{ width: `${resumo.percentualPago}%` }}
-                      />
+                <SkeletonResumoCard />
+                <SkeletonResumoCard />
+                <SkeletonResumoCard />
+                <SkeletonResumoCard />
+              </div>
+            ) : (
+              cobrancas.length > 0 && (
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+                  <div className="bg-white rounded-xl p-4 border-2 border-gray-100 shadow-sm">
+                    <p className="text-xs text-gray-500 mb-1">Total em Aberto</p>
+                    <p className="text-2xl font-black text-gray-800">
+                      R$ {resumo.totalAberto.toFixed(2).replace('.', ',')}
+                    </p>
+                  </div>
+                  <div className="bg-white rounded-xl p-4 border-2 border-gray-100 shadow-sm">
+                    <p className="text-xs text-gray-500 mb-1">Faturas Pendentes</p>
+                    <p className="text-2xl font-black text-gray-800">{resumo.quantidadeAbertas}</p>
+                  </div>
+                  <div className="bg-white rounded-xl p-4 border-2 border-gray-100 shadow-sm">
+                    <p className="text-xs text-gray-500 mb-1">Próximo Vencimento</p>
+                    <p className="text-2xl font-black text-gray-800">
+                      {resumo.proximoVencimento
+                        ? resumo.proximoVencimento.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })
+                        : '—'}
+                    </p>
+                  </div>
+                  <div className="bg-white rounded-xl p-4 border-2 border-gray-100 shadow-sm">
+                    <p className="text-xs text-gray-500 mb-1">Faturas Pagas no Período</p>
+                    <div className="flex items-center gap-2">
+                      <div className="flex-1 h-2 bg-gray-100 rounded-full overflow-hidden">
+                        <div
+                          className="h-full bg-green-500 rounded-full transition-all"
+                          style={{ width: `${resumo.percentualPago}%` }}
+                        />
+                      </div>
+                      <span className="text-sm font-bold text-gray-700">{resumo.percentualPago}%</span>
                     </div>
-                    <span className="text-sm font-bold text-gray-700">{resumo.percentualPago}%</span>
                   </div>
                 </div>
-              </div>
+              )
             )}
 
             <NotificacaoStatus
@@ -445,7 +455,11 @@ export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }:
             <div className="mt-8">
               <h2 className="text-2xl font-bold text-gray-800 mb-6">Cobranças Ativas</h2>
               {carregando ? (
-                <p className="text-gray-500">Carregando cobranças...</p>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                  <SkeletonCard />
+                  <SkeletonCard />
+                  <SkeletonCard />
+                </div>
               ) : cobrancas.length === 0 ? (
                 <p className="text-gray-500">Nenhuma cobrança encontrada.</p>
               ) : (
@@ -511,7 +525,11 @@ export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }:
 
             {/* 👉 Lista de faturas filtradas */}
             {carregando ? (
-              <p className="text-gray-500">Carregando faturas...</p>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <SkeletonCard />
+                <SkeletonCard />
+                <SkeletonCard />
+              </div>
             ) : faturasFiltradas.length === 0 ? (
               <div className="bg-white rounded-lg p-8 shadow-sm border border-gray-100 text-center">
                 <div className="text-4xl mb-3">📭</div>
