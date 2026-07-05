@@ -5,6 +5,7 @@ import SkeletonCard, { SkeletonResumoCard } from '../components/SkeletonCard'
 import Header from '../components/Header'
 import NotificacaoStatus from '../components/NotificacaoStatus'
 import AdminPage from './AdminPage'
+import { useToast } from '../contexts/ToastContext'
 import {
   registerServiceWorker,
   subscribeToPushNotifications,
@@ -26,6 +27,7 @@ const WHATSAPP_SUPORTE = import.meta.env.VITE_WHATSAPP_SUPORTE || '5511999999999
 type FiltroFatura = 'TODAS' | 'PENDENTE' | 'PAGA' | 'ATRASADA' | 'CANCELADA'
 
 export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }: DashboardPageProps) {
+  const { mostrarToast } = useToast()
   const [cobrancas, setCobrancas] = useState<Cobranca[]>([])
   const [carregando, setCarregando] = useState(true)
   const [notificacoesAtivas, setNotificacoesAtivas] = useState(false)
@@ -197,7 +199,7 @@ export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }:
 
   const handleAtivarNotificacoes = async () => {
     if (!swRegistration) {
-      alert('Aguarde o app carregar completamente')
+      mostrarToast('Aguarde o app carregar completamente', 'info')
       return
     }
     try {
@@ -205,27 +207,30 @@ export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }:
       const subscription = await subscribeToPushNotifications(swRegistration, vapidPublicKey)
       if (subscription) {
         const success = await sendSubscriptionToBackend(subscription, String(usuario.id))
-        if (success) setNotificacoesAtivas(true)
+        if (success) {
+          setNotificacoesAtivas(true)
+          mostrarToast('Notificações ativadas com sucesso!', 'sucesso')
+        }
       }
     } catch (err) {
       console.error('Erro ao ativar notificações:', err)
-      alert('Erro ao ativar notificações')
+      mostrarToast('Erro ao ativar notificações', 'erro')
     }
   }
 
   const handleDispararNotificacao = async () => {
     try {
       await triggerTestNotification()
-      alert('✅ Teste de notificação disparado!')
+      mostrarToast('Teste de notificação disparado!', 'sucesso')
     } catch (err) {
       console.error('Erro:', err)
-      alert('Erro ao disparar teste de notificação')
+      mostrarToast('Erro ao disparar teste de notificação', 'erro')
     }
   }
 
   const handleInstalarApp = async () => {
     if (!deferredPrompt) {
-      alert('O navegador ainda não liberou a instalação. Tente novamente em alguns segundos.')
+      mostrarToast('O navegador ainda não liberou a instalação. Tente novamente em alguns segundos.', 'info')
       return
     }
     deferredPrompt.prompt()
@@ -241,11 +246,11 @@ export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }:
     if (!arquivo) return
 
     if (!arquivo.type.startsWith('image/')) {
-      alert('Por favor, selecione um arquivo de imagem.')
+      mostrarToast('Por favor, selecione um arquivo de imagem.', 'erro')
       return
     }
     if (arquivo.size > 5 * 1024 * 1024) {
-      alert('A imagem deve ter no máximo 5MB.')
+      mostrarToast('A imagem deve ter no máximo 5MB.', 'erro')
       return
     }
 
@@ -274,9 +279,10 @@ export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }:
       const data = await response.json()
       setFotoUrlAtual(data.fotoUrl)
       onAtualizarUsuario({ fotoUrl: data.fotoUrl })
+      mostrarToast('Foto de perfil atualizada!', 'sucesso')
     } catch (err) {
       console.error('Erro ao enviar foto:', err)
-      alert('Erro ao enviar a foto. Tente novamente.')
+      mostrarToast('Erro ao enviar a foto. Tente novamente.', 'erro')
       setFotoPreview(null)
     } finally {
       setEnviandoFoto(false)
