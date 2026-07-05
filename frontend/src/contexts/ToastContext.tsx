@@ -1,0 +1,85 @@
+import { createContext, useContext, useState, useCallback, ReactNode } from 'react'
+
+type ToastTipo = 'sucesso' | 'erro' | 'info'
+
+interface Toast {
+  id: number
+  mensagem: string
+  tipo: ToastTipo
+}
+
+interface ToastContextValor {
+  mostrarToast: (mensagem: string, tipo?: ToastTipo) => void
+}
+
+const ToastContext = createContext<ToastContextValor | undefined>(undefined)
+
+// 👉 Quanto tempo (em ms) cada toast fica visível antes de sumir sozinho
+const DURACAO_TOAST = 4000
+
+// 👉 Configuração visual de cada tipo de toast
+const estiloPorTipo: Record<ToastTipo, { bg: string; borda: string; icone: string }> = {
+  sucesso: { bg: 'bg-green-600', borda: 'border-green-700', icone: '✅' },
+  erro: { bg: 'bg-red-600', borda: 'border-red-700', icone: '⚠️' },
+  info: { bg: 'bg-indigo-600', borda: 'border-indigo-700', icone: 'ℹ️' },
+}
+
+let proximoId = 1
+
+export function ToastProvider({ children }: { children: ReactNode }) {
+  const [toasts, setToasts] = useState<Toast[]>([])
+
+  const removerToast = useCallback((id: number) => {
+    setToasts((atual) => atual.filter((t) => t.id !== id))
+  }, [])
+
+  const mostrarToast = useCallback(
+    (mensagem: string, tipo: ToastTipo = 'info') => {
+      const id = proximoId++
+      setToasts((atual) => [...atual, { id, mensagem, tipo }])
+      setTimeout(() => removerToast(id), DURACAO_TOAST)
+    },
+    [removerToast]
+  )
+
+  return (
+    <ToastContext.Provider value={{ mostrarToast }}>
+      {children}
+
+      {/* 👉 Container fixo no topo da tela, empilhando os toasts ativos */}
+      <div className="fixed top-4 left-1/2 -translate-x-1/2 z-[9999] flex flex-col gap-2 w-[90%] max-w-sm pointer-events-none">
+        {toasts.map((toast) => {
+          const estilo = estiloPorTipo[toast.tipo]
+          return (
+            <div
+              key={toast.id}
+              role="status"
+              className={`${estilo.bg} ${estilo.borda} border-2 text-white rounded-lg shadow-lg px-4 py-3 flex items-start gap-2 pointer-events-auto animate-[toast-entrar_0.25s_ease-out]`}
+            >
+              <span className="text-lg leading-none">{estilo.icone}</span>
+              <p className="text-sm font-semibold flex-1">{toast.mensagem}</p>
+              <button
+                onClick={() => removerToast(toast.id)}
+                className="text-white/80 hover:text-white text-sm leading-none ml-1"
+                aria-label="Fechar aviso"
+              >
+                ✕
+              </button>
+            </div>
+          )
+        })}
+      </div>
+    </ToastContext.Provider>
+  )
+}
+
+// 👉 Hook usado em qualquer componente para disparar um toast:
+// const { mostrarToast } = useToast()
+// mostrarToast('Salvo com sucesso!', 'sucesso')
+export function useToast() {
+  const contexto = useContext(ToastContext)
+  if (!contexto) {
+    throw new Error('useToast precisa ser usado dentro de um <ToastProvider>')
+  }
+  return contexto
+}
