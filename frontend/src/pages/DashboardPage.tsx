@@ -21,6 +21,9 @@ interface DashboardPageProps {
 const BACKEND_URL = import.meta.env.VITE_API_URL || 'http://localhost:3333'
 const WHATSAPP_SUPORTE = import.meta.env.VITE_WHATSAPP_SUPORTE || '5511999999999'
 
+// 👉 Opções de filtro da aba "Minhas Faturas"
+type FiltroFatura = 'TODAS' | 'PENDENTE' | 'PAGA' | 'ATRASADA' | 'CANCELADA'
+
 export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }: DashboardPageProps) {
   const [cobrancas, setCobrancas] = useState<Cobranca[]>([])
   const [carregando, setCarregando] = useState(true)
@@ -71,6 +74,9 @@ export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }:
   const [nomeEdit, setNomeEdit] = useState(usuario.nome || '')
   const [salvandoPerfil, setSalvandoPerfil] = useState(false)
   const [mensagemPerfil, setMensagemPerfil] = useState<{ tipo: 'erro' | 'sucesso'; texto: string } | null>(null)
+
+  // 👉 Estado da aba "Minhas Faturas": qual filtro de status está selecionado
+  const [filtroFatura, setFiltroFatura] = useState<FiltroFatura>('TODAS')
 
   // Buscar cobranças do backend
   useEffect(() => {
@@ -150,6 +156,28 @@ export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }:
       temAtrasada,
       proximoVencimento: proximaAberta ? new Date(proximaAberta.vencimento) : null,
       percentualPago,
+    }
+  }, [cobrancas])
+
+  // 👉 Lista de faturas já filtrada (pelo status escolhido) e ordenada
+  // por vencimento mais recente primeiro — usada na aba "Minhas Faturas"
+  const faturasFiltradas = useMemo(() => {
+    const filtradas =
+      filtroFatura === 'TODAS' ? cobrancas : cobrancas.filter((c) => c.status === filtroFatura)
+
+    return [...filtradas].sort(
+      (a, b) => new Date(b.vencimento).getTime() - new Date(a.vencimento).getTime()
+    )
+  }, [cobrancas, filtroFatura])
+
+  // 👉 Contagem de faturas por status, para mostrar nos botões de filtro
+  const contagemPorStatus = useMemo(() => {
+    return {
+      TODAS: cobrancas.length,
+      PENDENTE: cobrancas.filter((c) => c.status === 'PENDENTE').length,
+      PAGA: cobrancas.filter((c) => c.status === 'PAGA').length,
+      ATRASADA: cobrancas.filter((c) => c.status === 'ATRASADA').length,
+      CANCELADA: cobrancas.filter((c) => c.status === 'CANCELADA').length,
     }
   }, [cobrancas])
 
@@ -441,13 +469,68 @@ export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }:
           </>
         )
 
-      case 'faturas':
+      case 'faturas': {
+        // 👉 Configuração dos botões de filtro (rótulo + status correspondente)
+        const filtros: { chave: FiltroFatura; label: string }[] = [
+          { chave: 'TODAS', label: 'Todas' },
+          { chave: 'PENDENTE', label: 'Pendentes' },
+          { chave: 'ATRASADA', label: 'Atrasadas' },
+          { chave: 'PAGA', label: 'Pagas' },
+          { chave: 'CANCELADA', label: 'Canceladas' },
+        ]
+
         return (
-          <div className="bg-white rounded-lg p-8 shadow-sm border border-gray-100">
-            <h2 className="text-2xl font-bold text-gray-800 mb-4">Minhas Faturas</h2>
-            <p className="text-gray-600">O seu histórico completo de faturas será exibido aqui em breve.</p>
+          <div>
+            <div className="mb-6">
+              <h2 className="text-2xl font-bold text-gray-800 mb-1">Minhas Faturas</h2>
+              <p className="text-gray-500 text-sm">Histórico completo das suas cobranças, mais recentes primeiro.</p>
+            </div>
+
+            {/* 👉 Abas de filtro por status */}
+            <div className="flex flex-wrap gap-2 mb-6">
+              {filtros.map((f) => {
+                const ativo = filtroFatura === f.chave
+                return (
+                  <button
+                    key={f.chave}
+                    onClick={() => setFiltroFatura(f.chave)}
+                    className={`px-4 py-2 rounded-full text-sm font-semibold border-2 transition-colors ${
+                      ativo
+                        ? 'bg-indigo-600 border-indigo-600 text-white shadow-sm'
+                        : 'bg-white border-gray-200 text-gray-600 hover:border-indigo-300'
+                    }`}
+                  >
+                    {f.label}
+                    <span className={`ml-2 ${ativo ? 'text-indigo-100' : 'text-gray-400'}`}>
+                      ({contagemPorStatus[f.chave]})
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
+
+            {/* 👉 Lista de faturas filtradas */}
+            {carregando ? (
+              <p className="text-gray-500">Carregando faturas...</p>
+            ) : faturasFiltradas.length === 0 ? (
+              <div className="bg-white rounded-lg p-8 shadow-sm border border-gray-100 text-center">
+                <div className="text-4xl mb-3">📭</div>
+                <p className="text-gray-600">
+                  {filtroFatura === 'TODAS'
+                    ? 'Você ainda não tem nenhuma fatura registrada.'
+                    : `Nenhuma fatura com status "${filtros.find((f) => f.chave === filtroFatura)?.label}" no momento.`}
+                </p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {faturasFiltradas.map((cobranca) => (
+                  <CobrancaCard key={cobranca.id} cobranca={cobranca} />
+                ))}
+              </div>
+            )}
           </div>
         )
+      }
 
       case 'plano':
         return (
