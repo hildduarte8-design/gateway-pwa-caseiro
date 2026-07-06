@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import EmptyState from '../components/EmptyState'
 
 interface ClienteAdmin {
   id: number
@@ -268,7 +269,11 @@ export default function AdminPage() {
       ) : erro ? (
         <p className="text-red-600">{erro}</p>
       ) : clientes.length === 0 ? (
-        <p className="text-gray-500">Nenhum cliente cadastrado ainda.</p>
+        <EmptyState
+          icone="👥"
+          titulo="Nenhum cliente cadastrado ainda"
+          subtitulo='Use o botão "+ Criar nova conta" acima para cadastrar o primeiro.'
+        />
       ) : (
         <div className="space-y-4">
           {clientes.map((cliente) => (
