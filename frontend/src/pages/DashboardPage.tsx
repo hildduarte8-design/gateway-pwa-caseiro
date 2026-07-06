@@ -24,7 +24,6 @@ interface DashboardPageProps {
 const BACKEND_URL = import.meta.env.VITE_API_URL || 'http://localhost:3333'
 const WHATSAPP_SUPORTE = import.meta.env.VITE_WHATSAPP_SUPORTE || '5511999999999'
 
-// 👉 Opções de filtro da aba "Minhas Faturas"
 type FiltroFatura = 'TODAS' | 'PENDENTE' | 'PAGA' | 'ATRASADA' | 'CANCELADA'
 
 export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }: DashboardPageProps) {
@@ -36,21 +35,16 @@ export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }:
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null)
   const [appInstalado, setAppInstalado] = useState(false)
 
-  // 👉 NOVO ESTADO: Controla qual página está aparecendo
-  // Inicializa a partir da URL (#faturas, #perfil, etc.) para sobreviver a refresh
   const [paginaAtual, setPaginaAtualState] = useState(() => {
     const hash = window.location.hash.replace('#', '')
     return hash || 'dashboard'
   })
 
-  // Muda a página E registra no histórico do navegador, para que o botão "voltar"
-  // do celular navegue entre as abas do app em vez de sair do app
   const setPaginaAtual = (pagina: string) => {
     setPaginaAtualState(pagina)
     window.history.pushState({ pagina }, '', `#${pagina}`)
   }
 
-  // Escuta o botão "voltar" do navegador/celular
   useEffect(() => {
     const handlePopState = (e: PopStateEvent) => {
       const pagina = e.state?.pagina || 'dashboard'
@@ -60,12 +54,10 @@ export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }:
     return () => window.removeEventListener('popstate', handlePopState)
   }, [])
 
-  // 👉 Estado do upload de foto de perfil
   const [fotoPreview, setFotoPreview] = useState<string | null>(null)
   const [enviandoFoto, setEnviandoFoto] = useState(false)
   const [fotoUrlAtual, setFotoUrlAtual] = useState<string | undefined>(usuario.fotoUrl)
 
-  // 👉 Estado da troca de senha
   const [mostrarFormSenha, setMostrarFormSenha] = useState(false)
   const [senhaAtual, setSenhaAtual] = useState('')
   const [novaSenha, setNovaSenha] = useState('')
@@ -73,20 +65,15 @@ export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }:
   const [trocandoSenha, setTrocandoSenha] = useState(false)
   const [mensagemSenha, setMensagemSenha] = useState<{ tipo: 'erro' | 'sucesso'; texto: string } | null>(null)
 
-  // 👉 Estado da edição de dados do perfil
   const [editandoPerfil, setEditandoPerfil] = useState(false)
   const [nomeEdit, setNomeEdit] = useState(usuario.nome || '')
   const [salvandoPerfil, setSalvandoPerfil] = useState(false)
   const [mensagemPerfil, setMensagemPerfil] = useState<{ tipo: 'erro' | 'sucesso'; texto: string } | null>(null)
 
-  // 👉 Estado da aba "Minhas Faturas": qual filtro de status está selecionado
   const [filtroFatura, setFiltroFatura] = useState<FiltroFatura>('TODAS')
 
-  // Buscar cobranças do backend
   useEffect(() => {
     const buscarCobrancas = async () => {
-      // Proteção: nunca faz o fetch se o clienteId não estiver disponível
-      // (evita requisições tipo /api/cobrancas/undefined, ex: sessão antiga em cache)
       if (!usuario.clienteId) {
         console.warn('clienteId ausente — sessão pode estar desatualizada. Faça login novamente.')
         setCarregando(false)
@@ -106,9 +93,8 @@ export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }:
       }
     }
     buscarCobrancas()
-  }, [usuario.id]) // Nota: Como ajustamos no passo anterior, o endpoint já usa usuario.clienteId
+  }, [usuario.id, usuario.clienteId])
 
-  // Inicializar Service Worker e PWA
   useEffect(() => {
     const init = async () => {
       const reg = await registerServiceWorker()
@@ -143,7 +129,6 @@ export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }:
     }
   }, [])
 
-  // 👉 Resumo calculado a partir das cobranças (cards da tela inicial)
   const resumo = useMemo(() => {
     const abertas = cobrancas.filter((c) => c.status === 'PENDENTE' || c.status === 'ATRASADA')
     const totalAberto = abertas.reduce((soma, c) => soma + Number(c.valor), 0)
@@ -166,8 +151,6 @@ export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }:
     }
   }, [cobrancas])
 
-  // 👉 Lista de faturas já filtrada (pelo status escolhido) e ordenada
-  // por vencimento mais recente primeiro — usada na aba "Minhas Faturas"
   const faturasFiltradas = useMemo(() => {
     const filtradas =
       filtroFatura === 'TODAS' ? cobrancas : cobrancas.filter((c) => c.status === filtroFatura)
@@ -177,7 +160,6 @@ export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }:
     )
   }, [cobrancas, filtroFatura])
 
-  // 👉 Contagem de faturas por status, para mostrar nos botões de filtro
   const contagemPorStatus = useMemo(() => {
     return {
       TODAS: cobrancas.length,
@@ -258,7 +240,6 @@ export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }:
       return
     }
 
-    // Preview local imediato
     const previewUrl = URL.createObjectURL(arquivo)
     setFotoPreview(previewUrl)
     setEnviandoFoto(true)
@@ -318,9 +299,7 @@ export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }:
         return
       }
 
-      // Atualiza o usuário em memória (Header reflete na hora, sem precisar relogar)
       onAtualizarUsuario({ nome: nomeEdit })
-
       setMensagemPerfil({ tipo: 'sucesso', texto: 'Dados atualizados com sucesso!' })
       setEditandoPerfil(false)
     } catch (err) {
@@ -385,31 +364,27 @@ export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }:
     window.open(`https://wa.me/${WHATSAPP_SUPORTE}?text=${mensagem}`, '_blank')
   }
 
-  // 👉 NOVA LÓGICA: Decide o que desenhar na tela com base na aba selecionada
   const renderConteudo = () => {
     switch (paginaAtual) {
       case 'dashboard':
         return (
           <>
-            {/* 👉 Saudação personalizada */}
             <div className="mb-6">
-              <h2 className="text-2xl font-bold text-gray-800">
+              <h2 className="text-2xl font-bold text-gray-800 dark:text-white transition-colors">
                 {saudacao}, {usuario.nome?.split(' ')[0] || 'Cliente'}! 👋
               </h2>
-              <p className="text-gray-500 text-sm capitalize">{dataHoje}</p>
+              <p className="text-gray-500 dark:text-gray-400 text-sm capitalize transition-colors">{dataHoje}</p>
             </div>
 
-            {/* 👉 Alerta de cobrança atrasada */}
             {resumo.temAtrasada && (
-              <div className="mb-6 p-4 bg-red-50 border-2 border-red-300 rounded-lg flex items-center gap-3">
+              <div className="mb-6 p-4 bg-red-50 dark:bg-red-900/30 border-2 border-red-300 dark:border-red-800 rounded-lg flex items-center gap-3 transition-colors">
                 <span className="text-2xl">⚠️</span>
-                <p className="text-sm text-red-800 font-semibold">
+                <p className="text-sm text-red-800 dark:text-red-300 font-semibold transition-colors">
                   Você tem cobranças atrasadas. Regularize para evitar interrupção do serviço.
                 </p>
               </div>
             )}
 
-            {/* 👉 Cards de resumo: skeleton enquanto carrega, dados reais depois */}
             {carregando ? (
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
                 <SkeletonResumoCard />
@@ -420,34 +395,38 @@ export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }:
             ) : (
               cobrancas.length > 0 && (
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-                  <div className="bg-white rounded-xl p-4 border-2 border-gray-100 shadow-sm">
-                    <p className="text-xs text-gray-500 mb-1">Total em Aberto</p>
-                    <p className="text-2xl font-black text-gray-800">
+                  {/* CARD 1 */}
+                  <div className="bg-white dark:bg-slate-900 rounded-xl p-4 border-2 border-gray-100 dark:border-slate-800 shadow-sm transition-colors">
+                    <p className="text-xs text-gray-500 dark:text-gray-400 mb-1 transition-colors">Total em Aberto</p>
+                    <p className="text-2xl font-black text-gray-800 dark:text-white transition-colors">
                       R$ {resumo.totalAberto.toFixed(2).replace('.', ',')}
                     </p>
                   </div>
-                  <div className="bg-white rounded-xl p-4 border-2 border-gray-100 shadow-sm">
-                    <p className="text-xs text-gray-500 mb-1">Faturas Pendentes</p>
-                    <p className="text-2xl font-black text-gray-800">{resumo.quantidadeAbertas}</p>
+                  {/* CARD 2 */}
+                  <div className="bg-white dark:bg-slate-900 rounded-xl p-4 border-2 border-gray-100 dark:border-slate-800 shadow-sm transition-colors">
+                    <p className="text-xs text-gray-500 dark:text-gray-400 mb-1 transition-colors">Faturas Pendentes</p>
+                    <p className="text-2xl font-black text-gray-800 dark:text-white transition-colors">{resumo.quantidadeAbertas}</p>
                   </div>
-                  <div className="bg-white rounded-xl p-4 border-2 border-gray-100 shadow-sm">
-                    <p className="text-xs text-gray-500 mb-1">Próximo Vencimento</p>
-                    <p className="text-2xl font-black text-gray-800">
+                  {/* CARD 3 */}
+                  <div className="bg-white dark:bg-slate-900 rounded-xl p-4 border-2 border-gray-100 dark:border-slate-800 shadow-sm transition-colors">
+                    <p className="text-xs text-gray-500 dark:text-gray-400 mb-1 transition-colors">Próximo Vencimento</p>
+                    <p className="text-2xl font-black text-gray-800 dark:text-white transition-colors">
                       {resumo.proximoVencimento
                         ? resumo.proximoVencimento.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })
                         : '—'}
                     </p>
                   </div>
-                  <div className="bg-white rounded-xl p-4 border-2 border-gray-100 shadow-sm">
-                    <p className="text-xs text-gray-500 mb-1">Faturas Pagas no Período</p>
+                  {/* CARD 4 */}
+                  <div className="bg-white dark:bg-slate-900 rounded-xl p-4 border-2 border-gray-100 dark:border-slate-800 shadow-sm transition-colors">
+                    <p className="text-xs text-gray-500 dark:text-gray-400 mb-1 transition-colors">Faturas Pagas no Período</p>
                     <div className="flex items-center gap-2">
-                      <div className="flex-1 h-2 bg-gray-100 rounded-full overflow-hidden">
+                      <div className="flex-1 h-2 bg-gray-100 dark:bg-slate-800 rounded-full overflow-hidden transition-colors">
                         <div
                           className="h-full bg-green-500 rounded-full transition-all"
                           style={{ width: `${resumo.percentualPago}%` }}
                         />
                       </div>
-                      <span className="text-sm font-bold text-gray-700">{resumo.percentualPago}%</span>
+                      <span className="text-sm font-bold text-gray-700 dark:text-gray-300 transition-colors">{resumo.percentualPago}%</span>
                     </div>
                   </div>
                 </div>
@@ -463,7 +442,7 @@ export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }:
             />
 
             <div className="mt-8">
-              <h2 className="text-2xl font-bold text-gray-800 mb-6">Cobranças Ativas</h2>
+              <h2 className="text-2xl font-bold text-gray-800 dark:text-white mb-6 transition-colors">Cobranças Ativas</h2>
               {carregando ? (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                   <SkeletonCard />
@@ -486,8 +465,8 @@ export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }:
             </div>
 
             {(!notificacoesAtivas || !appInstalado) && (
-              <div className="mt-12 p-6 bg-blue-50 border-2 border-blue-300 rounded-lg">
-                <p className="text-sm text-blue-800">
+              <div className="mt-12 p-6 bg-blue-50 dark:bg-indigo-900/30 border-2 border-blue-300 dark:border-indigo-800 rounded-lg transition-colors">
+                <p className="text-sm text-blue-800 dark:text-indigo-200 transition-colors">
                   <strong>💡 Dica:</strong>{' '}
                   {!notificacoesAtivas && 'Ative as notificações para receber alertas quando suas cobranças vencerem. '}
                   {!appInstalado && 'Instale o app para receber notificações mesmo com o navegador fechado.'}
@@ -498,7 +477,6 @@ export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }:
         )
 
       case 'faturas': {
-        // 👉 Configuração dos botões de filtro (rótulo + status correspondente)
         const filtros: { chave: FiltroFatura; label: string }[] = [
           { chave: 'TODAS', label: 'Todas' },
           { chave: 'PENDENTE', label: 'Pendentes' },
@@ -510,11 +488,10 @@ export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }:
         return (
           <div>
             <div className="mb-6">
-              <h2 className="text-2xl font-bold text-gray-800 mb-1">Minhas Faturas</h2>
-              <p className="text-gray-500 text-sm">Histórico completo das suas cobranças, mais recentes primeiro.</p>
+              <h2 className="text-2xl font-bold text-gray-800 dark:text-white mb-1 transition-colors">Minhas Faturas</h2>
+              <p className="text-gray-500 dark:text-gray-400 text-sm transition-colors">Histórico completo das suas cobranças, mais recentes primeiro.</p>
             </div>
 
-            {/* 👉 Abas de filtro por status */}
             <div className="flex flex-wrap gap-2 mb-6">
               {filtros.map((f) => {
                 const ativo = filtroFatura === f.chave
@@ -525,11 +502,11 @@ export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }:
                     className={`px-4 py-2 rounded-full text-sm font-semibold border-2 transition-colors ${
                       ativo
                         ? 'bg-indigo-600 border-indigo-600 text-white shadow-sm'
-                        : 'bg-white border-gray-200 text-gray-600 hover:border-indigo-300'
+                        : 'bg-white dark:bg-slate-900 border-gray-200 dark:border-slate-700 text-gray-600 dark:text-gray-300 hover:border-indigo-300 dark:hover:border-indigo-500'
                     }`}
                   >
                     {f.label}
-                    <span className={`ml-2 ${ativo ? 'text-indigo-100' : 'text-gray-400'}`}>
+                    <span className={`ml-2 ${ativo ? 'text-indigo-100' : 'text-gray-400 dark:text-slate-500'}`}>
                       ({contagemPorStatus[f.chave]})
                     </span>
                   </button>
@@ -537,7 +514,6 @@ export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }:
               })}
             </div>
 
-            {/* 👉 Lista de faturas filtradas */}
             {carregando ? (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 <SkeletonCard />
@@ -571,16 +547,16 @@ export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }:
 
       case 'plano':
         return (
-          <div className="bg-white rounded-lg p-8 shadow-sm border border-gray-100">
-            <h2 className="text-2xl font-bold text-gray-800 mb-6">Meu Plano</h2>
+          <div className="bg-white dark:bg-slate-900 rounded-lg p-8 shadow-sm border border-gray-100 dark:border-slate-800 transition-colors">
+            <h2 className="text-2xl font-bold text-gray-800 dark:text-white mb-6 transition-colors">Meu Plano</h2>
             <div className="space-y-4">
-              <div className="p-4 bg-indigo-50 rounded-lg border border-indigo-100">
-                <p className="text-sm text-indigo-800 mb-1">Serviço Contratado</p>
-                <p className="font-bold text-indigo-900 text-lg">{usuario.servicoContratado || 'Nenhum plano definido'}</p>
+              <div className="p-4 bg-indigo-50 dark:bg-indigo-900/20 rounded-lg border border-indigo-100 dark:border-indigo-900 transition-colors">
+                <p className="text-sm text-indigo-800 dark:text-indigo-300 mb-1 transition-colors">Serviço Contratado</p>
+                <p className="font-bold text-indigo-900 dark:text-indigo-100 text-lg transition-colors">{usuario.servicoContratado || 'Nenhum plano definido'}</p>
               </div>
-              <div className="p-4 bg-gray-50 rounded-lg border border-gray-200">
-                <p className="text-sm text-gray-600 mb-1">Dia do Vencimento</p>
-                <p className="font-bold text-gray-800 text-lg">Todo dia {usuario.diaVencimento || '--'}</p>
+              <div className="p-4 bg-gray-50 dark:bg-slate-800 rounded-lg border border-gray-200 dark:border-slate-700 transition-colors">
+                <p className="text-sm text-gray-600 dark:text-gray-400 mb-1 transition-colors">Dia do Vencimento</p>
+                <p className="font-bold text-gray-800 dark:text-white text-lg transition-colors">Todo dia {usuario.diaVencimento || '--'}</p>
               </div>
             </div>
           </div>
@@ -588,12 +564,12 @@ export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }:
 
       case 'perfil':
         return (
-          <div className="bg-white rounded-lg p-8 shadow-sm border border-gray-100">
-            <h2 className="text-2xl font-bold text-gray-800 mb-6">Meu Perfil</h2>
+          <div className="bg-white dark:bg-slate-900 rounded-lg p-8 shadow-sm border border-gray-100 dark:border-slate-800 transition-colors">
+            <h2 className="text-2xl font-bold text-gray-800 dark:text-white mb-6 transition-colors">Meu Perfil</h2>
 
             <div className="flex flex-col items-center mb-8">
               <label htmlFor="upload-foto" className="relative cursor-pointer group">
-                <div className="w-28 h-28 rounded-full overflow-hidden border-4 border-indigo-100 bg-indigo-600 flex items-center justify-center shadow-md">
+                <div className="w-28 h-28 rounded-full overflow-hidden border-4 border-indigo-100 dark:border-indigo-900 bg-indigo-600 flex items-center justify-center shadow-md transition-colors">
                   {fotoPreview || fotoUrlAtual ? (
                     <img
                       src={fotoPreview || fotoUrlAtual}
@@ -612,7 +588,7 @@ export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }:
                   </span>
                 </div>
                 {!fotoPreview && !fotoUrlAtual && !enviandoFoto && (
-                  <div className="absolute -bottom-1 -right-1 w-8 h-8 rounded-full bg-indigo-600 border-2 border-white flex items-center justify-center shadow-md animate-pulse">
+                  <div className="absolute -bottom-1 -right-1 w-8 h-8 rounded-full bg-indigo-600 border-2 border-white dark:border-slate-900 flex items-center justify-center shadow-md animate-pulse transition-colors">
                     <span className="text-white text-base leading-none">+</span>
                   </div>
                 )}
@@ -625,7 +601,7 @@ export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }:
                   className="hidden"
                 />
               </label>
-              <p className="text-xs text-gray-500 mt-2 text-center max-w-[180px]">
+              <p className="text-xs text-gray-500 dark:text-gray-400 mt-2 text-center max-w-[180px] transition-colors">
                 {enviandoFoto
                   ? 'Enviando foto...'
                   : fotoPreview || fotoUrlAtual
@@ -639,8 +615,8 @@ export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }:
                 <div
                   className={`px-4 py-2 rounded-lg text-sm border-2 ${
                     mensagemPerfil.tipo === 'erro'
-                      ? 'bg-red-100 border-red-300 text-red-800'
-                      : 'bg-green-100 border-green-300 text-green-800'
+                      ? 'bg-red-100 dark:bg-red-900/30 border-red-300 dark:border-red-800 text-red-800 dark:text-red-300'
+                      : 'bg-green-100 dark:bg-green-900/30 border-green-300 dark:border-green-800 text-green-800 dark:text-green-300'
                   }`}
                 >
                   {mensagemPerfil.texto}
@@ -648,26 +624,26 @@ export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }:
               )}
 
               <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-1">Nome</label>
+                <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1 transition-colors">Nome</label>
                 {editandoPerfil ? (
                   <input
                     value={nomeEdit}
                     onChange={(e) => setNomeEdit(e.target.value)}
-                    className="w-full px-4 py-2 border-2 border-indigo-300 rounded-lg focus:border-indigo-500 focus:outline-none"
+                    className="w-full px-4 py-2 border-2 border-indigo-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-800 dark:text-white rounded-lg focus:border-indigo-500 focus:outline-none transition-colors"
                   />
                 ) : (
-                  <div className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg bg-gray-50">{usuario.nome}</div>
+                  <div className="w-full px-4 py-2 border-2 border-gray-200 dark:border-slate-700 rounded-lg bg-gray-50 dark:bg-slate-800 text-gray-800 dark:text-white transition-colors">{usuario.nome}</div>
                 )}
               </div>
               <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-1">Email</label>
-                <div className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg bg-gray-50">{usuario.email}</div>
-                <p className="text-xs text-gray-400 mt-1">O email de login não pode ser alterado por aqui.</p>
+                <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1 transition-colors">Email</label>
+                <div className="w-full px-4 py-2 border-2 border-gray-200 dark:border-slate-700 rounded-lg bg-gray-50 dark:bg-slate-800 text-gray-800 dark:text-white transition-colors">{usuario.email}</div>
+                <p className="text-xs text-gray-400 dark:text-gray-500 mt-1 transition-colors">O email de login não pode ser alterado por aqui.</p>
               </div>
               <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-1">WhatsApp</label>
-                <div className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg bg-gray-50">{usuario.telefone || 'Não cadastrado'}</div>
-                <p className="text-xs text-gray-400 mt-1">
+                <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1 transition-colors">WhatsApp</label>
+                <div className="w-full px-4 py-2 border-2 border-gray-200 dark:border-slate-700 rounded-lg bg-gray-50 dark:bg-slate-800 text-gray-800 dark:text-white transition-colors">{usuario.telefone || 'Não cadastrado'}</div>
+                <p className="text-xs text-gray-400 dark:text-gray-500 mt-1 transition-colors">
                   Para alterar seu WhatsApp, fale com o suporte na aba "Falar com a Agência".
                 </p>
               </div>
@@ -677,7 +653,7 @@ export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }:
                   <button
                     onClick={handleSalvarPerfil}
                     disabled={salvandoPerfil}
-                    className="flex-1 bg-indigo-600 text-white font-semibold py-2 rounded-lg hover:shadow-lg transition disabled:opacity-50"
+                    className="flex-1 bg-indigo-600 text-white font-semibold py-2 rounded-lg hover:bg-indigo-700 transition disabled:opacity-50"
                   >
                     {salvandoPerfil ? '⏳ Salvando...' : 'Salvar'}
                   </button>
@@ -688,7 +664,7 @@ export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }:
                       setMensagemPerfil(null)
                     }}
                     disabled={salvandoPerfil}
-                    className="flex-1 bg-gray-100 text-gray-700 font-semibold py-2 rounded-lg hover:bg-gray-200 transition"
+                    className="flex-1 bg-gray-100 dark:bg-slate-800 text-gray-700 dark:text-gray-300 font-semibold py-2 rounded-lg hover:bg-gray-200 dark:hover:bg-slate-700 transition"
                   >
                     Cancelar
                   </button>
@@ -696,20 +672,20 @@ export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }:
               ) : (
                 <button
                   onClick={() => setEditandoPerfil(true)}
-                  className="mt-4 w-full bg-indigo-600 text-white font-semibold py-2 rounded-lg hover:shadow-lg transition"
+                  className="mt-4 w-full bg-indigo-600 text-white font-semibold py-2 rounded-lg hover:bg-indigo-700 transition shadow-sm"
                 >
                   Editar Dados
                 </button>
               )}
             </div>
 
-            <div className="mt-10 max-w-md">
+            <div className="mt-10 max-w-md border-t border-gray-100 dark:border-slate-800 pt-6 transition-colors">
               <div className="flex items-center justify-between mb-4">
-                <h3 className="text-lg font-bold text-gray-800">Senha</h3>
+                <h3 className="text-lg font-bold text-gray-800 dark:text-white transition-colors">Senha</h3>
                 {!mostrarFormSenha && (
                   <button
                     onClick={() => setMostrarFormSenha(true)}
-                    className="text-sm font-semibold text-indigo-600 hover:text-indigo-800 transition"
+                    className="text-sm font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 dark:hover:text-indigo-300 transition"
                   >
                     Alterar Senha
                   </button>
@@ -719,33 +695,33 @@ export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }:
               {mostrarFormSenha && (
                 <form onSubmit={handleTrocarSenha} className="space-y-4">
                   <div>
-                    <label className="block text-sm font-semibold text-gray-700 mb-1">Senha Atual</label>
+                    <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1 transition-colors">Senha Atual</label>
                     <input
                       type="password"
                       value={senhaAtual}
                       onChange={(e) => setSenhaAtual(e.target.value)}
-                      className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:border-indigo-500 focus:outline-none"
+                      className="w-full px-4 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-800 dark:text-white rounded-lg focus:border-indigo-500 focus:outline-none transition-colors"
                       required
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-semibold text-gray-700 mb-1">Nova Senha</label>
+                    <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1 transition-colors">Nova Senha</label>
                     <input
                       type="password"
                       value={novaSenha}
                       onChange={(e) => setNovaSenha(e.target.value)}
-                      className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:border-indigo-500 focus:outline-none"
+                      className="w-full px-4 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-800 dark:text-white rounded-lg focus:border-indigo-500 focus:outline-none transition-colors"
                       minLength={6}
                       required
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-semibold text-gray-700 mb-1">Confirmar Nova Senha</label>
+                    <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1 transition-colors">Confirmar Nova Senha</label>
                     <input
                       type="password"
                       value={confirmarSenha}
                       onChange={(e) => setConfirmarSenha(e.target.value)}
-                      className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:border-indigo-500 focus:outline-none"
+                      className="w-full px-4 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-800 dark:text-white rounded-lg focus:border-indigo-500 focus:outline-none transition-colors"
                       minLength={6}
                       required
                     />
@@ -755,8 +731,8 @@ export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }:
                     <div
                       className={`px-4 py-2 rounded-lg text-sm border-2 ${
                         mensagemSenha.tipo === 'erro'
-                          ? 'bg-red-100 border-red-300 text-red-800'
-                          : 'bg-green-100 border-green-300 text-green-800'
+                          ? 'bg-red-100 dark:bg-red-900/30 border-red-300 dark:border-red-800 text-red-800 dark:text-red-300'
+                          : 'bg-green-100 dark:bg-green-900/30 border-green-300 dark:border-green-800 text-green-800 dark:text-green-300'
                       }`}
                     >
                       {mensagemSenha.texto}
@@ -767,7 +743,7 @@ export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }:
                     <button
                       type="submit"
                       disabled={trocandoSenha}
-                      className="flex-1 bg-indigo-600 text-white font-semibold py-2 rounded-lg hover:shadow-lg transition disabled:opacity-50"
+                      className="flex-1 bg-indigo-600 text-white font-semibold py-2 rounded-lg hover:bg-indigo-700 transition disabled:opacity-50"
                     >
                       {trocandoSenha ? '⏳ Alterando...' : 'Salvar Nova Senha'}
                     </button>
@@ -781,7 +757,7 @@ export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }:
                         setMensagemSenha(null)
                       }}
                       disabled={trocandoSenha}
-                      className="flex-1 bg-gray-100 text-gray-700 font-semibold py-2 rounded-lg hover:bg-gray-200 transition"
+                      className="flex-1 bg-gray-100 dark:bg-slate-800 text-gray-700 dark:text-gray-300 font-semibold py-2 rounded-lg hover:bg-gray-200 dark:hover:bg-slate-700 transition"
                     >
                       Cancelar
                     </button>
@@ -794,10 +770,10 @@ export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }:
 
       case 'suporte':
         return (
-          <div className="bg-white rounded-lg p-8 shadow-sm border border-gray-100 text-center max-w-lg mx-auto">
+          <div className="bg-white dark:bg-slate-900 rounded-lg p-8 shadow-sm border border-gray-100 dark:border-slate-800 text-center max-w-lg mx-auto transition-colors">
             <div className="text-6xl mb-4">🎧</div>
-            <h2 className="text-2xl font-bold text-gray-800 mb-4">Precisa de Ajuda?</h2>
-            <p className="text-gray-600 mb-8">
+            <h2 className="text-2xl font-bold text-gray-800 dark:text-white mb-4 transition-colors">Precisa de Ajuda?</h2>
+            <p className="text-gray-600 dark:text-gray-400 mb-8 transition-colors">
               Nossa equipe está pronta para te atender. Clique no botão abaixo para falar diretamente com o suporte financeiro via WhatsApp.
             </p>
             <button
@@ -818,8 +794,7 @@ export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }:
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* 👉 HEADER AGORA RECEBE O CONTROLE DE NAVEGAÇÃO */}
+    <div className="min-h-screen bg-gray-50 dark:bg-slate-950 transition-colors duration-300">
       <Header
         usuario={usuario}
         onLogout={onLogout}
@@ -828,7 +803,6 @@ export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }:
       />
 
       <div className="max-w-6xl mx-auto px-4 py-8">
-        {/* Renderiza a aba correspondente */}
         {renderConteudo()}
       </div>
     </div>
