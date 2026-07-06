@@ -19,6 +19,14 @@ interface AnalyticsStats {
   taxaInadimplencia: number
 }
 
+interface LogAuditoria {
+  id: number
+  acao: string
+  detalhes: string
+  criadoEm: string
+  usuarioEmail: string | null
+}
+
 const BACKEND_URL = import.meta.env.VITE_API_URL || 'http://localhost:3333'
 
 export default function AdminPage() {
@@ -30,6 +38,10 @@ export default function AdminPage() {
   const [salvando, setSalvando] = useState(false)
   const [notificandoId, setNotificandoId] = useState<number | null>(null)
   const [mensagem, setMensagem] = useState<{ tipo: 'erro' | 'sucesso'; texto: string } | null>(null)
+
+  const [abaAtiva, setAbaAtiva] = useState<'clientes' | 'auditoria'>('clientes')
+  const [logs, setLogs] = useState<LogAuditoria[]>([])
+  const [carregandoLogs, setCarregandoLogs] = useState(false)
 
   const [filtroBusca, setFiltroBusca] = useState('')
   const [paginaAtual, setPaginaAtual] = useState(1)
@@ -89,7 +101,44 @@ export default function AdminPage() {
         setStats(data.data)
       }
     } catch (err) {
-      console.error('Erro ao buscar dados do analytics:', err)
+      console.error('Erro ao buscar analytics:', err)
+    }
+  }
+
+  const buscarLogsAuditoria = async () => {
+    setCarregandoLogs(true)
+    try {
+      const res = await fetch(`${BACKEND_URL}/api/admin/logs`, {
+        headers: { Authorization: `Bearer ${token}` }
+      })
+      if (res.ok) {
+        const data = await res.json()
+        setLogs(data.data || [])
+      }
+    } catch (err) {
+      console.error('Erro ao buscar logs:', err)
+    } finally {
+      setCarregandoLogs(false)
+    }
+  }
+
+  const handleExportarCSV = async () => {
+    try {
+      const response = await fetch(`${BACKEND_URL}/api/admin/exportar-clientes`, {
+        headers: { Authorization: `Bearer ${token}` }
+      })
+      if (!response.ok) throw new Error('Erro ao exportar')
+      const blob = await response.blob()
+      const url = window.URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = 'clientes-gateway.csv'
+      document.body.appendChild(a)
+      a.click()
+      a.remove()
+      setMensagem({ tipo: 'sucesso', texto: 'Relatório baixado com sucesso!' })
+    } catch (err) {
+      setMensagem({ tipo: 'erro', texto: 'Erro ao baixar relatório.' })
     }
   }
 
@@ -97,6 +146,12 @@ export default function AdminPage() {
     buscarClientes()
     buscarAnalytics()
   }, [])
+
+  useEffect(() => {
+    if (abaAtiva === 'auditoria') {
+      buscarLogsAuditoria()
+    }
+  }, [abaAtiva])
 
   const iniciarEdicao = (cliente: ClienteAdmin) => {
     setEditandoId(cliente.id)
@@ -205,16 +260,52 @@ export default function AdminPage() {
 
   return (
     <div className="bg-white dark:bg-slate-900 rounded-lg p-6 md:p-8 shadow-sm border border-gray-100 dark:border-slate-800 transition-colors">
-      <div className="flex items-center justify-between mb-6 flex-wrap gap-2">
-        <h2 className="text-2xl font-bold text-gray-800 dark:text-white transition-colors">👑 Painel Admin</h2>
-        <button
-          onClick={() => setMostrarFormNovaConta(!mostrarFormNovaConta)}
-          className="text-sm font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 dark:hover:text-indigo-300 transition-colors"
-        >
-          {mostrarFormNovaConta ? '✕ Cancelar' : '+ Criar nova conta'}
-        </button>
+      {/* CABEÇALHO COM ABAS */}
+      <div className="flex items-center justify-between mb-6 flex-wrap gap-4 border-b border-gray-100 dark:border-slate-800 pb-4">
+        <div className="flex gap-4">
+          <button
+            onClick={() => setAbaAtiva('clientes')}
+            className={`text-xl font-bold pb-2 transition-all ${
+              abaAtiva === 'clientes'
+                ? 'text-indigo-600 dark:text-indigo-400 border-b-2 border-indigo-600'
+                : 'text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300'
+            }`}
+          >
+            👑 Clientes
+          </button>
+          <button
+            onClick={() => setAbaAtiva('auditoria')}
+            className={`text-xl font-bold pb-2 transition-all ${
+              abaAtiva === 'auditoria'
+                ? 'text-indigo-600 dark:text-indigo-400 border-b-2 border-indigo-600'
+                : 'text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300'
+            }`}
+          >
+            📜 Auditoria
+          </button>
+        </div>
+
+        <div className="flex items-center gap-4">
+          {abaAtiva === 'clientes' && (
+            <button
+              onClick={handleExportarCSV}
+              className="text-sm font-semibold text-emerald-600 dark:text-emerald-400 hover:text-emerald-800 dark:hover:text-emerald-300 transition-colors"
+            >
+              ⬇️ Exportar CSV
+            </button>
+          )}
+          {abaAtiva === 'clientes' && (
+            <button
+              onClick={() => setMostrarFormNovaConta(!mostrarFormNovaConta)}
+              className="text-sm font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 dark:hover:text-indigo-300 transition-colors"
+            >
+              {mostrarFormNovaConta ? '✕ Cancelar' : '+ Criar nova conta'}
+            </button>
+          )}
+        </div>
       </div>
 
+      {/* MINI-ANALYTICS */}
       <div className="mb-8 p-5 bg-slate-50 dark:bg-slate-800/40 border border-gray-100 dark:border-slate-800 rounded-2xl transition-colors">
         <h3 className="text-sm font-bold text-gray-400 uppercase tracking-wide mb-4">Desempenho Financeiro (Mês Atual)</h3>
 
@@ -253,78 +344,6 @@ export default function AdminPage() {
         </div>
       </div>
 
-      {mostrarFormNovaConta && (
-        <form onSubmit={handleCriarConta} className="mb-6 p-4 bg-indigo-50 dark:bg-indigo-900/20 border-2 border-indigo-200 dark:border-indigo-800/50 rounded-lg space-y-3 transition-colors">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1 transition-colors">Nome</label>
-              <input
-                required
-                value={novaContaForm.nome}
-                onChange={(e) => setNovaContaForm({ ...novaContaForm, nome: e.target.value })}
-                className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-sm focus:border-indigo-500 focus:outline-none transition-colors"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1 transition-colors">Telefone</label>
-              <input
-                value={novaContaForm.telefone}
-                onChange={(e) => setNovaContaForm({ ...novaContaForm, telefone: e.target.value })}
-                placeholder="5511999999999"
-                className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-sm focus:border-indigo-500 focus:outline-none transition-colors placeholder-gray-400 dark:placeholder-gray-600"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1 transition-colors">Serviço Contratado</label>
-              <input
-                value={novaContaForm.servicoContratado}
-                onChange={(e) => setNovaContaForm({ ...novaContaForm, servicoContratado: e.target.value })}
-                className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-sm focus:border-indigo-500 focus:outline-none transition-colors"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1 transition-colors">Dia do Vencimento</label>
-              <input
-                type="number"
-                min={1}
-                max={31}
-                value={novaContaForm.diaVencimento}
-                onChange={(e) => setNovaContaForm({ ...novaContaForm, diaVencimento: e.target.value })}
-                className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-sm focus:border-indigo-500 focus:outline-none transition-colors"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1 transition-colors">Email de Login</label>
-              <input
-                type="email"
-                required
-                value={novaContaForm.email}
-                onChange={(e) => setNovaContaForm({ ...novaContaForm, email: e.target.value })}
-                className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-sm focus:border-indigo-500 focus:outline-none transition-colors"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1 transition-colors">Senha</label>
-              <input
-                type="password"
-                required
-                minLength={6}
-                value={novaContaForm.senha}
-                onChange={(e) => setNovaContaForm({ ...novaContaForm, senha: e.target.value })}
-                className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-sm focus:border-indigo-500 focus:outline-none transition-colors"
-              />
-            </div>
-          </div>
-          <button
-            type="submit"
-            disabled={criandoConta}
-            className="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold px-4 py-2 rounded-lg transition disabled:opacity-50"
-          >
-            {criandoConta ? 'Criando...' : 'Criar Conta'}
-          </button>
-        </form>
-      )}
-
       {mensagem && (
         <div
           className={`mb-4 px-4 py-2 rounded-lg text-sm border-2 transition-colors ${
@@ -337,159 +356,241 @@ export default function AdminPage() {
         </div>
       )}
 
-      {!carregando && !erro && clientes.length > 0 && (
-        <div className="mb-6">
-          <input
-            type="text"
-            placeholder="🔍 Buscar cliente por nome, email ou telefone..."
-            className="w-full px-4 py-3 bg-gray-50 dark:bg-slate-800 border-2 border-gray-200 dark:border-slate-700 rounded-lg text-sm focus:border-indigo-500 outline-none transition-all text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500"
-            value={filtroBusca}
-            onChange={(e) => {
-              setFiltroBusca(e.target.value)
-              setPaginaAtual(1)
-            }}
-          />
-        </div>
-      )}
-
-      {carregando ? (
-        <p className="text-gray-500 dark:text-gray-400 transition-colors">Carregando clientes...</p>
-      ) : erro ? (
-        <p className="text-red-600 dark:text-red-400 transition-colors">{erro}</p>
-      ) : clientes.length === 0 ? (
-        <EmptyState
-          icone="👥"
-          titulo="Nenhum cliente cadastrado ainda"
-          subtitulo='Use o botão "+ Criar nova conta" acima para cadastrar o primeiro.'
-        />
-      ) : clientesFiltrados.length === 0 ? (
-        <EmptyState
-          icone="🔍"
-          titulo="Nenhum cliente encontrado"
-          subtitulo="Tente buscar por outro nome, email ou telefone."
-        />
-      ) : (
+      {/* ABA 1: CLIENTES */}
+      {abaAtiva === 'clientes' && (
         <>
-          <div className="space-y-4">
-            {clientesPaginados.map((cliente) => (
-              <div key={cliente.id} className="border-2 border-gray-100 dark:border-slate-800 rounded-lg p-4 transition-colors">
-                {editandoId === cliente.id ? (
-                  <div className="space-y-3">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div>
-                        <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1 transition-colors">Nome</label>
-                        <input
-                          value={formEdicao.nome || ''}
-                          onChange={(e) => setFormEdicao({ ...formEdicao, nome: e.target.value })}
-                          className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-sm focus:border-indigo-500 focus:outline-none transition-colors"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1 transition-colors">Telefone</label>
-                        <input
-                          value={formEdicao.telefone || ''}
-                          onChange={(e) => setFormEdicao({ ...formEdicao, telefone: e.target.value })}
-                          placeholder="5511999999999"
-                          className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-sm focus:border-indigo-500 focus:outline-none transition-colors placeholder-gray-400 dark:placeholder-gray-600"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1 transition-colors">Serviço Contratado</label>
-                        <input
-                          value={formEdicao.servicoContratado || ''}
-                          onChange={(e) => setFormEdicao({ ...formEdicao, servicoContratado: e.target.value })}
-                          className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-sm focus:border-indigo-500 focus:outline-none transition-colors"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1 transition-colors">Dia do Vencimento</label>
-                        <input
-                          type="number"
-                          min={1}
-                          max={31}
-                          value={formEdicao.diaVencimento ?? ''}
-                          onChange={(e) => setFormEdicao({ ...formEdicao, diaVencimento: e.target.value ? parseInt(e.target.value) : undefined })}
-                          className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-sm focus:border-indigo-500 focus:outline-none transition-colors"
-                        />
-                      </div>
-                    </div>
-                    <div className="flex gap-2">
-                      <button
-                        onClick={() => salvarEdicao(cliente.id)}
-                        disabled={salvando}
-                        className="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold px-4 py-2 rounded-lg transition disabled:opacity-50"
-                      >
-                        {salvando ? 'Salvando...' : 'Salvar'}
-                      </button>
-                      <button
-                        onClick={cancelarEdicao}
-                        disabled={salvando}
-                        className="bg-gray-100 dark:bg-slate-800 hover:bg-gray-200 dark:hover:bg-slate-700 text-gray-700 dark:text-gray-300 text-sm font-semibold px-4 py-2 rounded-lg transition-colors"
-                      >
-                        Cancelar
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                    <div>
-                      <p className="font-bold text-gray-800 dark:text-white transition-colors">{cliente.nome}</p>
-                      <p className="text-sm text-gray-500 dark:text-gray-400 transition-colors">{cliente.email || 'sem login associado'}</p>
-                      <div className="flex flex-wrap gap-x-4 gap-y-1 mt-1 text-xs text-gray-600 dark:text-gray-400 transition-colors">
-                        <span>📱 {cliente.telefone || '—'}</span>
-                        <span>💼 {cliente.servicoContratado || '—'}</span>
-                        <span>📅 Vence dia {cliente.diaVencimento || '—'}</span>
-                      </div>
-                    </div>
-                    <div className="flex gap-2 flex-wrap">
-                      <button
-                        onClick={() => enviarAlertaManual(cliente.id, cliente.nome)}
-                        disabled={notificandoId === cliente.id}
-                        className="bg-blue-50 dark:bg-blue-900/30 hover:bg-blue-100 dark:hover:bg-blue-900/50 text-blue-700 dark:text-blue-400 text-xs font-semibold px-3 py-2 rounded-lg transition-colors disabled:opacity-50"
-                      >
-                        {notificandoId === cliente.id ? '⏳ Enviando...' : '🔔 Notificar'}
-                      </button>
-                      <button
-                        onClick={() => iniciarEdicao(cliente)}
-                        className="bg-indigo-50 dark:bg-indigo-900/30 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 text-indigo-700 dark:text-indigo-400 text-xs font-semibold px-3 py-2 rounded-lg transition-colors"
-                      >
-                        ✏️ Editar
-                      </button>
-                      <button
-                        onClick={() => removerCliente(cliente.id, cliente.nome)}
-                        className="bg-red-50 dark:bg-red-900/30 hover:bg-red-100 dark:hover:bg-red-900/50 text-red-700 dark:text-red-400 text-xs font-semibold px-3 py-2 rounded-lg transition-colors"
-                      >
-                        🗑️ Remover
-                      </button>
-                    </div>
-                  </div>
-                )}
+          {mostrarFormNovaConta && (
+            <form onSubmit={handleCriarConta} className="mb-6 p-4 bg-indigo-50 dark:bg-indigo-900/20 border-2 border-indigo-200 dark:border-indigo-800/50 rounded-lg space-y-3 transition-colors">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1">Nome</label>
+                  <input
+                    required
+                    value={novaContaForm.nome}
+                    onChange={(e) => setNovaContaForm({ ...novaContaForm, nome: e.target.value })}
+                    className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-sm focus:border-indigo-500 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1">Telefone</label>
+                  <input
+                    value={novaContaForm.telefone}
+                    onChange={(e) => setNovaContaForm({ ...novaContaForm, telefone: e.target.value })}
+                    placeholder="5511999999999"
+                    className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-sm focus:border-indigo-500 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1">Serviço</label>
+                  <input
+                    value={novaContaForm.servicoContratado}
+                    onChange={(e) => setNovaContaForm({ ...novaContaForm, servicoContratado: e.target.value })}
+                    className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-sm focus:border-indigo-500 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1">Dia Vencimento</label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={31}
+                    value={novaContaForm.diaVencimento}
+                    onChange={(e) => setNovaContaForm({ ...novaContaForm, diaVencimento: e.target.value })}
+                    className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-sm focus:border-indigo-500 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1">Email</label>
+                  <input
+                    type="email"
+                    required
+                    value={novaContaForm.email}
+                    onChange={(e) => setNovaContaForm({ ...novaContaForm, email: e.target.value })}
+                    className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-sm focus:border-indigo-500 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1">Senha</label>
+                  <input
+                    type="password"
+                    required
+                    minLength={6}
+                    value={novaContaForm.senha}
+                    onChange={(e) => setNovaContaForm({ ...novaContaForm, senha: e.target.value })}
+                    className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-sm focus:border-indigo-500 focus:outline-none"
+                  />
+                </div>
               </div>
-            ))}
-          </div>
+              <button type="submit" disabled={criandoConta} className="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold px-4 py-2 rounded-lg transition disabled:opacity-50">
+                {criandoConta ? 'Criando...' : 'Criar Conta'}
+              </button>
+            </form>
+          )}
 
-          {totalPaginas > 1 && (
-            <div className="flex justify-center items-center gap-3 mt-8">
-              <button
-                disabled={paginaAtual === 1}
-                onClick={() => setPaginaAtual((p) => p - 1)}
-                className="px-4 py-2 bg-indigo-50 dark:bg-slate-800 rounded-lg disabled:opacity-50 text-indigo-600 dark:text-indigo-400 text-sm font-semibold transition-colors"
-              >
-                Anterior
-              </button>
-              <span className="text-sm font-bold text-gray-600 dark:text-gray-400">
-                Pág {paginaAtual} de {totalPaginas}
-              </span>
-              <button
-                disabled={paginaAtual === totalPaginas}
-                onClick={() => setPaginaAtual((p) => p + 1)}
-                className="px-4 py-2 bg-indigo-50 dark:bg-slate-800 rounded-lg disabled:opacity-50 text-indigo-600 dark:text-indigo-400 text-sm font-semibold transition-colors"
-              >
-                Próxima
-              </button>
+          {!carregando && !erro && clientes.length > 0 && (
+            <div className="mb-6">
+              <input
+                type="text"
+                placeholder="🔍 Buscar por nome, email ou telefone..."
+                className="w-full px-4 py-3 bg-gray-50 dark:bg-slate-800 border-2 border-gray-200 dark:border-slate-700 rounded-lg text-sm focus:border-indigo-500 outline-none transition-all text-gray-900 dark:text-white"
+                value={filtroBusca}
+                onChange={(e) => {
+                  setFiltroBusca(e.target.value)
+                  setPaginaAtual(1)
+                }}
+              />
             </div>
           )}
+
+          {carregando ? (
+            <p className="text-gray-500">Carregando...</p>
+          ) : erro ? (
+            <p className="text-red-600">{erro}</p>
+          ) : clientes.length === 0 ? (
+            <EmptyState icone="👥" titulo="Nenhum cliente" subtitulo='Use "+ Criar nova conta"' />
+          ) : clientesFiltrados.length === 0 ? (
+            <EmptyState icone="🔍" titulo="Nenhum encontrado" subtitulo="Tente outro termo." />
+          ) : (
+            <>
+              <div className="space-y-4">
+                {clientesPaginados.map((cliente) => (
+                  <div key={cliente.id} className="border-2 border-gray-100 dark:border-slate-800 rounded-lg p-4">
+                    {editandoId === cliente.id ? (
+                      <div className="space-y-3">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <input
+                            value={formEdicao.nome || ''}
+                            onChange={(e) => setFormEdicao({ ...formEdicao, nome: e.target.value })}
+                            className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-sm"
+                          />
+                          <input
+                            value={formEdicao.telefone || ''}
+                            onChange={(e) => setFormEdicao({ ...formEdicao, telefone: e.target.value })}
+                            className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-sm"
+                          />
+                          <input
+                            value={formEdicao.servicoContratado || ''}
+                            onChange={(e) => setFormEdicao({ ...formEdicao, servicoContratado: e.target.value })}
+                            className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-sm"
+                          />
+                          <input
+                            type="number"
+                            min={1}
+                            max={31}
+                            value={formEdicao.diaVencimento ?? ''}
+                            onChange={(e) => setFormEdicao({ ...formEdicao, diaVencimento: e.target.value ? parseInt(e.target.value) : undefined })}
+                            className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-sm"
+                          />
+                        </div>
+                        <div className="flex gap-2">
+                          <button onClick={() => salvarEdicao(cliente.id)} disabled={salvando} className="bg-indigo-600 text-white text-sm font-semibold px-4 py-2 rounded-lg">
+                            {salvando ? 'Salvando...' : 'Salvar'}
+                          </button>
+                          <button onClick={cancelarEdicao} className="bg-gray-100 dark:bg-slate-800 text-gray-700 dark:text-gray-300 text-sm px-4 py-2 rounded-lg">
+                            Cancelar
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                        <div>
+                          <p className="font-bold text-gray-800 dark:text-white">{cliente.nome}</p>
+                          <p className="text-sm text-gray-500">{cliente.email}</p>
+                          <div className="text-xs text-gray-600 dark:text-gray-400 mt-1">
+                            <span>📱 {cliente.telefone || '—'}</span>
+                            <span className="ml-4">💼 {cliente.servicoContratado || '—'}</span>
+                            <span className="ml-4">📅 Dia {cliente.diaVencimento || '—'}</span>
+                          </div>
+                        </div>
+                        <div className="flex gap-2 flex-wrap">
+                          <button onClick={() => enviarAlertaManual(cliente.id, cliente.nome)} disabled={notificandoId === cliente.id} className="bg-blue-50 text-blue-700 text-xs font-semibold px-3 py-2 rounded-lg">
+                            {notificandoId === cliente.id ? '⏳' : '🔔'}
+                          </button>
+                          <button onClick={() => iniciarEdicao(cliente)} className="bg-indigo-50 text-indigo-700 text-xs font-semibold px-3 py-2 rounded-lg">
+                            ✏️
+                          </button>
+                          <button onClick={() => removerCliente(cliente.id, cliente.nome)} className="bg-red-50 text-red-700 text-xs font-semibold px-3 py-2 rounded-lg">
+                            🗑️
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+
+              {totalPaginas > 1 && (
+                <div className="flex justify-center gap-3 mt-8">
+                  <button disabled={paginaAtual === 1} onClick={() => setPaginaAtual((p) => p - 1)} className="px-4 py-2 bg-indigo-50 text-indigo-600 rounded-lg disabled:opacity-50">
+                    Anterior
+                  </button>
+                  <span className="text-sm font-bold text-gray-600">
+                    Pág {paginaAtual} de {totalPaginas}
+                  </span>
+                  <button disabled={paginaAtual === totalPaginas} onClick={() => setPaginaAtual((p) => p + 1)} className="px-4 py-2 bg-indigo-50 text-indigo-600 rounded-lg disabled:opacity-50">
+                    Próxima
+                  </button>
+                </div>
+              )}
+            </>
+          )}
         </>
+      )}
+
+      {/* ABA 2: AUDITORIA */}
+      {abaAtiva === 'auditoria' && (
+        <div className="mt-4">
+          <div className="flex justify-between items-center mb-4">
+            <h3 className="text-lg font-bold text-gray-700 dark:text-gray-300">Histórico de Operações</h3>
+            <button onClick={buscarLogsAuditoria} className="text-xs font-bold text-indigo-600 bg-indigo-50 dark:bg-slate-800 px-3 py-1.5 rounded-lg">
+              🔄 Atualizar
+            </button>
+          </div>
+
+          {carregandoLogs ? (
+            <p className="text-gray-500">Carregando logs...</p>
+          ) : logs.length === 0 ? (
+            <EmptyState icone="📜" titulo="Nenhuma atividade" subtitulo="Modificações aparecerão aqui." />
+          ) : (
+            <div className="overflow-x-auto border-2 border-gray-100 dark:border-slate-800 rounded-xl">
+              <table className="w-full text-left border-collapse text-sm">
+                <thead>
+                  <tr className="bg-gray-50 dark:bg-slate-800/60 text-gray-600 dark:text-gray-400 border-b">
+                    <th className="p-3 font-bold">Data/Hora</th>
+                    <th className="p-3 font-bold">Ação</th>
+                    <th className="p-3 font-bold">Usuário</th>
+                    <th className="p-3 font-bold">Descrição</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y text-gray-700 dark:text-gray-300">
+                  {logs.map((log) => (
+                    <tr key={log.id} className="hover:bg-gray-50/50 dark:hover:bg-slate-800/30">
+                      <td className="p-3 text-gray-500 text-xs">
+                        {new Date(log.criadoEm).toLocaleString('pt-BR')}
+                      </td>
+                      <td className="p-3">
+                        <span className={`px-2 py-0.5 rounded text-xs font-bold ${
+                          log.acao.includes('CRIAR') ? 'bg-green-100 text-green-800' :
+                          log.acao.includes('REMOVER') ? 'bg-red-100 text-red-800' :
+                          log.acao.includes('LIQUIDACAO') ? 'bg-emerald-100 text-emerald-800' :
+                          'bg-blue-100 text-blue-800'
+                        }`}>
+                          {log.acao}
+                        </span>
+                      </td>
+                      <td className="p-3 text-indigo-600 dark:text-indigo-400 font-bold text-xs">
+                        {log.usuarioEmail || '🤖 SISTEMA'}
+                      </td>
+                      <td className="p-3 text-xs text-gray-600 dark:text-gray-400">
+                        {log.detalhes}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
       )}
     </div>
   )
