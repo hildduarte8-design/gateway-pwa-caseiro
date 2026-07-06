@@ -44,15 +44,15 @@ const upload = multer({
 });
 
 // Middleware simples de autenticação
-function autenticar(req, res, next) {
+async function autenticar(req, res, next) {
   const authHeader = req.headers.authorization;
-  if (!authHeader) return res.status(401).json({ message: 'Token não fornecido' });
+  if (!authHeader) return res.status(401).json({ erro: 'Token não fornecido.' });
+  const token = authHeader.split(' ')[1];
   try {
-    const token = authHeader.split(' ')[1];
-    req.usuario = verificarToken(token);
+    req.usuario = await verificarToken(token);
     next();
   } catch (err) {
-    return res.status(401).json({ message: 'Token inválido ou expirado' });
+    return res.status(401).json({ erro: 'Token inválido, expirado ou revogado.' });
   }
 }
 
