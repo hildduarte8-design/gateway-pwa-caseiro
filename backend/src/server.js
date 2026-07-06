@@ -21,7 +21,7 @@ const loginLimiter = rateLimit({
   legacyHeaders: false,
 });
 
-// 👉 NOVO: limita rotas públicas de uso geral (sem exigir login), que antes
+// 👉 limita rotas públicas de uso geral (sem exigir login), que antes
 // não tinham nenhuma proteção contra abuso/flood — mais permissivo que o
 // de login, já que são chamadas legítimas durante o uso normal do app.
 const publicoLimiter = rateLimit({
@@ -95,12 +95,12 @@ app.post('/api/auth/foto', autenticar, upload.single('foto'), async (req, res) =
 });
 
 // ============================================
-// 👉 NOVA ROTA: Retorna o balanço financeiro do mês atual para o Mini-Analytics
+// 👉 ROTA DO MINI-ANALYTICS (Corrigida para usar pool.query)
 // ============================================
 app.get('/api/admin/analytics', autenticar, exigirGestor, async (req, res) => {
   try {
-    // Consulta SQL que soma os valores das faturas do mês atual (ignorando as canceladas)
-    const resultado = await db.query(`
+    // Ajustado de db.query para pool.query para usar a conexão correta do arquivo
+    const resultado = await pool.query(`
       SELECT 
         SUM(valor) as total_emitido,
         SUM(CASE WHEN status = 'PAGA' THEN valor ELSE 0 END) as total_recebido
@@ -227,7 +227,7 @@ app.put('/api/auth/perfil', autenticar, async (req, res) => {
       diaVencimento: null,
       subscription: null,
     });
-    res.json({ message: 'Perfil atualizado com sucesso.', data: cliente });
+    res.json({ message: 'Perfil updated com sucesso.', data: cliente });
   } catch (err) {
     console.error('[PUT /api/auth/perfil]', err);
     res.status(400).json({ message: err.message || 'Erro ao atualizar perfil.' });
@@ -253,16 +253,6 @@ app.put('/api/auth/senha', autenticar, async (req, res) => {
     res.status(400).json({ message: err.message || 'Erro ao trocar senha.' });
   }
 });
-
-// ============================================
-// (Rotas de migration antigas removidas nesta sessão de segurança:
-// migration-reset-senha, migration-role, migration-tornar-gestor,
-// migration-telefone, seed-telefone e migration-fase1. Todas já haviam
-// sido aplicadas — usavam "IF NOT EXISTS"/eram idempotentes — e ficavam
-// expostas publicamente, protegidas só por uma senha simples na URL.
-// Se precisar rodar uma migration nova no futuro, prefira rodar direto
-// no banco via um cliente SQL, em vez de deixar uma rota HTTP pública.)
-// ============================================
 
 // Configurar Mercado Pago
 const mpClient = new MercadoPagoConfig({
@@ -324,10 +314,6 @@ app.post('/api/simular-cron-vencimento', publicoLimiter, async (req, res) => {
 
 // ============================================
 // 3. BUSCAR COBRANÇAS
-// 👉 SEGURANÇA: rota agora exige login (autenticar) e só libera os dados
-//    se o token pertencer ao próprio cliente ou a um gestor. Antes disso,
-//    qualquer pessoa sem login conseguia ver as cobranças de qualquer
-//    cliente só trocando o número na URL (IDOR).
 // ============================================
 app.get('/api/cobrancas/:customerId', autenticar, async (req, res) => {
   try {
@@ -406,24 +392,20 @@ app.post('/api/gerar-pagamento', publicoLimiter, async (req, res) => {
 // 5. WEBHOOK MERCADO PAGO — BAIXA AUTOMÁTICA
 // ============================================
 app.post('/api/webhook/mercado-pago', async (req, res) => {
-  // Responde rápido: o Mercado Pago exige resposta em poucos segundos,
-  // senão ele reenvia o mesmo evento várias vezes.
   res.status(200).json({ received: true });
 
   try {
     const { type, data } = req.body;
 
     if (type !== 'payment' || !data?.id) {
-      return; // Ignora outros tipos de evento (ex: merchant_order)
+      return;
     }
 
-    // Busca os detalhes reais do pagamento direto na API do Mercado Pago
-    // (o corpo do webhook em si só traz o ID, não confiamos em mais nada dele)
     const payment = new Payment(mpClient);
     const paymentInfo = await payment.get({ id: data.id });
 
-    const status = paymentInfo.status; // 'approved', 'pending', 'rejected', 'cancelled', etc.
-    const externalReference = paymentInfo.external_reference; // formato: "clienteId-cobrancaId"
+    const status = paymentInfo.status;
+    const externalReference = paymentInfo.external_reference;
 
     if (!externalReference) {
       console.warn(`[WEBHOOK MP] Pagamento ${data.id} sem external_reference — ignorado.`);
@@ -449,14 +431,8 @@ app.post('/api/webhook/mercado-pago', async (req, res) => {
   }
 });
 
-// (migration-fase1 também foi removida — já aplicada, mesmo motivo acima)
-
 // ============================================
 // ROTA DE TESTES — FORÇAR PAGAMENTO DE UMA COBRANÇA ESPECÍFICA
-// 👉 SEGURANÇA: antes era GET, protegida só por uma senha na URL, e
-// marcava TODAS as cobranças pendentes/atrasadas do banco como pagas de
-// uma vez (risco de "pagar" a base inteira sem querer). Agora exige
-// login de gestor, é POST, e exige informar qual cobrança específica.
 // ============================================
 app.post('/api/forcar-pagamento', autenticar, exigirGestor, async (req, res) => {
   try {
@@ -562,8 +538,6 @@ app.post('/api/auth/esqueci-senha', loginLimiter, async (req, res) => {
       }
     }
 
-    // Sempre responde com a mesma mensagem, exista o email ou não
-    // (evita que alguém descubra quais emails estão cadastrados)
     res.json({ message: 'Se este email estiver cadastrado, você receberá um link de recuperação em instantes.' });
   } catch (err) {
     console.error('[POST /api/auth/esqueci-senha]', err);
@@ -590,6 +564,7 @@ app.post('/api/auth/redefinir-senha', async (req, res) => {
     res.status(400).json({ message: err.message || 'Erro ao redefinir senha.' });
   }
 });
+
 app.get('/api/auth/perfil', async (req, res) => {
   try {
     const authHeader = req.headers.authorization;
