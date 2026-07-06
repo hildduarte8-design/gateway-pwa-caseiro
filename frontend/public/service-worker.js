@@ -2,11 +2,14 @@
 // Service Worker para PWA + Push Notifications
 // ============================================
 
-const CACHE_NAME = 'gateway-imperial-v1';
+// 👉 Versão do cache subida de v1 pra v2: isso força o navegador a
+// descartar o cache antigo e recachear tudo, incluindo o offline.html novo.
+const CACHE_NAME = 'gateway-imperial-v2';
 const URLS_TO_CACHE = [
   '/',
   '/index.html',
-  '/manifest.json'
+  '/manifest.json',
+  '/offline.html'
 ];
 
 // ============================================
@@ -54,6 +57,7 @@ self.addEventListener('activate', (event) => {
 
 // ============================================
 // 3. FETCH - Network first, fallback para cache
+//    (e para a página offline.html, em caso de navegação)
 // ============================================
 self.addEventListener('fetch', (event) => {
   // Ignorar requisições não-GET
@@ -81,7 +85,18 @@ self.addEventListener('fetch', (event) => {
       .catch(() => {
         // Se a rede falhar, tentar cache
         return caches.match(event.request).then((response) => {
-          return response || new Response(
+          if (response) {
+            return response;
+          }
+
+          // 👉 NOVO: se for uma navegação (o usuário tentando abrir/trocar
+          // de página do app, não uma chamada de API ou um asset), mostra
+          // a página offline personalizada em vez do texto genérico.
+          if (event.request.mode === 'navigate') {
+            return caches.match('/offline.html');
+          }
+
+          return new Response(
             'Você está offline. Esse recurso não está disponível.',
             {
               status: 503,
