@@ -54,17 +54,8 @@ export default function Header({ usuario, onLogout, paginaAtual, onNavegar }: He
             </div>
           </div>
 
-          {/* Avatar + nome + Botão Dark Mode */}
+          {/* Avatar + nome (Sem o botão de tema aqui no topo) */}
           <div className="flex items-center gap-3">
-            {/* 👉 BOTÃO DO MODO ESCURO */}
-            <button
-              onClick={toggleTheme}
-              className="p-2 mr-1 rounded-full bg-white/10 hover:bg-white/20 transition text-xl flex items-center justify-center w-10 h-10"
-              title="Alternar Tema"
-            >
-              {theme === 'dark' ? '🌙' : '☀️'}
-            </button>
-
             <div className="text-right hidden sm:block">
               <p className="font-semibold text-sm">{usuario.nome || 'Usuário'}</p>
               <p className="text-xs text-indigo-100">{usuario.email}</p>
@@ -89,8 +80,8 @@ export default function Header({ usuario, onLogout, paginaAtual, onNavegar }: He
       )}
 
       {/* Menu lateral */}
-      {/* 👉 Adicionado dark:bg-slate-900 para o fundo do menu escurecer */}
-      <div className={`fixed top-0 left-0 h-full w-72 bg-white dark:bg-slate-900 shadow-2xl z-50 transform transition-transform duration-300 ${menuAberto ? 'translate-x-0' : '-translate-x-full'}`}>
+      <div className={`fixed top-0 left-0 h-full w-72 bg-white dark:bg-slate-900 shadow-2xl z-50 transform transition-transform duration-300 flex flex-col ${menuAberto ? 'translate-x-0' : '-translate-x-full'}`}>
+        
         {/* Topo do menu */}
         <div className="bg-gradient-to-r from-indigo-600 to-blue-600 p-6">
           <div className="flex items-center gap-3">
@@ -108,54 +99,71 @@ export default function Header({ usuario, onLogout, paginaAtual, onNavegar }: He
           </div>
         </div>
 
-        {/* Itens do menu */}
-        <nav className="p-4 space-y-1">
-          {menuItems.map((item) => (
-            <button
-              key={item.id}
-              onClick={() => navegar(item.id)}
-              className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left transition font-medium ${
-                paginaAtual === item.id
-                  // 👉 Classes para o item ATIVO (modo claro vs escuro)
-                  ? 'bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-400 border-l-4 border-indigo-600'
-                  // 👉 Classes para o item INATIVO
-                  : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
-              }`}
-            >
-              <span className="text-xl">{item.icone}</span>
-              <span>{item.label}</span>
-            </button>
-          ))}
-
-          {/* 👑 Item exclusivo do gestor/admin */}
-          {isGestor && (
-            <div className="pt-3 mt-3 border-t border-gray-200 dark:border-slate-800">
-              <p className="px-4 pb-1 text-xs font-bold text-gray-400 uppercase tracking-wide">Administração</p>
+        {/* Corpo do menu (com scroll se a tela for pequena) */}
+        <div className="flex-1 overflow-y-auto">
+          <nav className="p-4 space-y-1">
+            {menuItems.map((item) => (
               <button
-                onClick={() => navegar('admin')}
+                key={item.id}
+                onClick={() => navegar(item.id)}
                 className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left transition font-medium ${
-                  paginaAtual === 'admin'
-                    ? 'bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-500 border-l-4 border-amber-500'
+                  paginaAtual === item.id
+                    ? 'bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-400 border-l-4 border-indigo-600'
                     : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
                 }`}
               >
-                <span className="text-xl">👑</span>
-                <span>Painel Admin</span>
+                <span className="text-xl">{item.icone}</span>
+                <span>{item.label}</span>
               </button>
-            </div>
-          )}
-        </nav>
+            ))}
 
-        {/* Logout */}
-        <div className="absolute bottom-0 left-0 right-0 p-4 border-t border-gray-200 dark:border-slate-800">
+            {/* 👑 Item exclusivo do gestor/admin */}
+            {isGestor && (
+              <div className="pt-3 mt-3 border-t border-gray-200 dark:border-slate-800">
+                <p className="px-4 pb-1 text-xs font-bold text-gray-400 uppercase tracking-wide">Administração</p>
+                <button
+                  onClick={() => navegar('admin')}
+                  className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left transition font-medium ${
+                    paginaAtual === 'admin'
+                      ? 'bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-500 border-l-4 border-amber-500'
+                      : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
+                  }`}
+                >
+                  <span className="text-xl">👑</span>
+                  <span>Painel Admin</span>
+                </button>
+              </div>
+            )}
+          </nav>
+        </div>
+
+        {/* Rodapé do Menu (Controle de Tema e Logout) */}
+        <div className="p-4 border-t border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-900">
+          
+          {/* 👉 Botão de Alternar Tema (Modo Escuro / Claro) */}
+          <button
+            onClick={toggleTheme}
+            className="w-full flex flex-col items-center justify-center gap-1 px-4 py-3 mb-3 rounded-xl bg-white dark:bg-slate-800 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-700 transition border border-gray-200 dark:border-slate-700 shadow-sm"
+          >
+            <div className="flex items-center gap-2 font-bold text-sm">
+              <span className="text-xl">{theme === 'dark' ? '☀️' : '🌙'}</span>
+              <span>{theme === 'dark' ? 'Modo Normal' : 'Modo Escuro'}</span>
+            </div>
+            <span className="text-xs text-gray-400 dark:text-gray-500">
+              {theme === 'dark' ? 'Alternar para visual claro' : 'Alternar para visual noturno'}
+            </span>
+          </button>
+
+          {/* Logout */}
           <button
             onClick={() => { onLogout(); setMenuAberto(false) }}
             className="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition font-medium"
           >
             <span className="text-xl">🚪</span>
-            <span>Sair</span>
+            <span>Sair da conta</span>
           </button>
         </div>
+
       </div>
     </>
   )
