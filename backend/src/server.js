@@ -574,7 +574,7 @@ app.get('/api/auth/perfil', async (req, res) => {
     }
 
     const token = authHeader.split(' ')[1];
-    const decoded = verificarToken(token);
+    const decoded = await verificarToken(token);
 
     const { rows } = await pool.query(
       `SELECT u.id, u.email, u.cliente_id as "clienteId",
