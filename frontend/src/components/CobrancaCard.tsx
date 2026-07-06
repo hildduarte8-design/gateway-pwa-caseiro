@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react'; // 👉 Adicionado o useEffect para controlar a animação
 import { Cobranca } from '../types/cobranca';
 import jsPDF from 'jspdf';
-import { useToast } from '../contexts/ToastContext'; // 👉 Importado o hook de Toasts
+import { useToast } from '../contexts/ToastContext';
 
 interface CobrancaCardProps {
   cobranca: Cobranca;
@@ -11,9 +11,17 @@ interface CobrancaCardProps {
 
 export default function CobrancaCard({ cobranca, isGestor = false, token }: CobrancaCardProps) {
   const [enviandoWhatsapp, setEnviandoWhatsapp] = useState(false);
-  const { mostrarToast } = useToast(); // 👉 Trocando alert() pelo nosso Toast
+  const { mostrarToast } = useToast();
+  const [animarCheck, setAnimarCheck] = useState(false); // 👉 Estado para controlar o disparo do checkmark
 
-  // 👉 Adicionado cores com opacidade menor para o modo dark, para não "gritar" na tela escura
+  // 👉 Gatilho para iniciar a animação do checkmark assim que o componente monta em tela
+  useEffect(() => {
+    if (cobranca.status === 'PAGA') {
+      const timer = setTimeout(() => setAnimarCheck(true), 150);
+      return () => clearTimeout(timer);
+    }
+  }, [cobranca.status]);
+
   const statusConfig = {
     PENDENTE: { 
       bg: 'bg-yellow-50 dark:bg-yellow-900/20', 
@@ -93,26 +101,46 @@ export default function CobrancaCard({ cobranca, isGestor = false, token }: Cobr
   };
 
   return (
-    <div className={`rounded-xl p-6 border-2 ${config.bg} ${config.border} transition-all duration-300 hover:shadow-md flex flex-col h-full`}>
-      <div className="flex justify-between items-start mb-4">
+    <div className={`relative rounded-xl p-6 border-2 ${config.bg} ${config.border} transition-all duration-300 hover:shadow-md flex flex-col h-full overflow-hidden`}>
+      
+      {/* 👉 PULSAR DA BORDA (Apenas se a fatura estiver ATRASADA) */}
+      {cobranca.status === 'ATRASADA' && (
+        <div className="absolute inset-0 rounded-xl border-2 border-red-500 dark:border-red-500/60 animate-pulse pointer-events-none z-10" />
+      )}
+
+      <div className="flex justify-between items-start mb-4 z-20">
         <div>
           <h3 className={`font-bold text-lg mb-1 ${config.text} transition-colors`}>{cobranca.descricao}</h3>
           <p className={`text-sm ${config.text} opacity-80 transition-colors`}>
             Vence em: {new Date(cobranca.vencimento).toLocaleDateString('pt-BR')}
           </p>
         </div>
-        <span className={`px-3 py-1 rounded-full text-xs font-bold ${config.badge} transition-colors`}>
+        
+        {/* 👉 BADGE COM ENTRADA ANIMADA DO CHECKMARK */}
+        <span className={`px-3 py-1 rounded-full text-xs font-bold ${config.badge} transition-colors flex items-center gap-1`}>
+          {cobranca.status === 'PAGA' && (
+            <svg 
+              className={`w-3.5 h-3.5 stroke-[3] transition-all duration-700 ease-out transform ${
+                animarCheck ? 'scale-100 opacity-100 rotate-0' : 'scale-0 opacity-0 -rotate-45'
+              }`}
+              fill="none" 
+              viewBox="0 0 24 24" 
+              stroke="currentColor"
+            >
+              <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+            </svg>
+          )}
           {config.label}
         </span>
       </div>
 
-      <div className="mt-2 mb-6 flex-grow">
+      <div className="mt-2 mb-6 flex-grow z-20">
         <p className={`text-3xl font-black ${config.text} transition-colors`}>
           R$ {Number(cobranca.valor).toFixed(2).replace('.', ',')}
         </p>
       </div>
 
-      <div className="mt-auto flex flex-col gap-2">
+      <div className="mt-auto flex flex-col gap-2 z-20">
         {cobranca.status === 'PENDENTE' && cobranca.checkoutUrl && (
           <button
             onClick={() => window.open(cobranca.checkoutUrl, '_blank')}
