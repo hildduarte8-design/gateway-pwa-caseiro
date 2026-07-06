@@ -169,76 +169,76 @@ export default function AdminPage() {
   }
 
   return (
-    <div className="bg-white rounded-lg p-6 md:p-8 shadow-sm border border-gray-100">
+    <div className="bg-white dark:bg-slate-900 rounded-lg p-6 md:p-8 shadow-sm border border-gray-100 dark:border-slate-800 transition-colors">
       <div className="flex items-center justify-between mb-6 flex-wrap gap-2">
-        <h2 className="text-2xl font-bold text-gray-800">👑 Painel Admin</h2>
+        <h2 className="text-2xl font-bold text-gray-800 dark:text-white transition-colors">👑 Painel Admin</h2>
         <button
           onClick={() => setMostrarFormNovaConta(!mostrarFormNovaConta)}
-          className="text-sm font-semibold text-indigo-600 hover:text-indigo-800 transition"
+          className="text-sm font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 dark:hover:text-indigo-300 transition-colors"
         >
           {mostrarFormNovaConta ? '✕ Cancelar' : '+ Criar nova conta'}
         </button>
       </div>
 
       {mostrarFormNovaConta && (
-        <form onSubmit={handleCriarConta} className="mb-6 p-4 bg-indigo-50 border-2 border-indigo-200 rounded-lg space-y-3">
+        <form onSubmit={handleCriarConta} className="mb-6 p-4 bg-indigo-50 dark:bg-indigo-900/20 border-2 border-indigo-200 dark:border-indigo-800/50 rounded-lg space-y-3 transition-colors">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-gray-600 mb-1">Nome</label>
+              <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1 transition-colors">Nome</label>
               <input
                 required
                 value={novaContaForm.nome}
                 onChange={(e) => setNovaContaForm({ ...novaContaForm, nome: e.target.value })}
-                className="w-full px-3 py-2 border-2 border-gray-300 rounded-lg text-sm"
+                className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-sm focus:border-indigo-500 focus:outline-none transition-colors"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-gray-600 mb-1">Telefone</label>
+              <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1 transition-colors">Telefone</label>
               <input
                 value={novaContaForm.telefone}
                 onChange={(e) => setNovaContaForm({ ...novaContaForm, telefone: e.target.value })}
                 placeholder="5511999999999"
-                className="w-full px-3 py-2 border-2 border-gray-300 rounded-lg text-sm"
+                className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-sm focus:border-indigo-500 focus:outline-none transition-colors placeholder-gray-400 dark:placeholder-gray-600"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-gray-600 mb-1">Serviço Contratado</label>
+              <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1 transition-colors">Serviço Contratado</label>
               <input
                 value={novaContaForm.servicoContratado}
                 onChange={(e) => setNovaContaForm({ ...novaContaForm, servicoContratado: e.target.value })}
-                className="w-full px-3 py-2 border-2 border-gray-300 rounded-lg text-sm"
+                className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-sm focus:border-indigo-500 focus:outline-none transition-colors"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-gray-600 mb-1">Dia do Vencimento</label>
+              <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1 transition-colors">Dia do Vencimento</label>
               <input
                 type="number"
                 min={1}
                 max={31}
                 value={novaContaForm.diaVencimento}
                 onChange={(e) => setNovaContaForm({ ...novaContaForm, diaVencimento: e.target.value })}
-                className="w-full px-3 py-2 border-2 border-gray-300 rounded-lg text-sm"
+                className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-sm focus:border-indigo-500 focus:outline-none transition-colors"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-gray-600 mb-1">Email de Login</label>
+              <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1 transition-colors">Email de Login</label>
               <input
                 type="email"
                 required
                 value={novaContaForm.email}
                 onChange={(e) => setNovaContaForm({ ...novaContaForm, email: e.target.value })}
-                className="w-full px-3 py-2 border-2 border-gray-300 rounded-lg text-sm"
+                className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-sm focus:border-indigo-500 focus:outline-none transition-colors"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-gray-600 mb-1">Senha</label>
+              <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1 transition-colors">Senha</label>
               <input
                 type="password"
                 required
                 minLength={6}
                 value={novaContaForm.senha}
                 onChange={(e) => setNovaContaForm({ ...novaContaForm, senha: e.target.value })}
-                className="w-full px-3 py-2 border-2 border-gray-300 rounded-lg text-sm"
+                className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-sm focus:border-indigo-500 focus:outline-none transition-colors"
               />
             </div>
           </div>
@@ -254,10 +254,10 @@ export default function AdminPage() {
 
       {mensagem && (
         <div
-          className={`mb-4 px-4 py-2 rounded-lg text-sm border-2 ${
+          className={`mb-4 px-4 py-2 rounded-lg text-sm border-2 transition-colors ${
             mensagem.tipo === 'erro'
-              ? 'bg-red-100 border-red-300 text-red-800'
-              : 'bg-green-100 border-green-300 text-green-800'
+              ? 'bg-red-100 dark:bg-red-900/30 border-red-300 dark:border-red-800 text-red-800 dark:text-red-300'
+              : 'bg-green-100 dark:bg-green-900/30 border-green-300 dark:border-green-800 text-green-800 dark:text-green-300'
           }`}
         >
           {mensagem.texto}
@@ -265,9 +265,9 @@ export default function AdminPage() {
       )}
 
       {carregando ? (
-        <p className="text-gray-500">Carregando clientes...</p>
+        <p className="text-gray-500 dark:text-gray-400 transition-colors">Carregando clientes...</p>
       ) : erro ? (
-        <p className="text-red-600">{erro}</p>
+        <p className="text-red-600 dark:text-red-400 transition-colors">{erro}</p>
       ) : clientes.length === 0 ? (
         <EmptyState
           icone="👥"
@@ -277,45 +277,45 @@ export default function AdminPage() {
       ) : (
         <div className="space-y-4">
           {clientes.map((cliente) => (
-            <div key={cliente.id} className="border-2 border-gray-100 rounded-lg p-4">
+            <div key={cliente.id} className="border-2 border-gray-100 dark:border-slate-800 rounded-lg p-4 transition-colors">
               {editandoId === cliente.id ? (
                 // ---------- MODO EDIÇÃO ----------
                 <div className="space-y-3">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-xs font-semibold text-gray-600 mb-1">Nome</label>
+                      <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1 transition-colors">Nome</label>
                       <input
                         value={formEdicao.nome || ''}
                         onChange={(e) => setFormEdicao({ ...formEdicao, nome: e.target.value })}
-                        className="w-full px-3 py-2 border-2 border-gray-300 rounded-lg text-sm"
+                        className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-sm focus:border-indigo-500 focus:outline-none transition-colors"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-gray-600 mb-1">Telefone</label>
+                      <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1 transition-colors">Telefone</label>
                       <input
                         value={formEdicao.telefone || ''}
                         onChange={(e) => setFormEdicao({ ...formEdicao, telefone: e.target.value })}
                         placeholder="5511999999999"
-                        className="w-full px-3 py-2 border-2 border-gray-300 rounded-lg text-sm"
+                        className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-sm focus:border-indigo-500 focus:outline-none transition-colors placeholder-gray-400 dark:placeholder-gray-600"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-gray-600 mb-1">Serviço Contratado</label>
+                      <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1 transition-colors">Serviço Contratado</label>
                       <input
                         value={formEdicao.servicoContratado || ''}
                         onChange={(e) => setFormEdicao({ ...formEdicao, servicoContratado: e.target.value })}
-                        className="w-full px-3 py-2 border-2 border-gray-300 rounded-lg text-sm"
+                        className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-sm focus:border-indigo-500 focus:outline-none transition-colors"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-gray-600 mb-1">Dia do Vencimento</label>
+                      <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1 transition-colors">Dia do Vencimento</label>
                       <input
                         type="number"
                         min={1}
                         max={31}
                         value={formEdicao.diaVencimento ?? ''}
                         onChange={(e) => setFormEdicao({ ...formEdicao, diaVencimento: e.target.value ? parseInt(e.target.value) : undefined })}
-                        className="w-full px-3 py-2 border-2 border-gray-300 rounded-lg text-sm"
+                        className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-sm focus:border-indigo-500 focus:outline-none transition-colors"
                       />
                     </div>
                   </div>
@@ -330,7 +330,7 @@ export default function AdminPage() {
                     <button
                       onClick={cancelarEdicao}
                       disabled={salvando}
-                      className="bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-semibold px-4 py-2 rounded-lg transition"
+                      className="bg-gray-100 dark:bg-slate-800 hover:bg-gray-200 dark:hover:bg-slate-700 text-gray-700 dark:text-gray-300 text-sm font-semibold px-4 py-2 rounded-lg transition-colors"
                     >
                       Cancelar
                     </button>
@@ -340,9 +340,9 @@ export default function AdminPage() {
                 // ---------- MODO VISUALIZAÇÃO ----------
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                   <div>
-                    <p className="font-bold text-gray-800">{cliente.nome}</p>
-                    <p className="text-sm text-gray-500">{cliente.email || 'sem login associado'}</p>
-                    <div className="flex flex-wrap gap-x-4 gap-y-1 mt-1 text-xs text-gray-600">
+                    <p className="font-bold text-gray-800 dark:text-white transition-colors">{cliente.nome}</p>
+                    <p className="text-sm text-gray-500 dark:text-gray-400 transition-colors">{cliente.email || 'sem login associado'}</p>
+                    <div className="flex flex-wrap gap-x-4 gap-y-1 mt-1 text-xs text-gray-600 dark:text-gray-400 transition-colors">
                       <span>📱 {cliente.telefone || '—'}</span>
                       <span>💼 {cliente.servicoContratado || '—'}</span>
                       <span>📅 Vence dia {cliente.diaVencimento || '—'}</span>
@@ -352,19 +352,19 @@ export default function AdminPage() {
                     <button
                       onClick={() => enviarAlertaManual(cliente.id, cliente.nome)}
                       disabled={notificandoId === cliente.id}
-                      className="bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-semibold px-3 py-2 rounded-lg transition disabled:opacity-50"
+                      className="bg-blue-50 dark:bg-blue-900/30 hover:bg-blue-100 dark:hover:bg-blue-900/50 text-blue-700 dark:text-blue-400 text-xs font-semibold px-3 py-2 rounded-lg transition-colors disabled:opacity-50"
                     >
                       {notificandoId === cliente.id ? '⏳ Enviando...' : '🔔 Notificar'}
                     </button>
                     <button
                       onClick={() => iniciarEdicao(cliente)}
-                      className="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold px-3 py-2 rounded-lg transition"
+                      className="bg-indigo-50 dark:bg-indigo-900/30 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 text-indigo-700 dark:text-indigo-400 text-xs font-semibold px-3 py-2 rounded-lg transition-colors"
                     >
                       ✏️ Editar
                     </button>
                     <button
                       onClick={() => removerCliente(cliente.id, cliente.nome)}
-                      className="bg-red-50 hover:bg-red-100 text-red-700 text-xs font-semibold px-3 py-2 rounded-lg transition"
+                      className="bg-red-50 dark:bg-red-900/30 hover:bg-red-100 dark:hover:bg-red-900/50 text-red-700 dark:text-red-400 text-xs font-semibold px-3 py-2 rounded-lg transition-colors"
                     >
                       🗑️ Remover
                     </button>
