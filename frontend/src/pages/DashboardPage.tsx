@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo } from 'react'
 import { Cobranca, Usuario } from '../types/cobranca'
 import CobrancaCard from '../components/CobrancaCard'
 import SkeletonCard, { SkeletonResumoCard } from '../components/SkeletonCard'
+import EmptyState from '../components/EmptyState'
 import Header from '../components/Header'
 import NotificacaoStatus from '../components/NotificacaoStatus'
 import AdminPage from './AdminPage'
@@ -467,7 +468,11 @@ export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }:
                   <SkeletonCard />
                 </div>
               ) : cobrancas.length === 0 ? (
-                <p className="text-gray-500">Nenhuma cobrança encontrada.</p>
+                <EmptyState
+                  icone="🎉"
+                  titulo="Nenhuma cobrança ativa no momento"
+                  subtitulo="Assim que uma nova fatura for gerada, ela vai aparecer aqui."
+                />
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                   {cobrancas.map((cobranca) => (
@@ -537,14 +542,19 @@ export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }:
                 <SkeletonCard />
               </div>
             ) : faturasFiltradas.length === 0 ? (
-              <div className="bg-white rounded-lg p-8 shadow-sm border border-gray-100 text-center">
-                <div className="text-4xl mb-3">📭</div>
-                <p className="text-gray-600">
-                  {filtroFatura === 'TODAS'
-                    ? 'Você ainda não tem nenhuma fatura registrada.'
-                    : `Nenhuma fatura com status "${filtros.find((f) => f.chave === filtroFatura)?.label}" no momento.`}
-                </p>
-              </div>
+              <EmptyState
+                icone="📭"
+                titulo={
+                  filtroFatura === 'TODAS'
+                    ? 'Você ainda não tem nenhuma fatura registrada'
+                    : `Nenhuma fatura "${filtros.find((f) => f.chave === filtroFatura)?.label}" no momento`
+                }
+                subtitulo={
+                  filtroFatura === 'TODAS'
+                    ? undefined
+                    : 'Tente outro filtro para ver suas demais faturas.'
+                }
+              />
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {faturasFiltradas.map((cobranca) => (
