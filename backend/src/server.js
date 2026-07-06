@@ -416,24 +416,34 @@ app.post('/api/webhook/mercado-pago', async (req, res) => {
 // (migration-fase1 também foi removida — já aplicada, mesmo motivo acima)
 
 // ============================================
-// ROTA SECRETA (SIMULAÇÃO DE PAGAMENTO) — uso interno de testes apenas
+// ROTA DE TESTES — FORÇAR PAGAMENTO DE UMA COBRANÇA ESPECÍFICA
+// 👉 SEGURANÇA: antes era GET, protegida só por uma senha na URL, e
+// marcava TODAS as cobranças pendentes/atrasadas do banco como pagas de
+// uma vez (risco de "pagar" a base inteira sem querer). Agora exige
+// login de gestor, é POST, e exige informar qual cobrança específica.
 // ============================================
-app.get('/api/forcar-pagamento', async (req, res) => {
-  if (req.query.senha !== process.env.SETUP_SECRET) {
-    return res.status(403).send('<h1>🚫 Acesso negado.</h1>');
-  }
+app.post('/api/forcar-pagamento', autenticar, exigirGestor, async (req, res) => {
   try {
-    // Atualiza apenas faturas pendentes/atrasadas para PAGA (não mexe em já pagas/canceladas)
+    const { cobrancaId } = req.body;
+    if (!cobrancaId) {
+      return res.status(400).json({ message: 'Informe o cobrancaId a ser marcado como pago.' });
+    }
+
     const result = await pool.query(
-      "UPDATE cobrancas SET status = 'PAGA' WHERE status IN ('PENDENTE', 'ATRASADA') RETURNING id, status"
+      "UPDATE cobrancas SET status = 'PAGA' WHERE id = $1 AND status IN ('PENDENTE', 'ATRASADA') RETURNING id, status",
+      [cobrancaId]
     );
 
+    if (result.rowCount === 0) {
+      return res.status(404).json({ message: 'Cobrança não encontrada ou já não estava pendente/atrasada.' });
+    }
+
     res.json({
-      message: 'Faturas atualizadas para PAGA.',
+      message: `Cobrança ${cobrancaId} marcada como PAGA.`,
       quantidadeAtualizada: result.rowCount
     });
   } catch (err) {
-    console.error('[GET /api/forcar-pagamento]', err);
+    console.error('[POST /api/forcar-pagamento]', err);
     res.status(500).json({ message: 'Erro ao forçar pagamento.' });
   }
 });
