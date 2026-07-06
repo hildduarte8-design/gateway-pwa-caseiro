@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'; // 👉 Adicionado o useEffect para controlar a animação
+import { useState, useEffect } from 'react';
 import { Cobranca } from '../types/cobranca';
 import jsPDF from 'jspdf';
 import { useToast } from '../contexts/ToastContext';
@@ -12,14 +12,17 @@ interface CobrancaCardProps {
 export default function CobrancaCard({ cobranca, isGestor = false, token }: CobrancaCardProps) {
   const [enviandoWhatsapp, setEnviandoWhatsapp] = useState(false);
   const { mostrarToast } = useToast();
-  const [animarCheck, setAnimarCheck] = useState(false); // 👉 Estado para controlar o disparo do checkmark
+  const [animarCheck, setAnimarCheck] = useState(false);
 
-  // 👉 Gatilho para iniciar a animação do checkmark assim que o componente monta em tela
+  // 👉 Gatilho da animação com correção do TypeScript (TS7030)
   useEffect(() => {
     if (cobranca.status === 'PAGA') {
       const timer = setTimeout(() => setAnimarCheck(true), 150);
       return () => clearTimeout(timer);
     }
+    // Garante que o useEffect sempre retorne uma função de limpeza, 
+    // satisfazendo a regra estrita do compilador da Vercel.
+    return () => {}; 
   }, [cobranca.status]);
 
   const statusConfig = {
