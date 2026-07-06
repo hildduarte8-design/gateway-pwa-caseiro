@@ -12,7 +12,6 @@ import { iniciarCronCobrancas } from './services/cronService.js';
 import multer from 'multer';
 import rateLimit from 'express-rate-limit';
 
-// Limita tentativas de login: no máximo 10 por IP a cada 15 minutos
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 10,
@@ -21,9 +20,6 @@ const loginLimiter = rateLimit({
   legacyHeaders: false,
 });
 
-// 👉 limita rotas públicas de uso geral (sem exigir login), que antes
-// não tinham nenhuma proteção contra abuso/flood — mais permissivo que o
-// de login, já que são chamadas legítimas durante o uso normal do app.
 const publicoLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 30,
@@ -34,7 +30,7 @@ const publicoLimiter = rateLimit({
 
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 5 * 1024 * 1024 }, // 5MB máximo
+  limits: { fileSize: 5 * 1024 * 1024 },
   fileFilter: (req, file, cb) => {
     if (!file.mimetype.startsWith('image/')) {
       return cb(new Error('Apenas imagens são permitidas'));
@@ -43,7 +39,6 @@ const upload = multer({
   },
 });
 
-// Middleware simples de autenticação
 async function autenticar(req, res, next) {
   const authHeader = req.headers.authorization;
   if (!authHeader) return res.status(401).json({ erro: 'Token não fornecido.' });
@@ -56,7 +51,6 @@ async function autenticar(req, res, next) {
   }
 }
 
-// Middleware que exige role de gestor (admin)
 function exigirGestor(req, res, next) {
   if (req.usuario?.role !== 'gestor') {
     return res.status(403).json({ message: 'Acesso restrito a gestores.' });
@@ -64,21 +58,17 @@ function exigirGestor(req, res, next) {
   next();
 }
 
-// ============================================
-// SETUP
-// ============================================
 const app = express();
 const PORT = env.port || process.env.PORT || 3333;
 const FRONTEND_URL = env.frontendUrl || process.env.FRONTEND_URL || 'http://localhost:5173';
 const resend = new Resend(process.env.RESEND_API_KEY);
 
+app.set('trust proxy', 1);
+
 app.use(cors({ origin: FRONTEND_URL }));
 app.use(express.json());
 iniciarCronCobrancas();
 
-// ============================================
-// AUTH — UPLOAD DE FOTO DE PERFIL
-// ============================================
 app.post('/api/auth/foto', autenticar, upload.single('foto'), async (req, res) => {
   try {
     if (!req.file) {
@@ -94,12 +84,8 @@ app.post('/api/auth/foto', autenticar, upload.single('foto'), async (req, res) =
   }
 });
 
-// ============================================
-// 👉 ROTA DO MINI-ANALYTICS (Corrigida para usar pool.query)
-// ============================================
 app.get('/api/admin/analytics', autenticar, exigirGestor, async (req, res) => {
   try {
-    // Ajustado de db.query para pool.query para usar a conexão correta do arquivo
     const resultado = await pool.query(`
       SELECT 
         SUM(valor) as total_emitido,
@@ -108,21 +94,15 @@ app.get('/api/admin/analytics', autenticar, exigirGestor, async (req, res) => {
       WHERE status != 'CANCELADA' 
         AND date_trunc('month', vencimento) = date_trunc('month', CURRENT_DATE)
     `);
-    
+
     const totalEmitido = Number(resultado.rows[0].total_emitido) || 0;
     const totalRecebido = Number(resultado.rows[0].total_recebido) || 0;
-    
-    // Cálculos das taxas percentuais
+
     const percentualRecebido = totalEmitido > 0 ? Math.round((totalRecebido / totalEmitido) * 100) : 0;
     const taxaInadimplencia = 100 - percentualRecebido;
 
     return res.json({
-      data: {
-        totalEmitido,
-        totalRecebido,
-        percentualRecebido,
-        taxaInadimplencia
-      }
+      data: { totalEmitido, totalRecebido, percentualRecebido, taxaInadimplencia }
     });
   } catch (err) {
     console.error('[Analytics] Erro ao processar dados:', err);
@@ -130,9 +110,6 @@ app.get('/api/admin/analytics', autenticar, exigirGestor, async (req, res) => {
   }
 });
 
-// ============================================
-// ADMIN — CRIAR NOVA CONTA (autenticado, via painel)
-// ============================================
 app.post('/api/admin/clientes', autenticar, exigirGestor, async (req, res) => {
   try {
     const { nome, telefone, servicoContratado, diaVencimento, email, senha } = req.body;
@@ -157,9 +134,6 @@ app.post('/api/admin/clientes', autenticar, exigirGestor, async (req, res) => {
   }
 });
 
-// ============================================
-// ADMIN — LISTAR CLIENTES (painel)
-// ============================================
 app.get('/api/admin/clientes', autenticar, exigirGestor, async (req, res) => {
   try {
     const clientes = await listarClientes();
@@ -170,9 +144,6 @@ app.get('/api/admin/clientes', autenticar, exigirGestor, async (req, res) => {
   }
 });
 
-// ============================================
-// ADMIN — EDITAR CLIENTE (nome, telefone, plano, vencimento)
-// ============================================
 app.put('/api/admin/clientes/:id', autenticar, exigirGestor, async (req, res) => {
   try {
     const { id } = req.params;
@@ -185,9 +156,6 @@ app.put('/api/admin/clientes/:id', autenticar, exigirGestor, async (req, res) =>
   }
 });
 
-// ============================================
-// ADMIN — REMOVER CLIENTE
-// ============================================
 app.delete('/api/admin/clientes/:id', autenticar, exigirGestor, async (req, res) => {
   try {
     const { id } = req.params;
@@ -199,9 +167,6 @@ app.delete('/api/admin/clientes/:id', autenticar, exigirGestor, async (req, res)
   }
 });
 
-// ============================================
-// ADMIN — ENVIAR ALERTA MANUAL DE VENCIMENTO
-// ============================================
 app.post('/api/admin/notificar/:clienteId', autenticar, exigirGestor, async (req, res) => {
   try {
     const { clienteId } = req.params;
@@ -213,9 +178,6 @@ app.post('/api/admin/notificar/:clienteId', autenticar, exigirGestor, async (req
   }
 });
 
-// ============================================
-// AUTH — EDITAR MEU PERFIL (cliente editando os próprios dados)
-// ============================================
 app.put('/api/auth/perfil', autenticar, async (req, res) => {
   try {
     const { nome } = req.body;
@@ -234,9 +196,6 @@ app.put('/api/auth/perfil', autenticar, async (req, res) => {
   }
 });
 
-// ============================================
-// AUTH — TROCAR SENHA
-// ============================================
 app.put('/api/auth/senha', autenticar, async (req, res) => {
   try {
     const { senhaAtual, novaSenha } = req.body;
@@ -254,14 +213,10 @@ app.put('/api/auth/senha', autenticar, async (req, res) => {
   }
 });
 
-// Configurar Mercado Pago
 const mpClient = new MercadoPagoConfig({
   accessToken: env.mercadoPagoAccessToken || process.env.MERCADO_PAGO_ACCESS_TOKEN,
 });
 
-// ============================================
-// SAÚDE
-// ============================================
 app.get('/', (req, res) => {
   res.json({ message: '🚀 Backend Gateway Imperial rodando!' });
 });
@@ -270,17 +225,11 @@ app.get('/health', (req, res) => {
   res.json({ status: 'ok', timestamp: new Date().toISOString() });
 });
 
-// ============================================
-// VAPID PUBLIC KEY
-// ============================================
 app.get('/api/vapid-public-key', (req, res) => {
   const key = env.vapidPublicKey || process.env.VAPID_PUBLIC_KEY;
   res.json({ publicKey: key });
 });
 
-// ============================================
-// 1. REGISTRAR TOKEN DE PUSH
-// ============================================
 app.post('/api/registar-token', publicoLimiter, async (req, res) => {
   try {
     const { customerId, subscription, userAgent } = req.body;
@@ -295,9 +244,6 @@ app.post('/api/registar-token', publicoLimiter, async (req, res) => {
   }
 });
 
-// ============================================
-// 2. SIMULAR NOTIFICAÇÕES DE VENCIMENTO
-// ============================================
 app.post('/api/simular-cron-vencimento', publicoLimiter, async (req, res) => {
   try {
     const { customerId, cobrancaId, modo = 'lote' } = req.body;
@@ -312,9 +258,6 @@ app.post('/api/simular-cron-vencimento', publicoLimiter, async (req, res) => {
   }
 });
 
-// ============================================
-// 3. BUSCAR COBRANÇAS
-// ============================================
 app.get('/api/cobrancas/:customerId', autenticar, async (req, res) => {
   try {
     const { customerId } = req.params;
@@ -341,9 +284,6 @@ app.get('/api/cobrancas/:customerId', autenticar, async (req, res) => {
   }
 });
 
-// ============================================
-// 4. GERAR CHECKOUT MERCADO PAGO
-// ============================================
 app.post('/api/gerar-pagamento', publicoLimiter, async (req, res) => {
   try {
     const { customerId, cobrancaId, valor, descricao } = req.body;
@@ -388,9 +328,6 @@ app.post('/api/gerar-pagamento', publicoLimiter, async (req, res) => {
   }
 });
 
-// ============================================
-// 5. WEBHOOK MERCADO PAGO — BAIXA AUTOMÁTICA
-// ============================================
 app.post('/api/webhook/mercado-pago', async (req, res) => {
   res.status(200).json({ received: true });
 
@@ -431,9 +368,6 @@ app.post('/api/webhook/mercado-pago', async (req, res) => {
   }
 });
 
-// ============================================
-// ROTA DE TESTES — FORÇAR PAGAMENTO DE UMA COBRANÇA ESPECÍFICA
-// ============================================
 app.post('/api/forcar-pagamento', autenticar, exigirGestor, async (req, res) => {
   try {
     const { cobrancaId } = req.body;
@@ -460,9 +394,6 @@ app.post('/api/forcar-pagamento', autenticar, exigirGestor, async (req, res) => 
   }
 });
 
-// ============================================
-// AUTH — REGISTRAR USUÁRIO
-// ============================================
 app.post('/api/auth/registrar', publicoLimiter, async (req, res) => {
   try {
     const { clienteId, email, senha } = req.body;
@@ -486,9 +417,6 @@ app.post('/api/auth/registrar', publicoLimiter, async (req, res) => {
   }
 });
 
-// ============================================
-// AUTH — LOGIN
-// ============================================
 app.post('/api/auth/login', loginLimiter, async (req, res) => {
   try {
     const { email, senha } = req.body;
@@ -505,9 +433,6 @@ app.post('/api/auth/login', loginLimiter, async (req, res) => {
   }
 });
 
-// ============================================
-// AUTH — ESQUECI MINHA SENHA (solicita link por email)
-// ============================================
 app.post('/api/auth/esqueci-senha', loginLimiter, async (req, res) => {
   try {
     const { email } = req.body;
@@ -545,9 +470,6 @@ app.post('/api/auth/esqueci-senha', loginLimiter, async (req, res) => {
   }
 });
 
-// ============================================
-// AUTH — REDEFINIR SENHA (com token do email)
-// ============================================
 app.post('/api/auth/redefinir-senha', async (req, res) => {
   try {
     const { token, novaSenha } = req.body;
@@ -597,16 +519,10 @@ app.get('/api/auth/perfil', async (req, res) => {
   }
 });
 
-// ============================================
-// 404
-// ============================================
 app.use((req, res) => {
   res.status(404).json({ message: `Rota não encontrada: ${req.method} ${req.path}` });
 });
 
-// ============================================
-// INICIAR
-// ============================================
 app.listen(PORT, () => {
   console.log(`🚀 Backend rodando na porta ${PORT}`);
   console.log(`📌 CORS: ${FRONTEND_URL}`);
