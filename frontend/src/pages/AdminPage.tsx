@@ -156,7 +156,28 @@ export default function AdminPage() {
     setEditandoId(null)
     setFormEdicao({})
   }
-
+// 👉 Adicione esta função junto com as suas outras funções (ex: salvarEdicao)
+const handleExportarCSV = async () => {
+  try {
+    const response = await fetch(`${BACKEND_URL}/api/admin/exportar-clientes`, {
+      headers: { Authorization: `Bearer ${token}` }
+    });
+    
+    if (!response.ok) throw new Error('Erro ao exportar');
+    
+    const blob = await response.blob();
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'clientes-gateway.csv';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setMensagem({ tipo: 'sucesso', texto: 'Relatório baixado com sucesso!' });
+  } catch (err) {
+    setMensagem({ tipo: 'erro', texto: 'Erro ao baixar relatório.' });
+  }
+};
   const salvarEdicao = async (clienteId: number) => {
     setSalvando(true)
     setMensagem(null)
@@ -259,6 +280,7 @@ export default function AdminPage() {
     <div className="bg-white dark:bg-slate-900 rounded-lg p-6 md:p-8 shadow-sm border border-gray-100 dark:border-slate-800 transition-colors">
       
       {/* 👉 CABEÇALHO E ABAS */}
+     {/* 👉 CABEÇALHO E ABAS */}
       <div className="flex items-center justify-between mb-6 flex-wrap gap-4 border-b border-gray-100 dark:border-slate-800 pb-4">
         <div className="flex gap-4">
           <button 
@@ -275,39 +297,26 @@ export default function AdminPage() {
           </button>
         </div>
         
-        {abaAtiva === 'clientes' && (
-          <button
-            onClick={() => setMostrarFormNovaConta(!mostrarFormNovaConta)}
-            className="text-sm font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 dark:hover:text-indigo-300 transition-colors"
-          >
-            {mostrarFormNovaConta ? '✕ Cancelar' : '+ Criar nova conta'}
-          </button>
-        )}
-      </div>
-
-      <div className="mb-8 p-5 bg-slate-50 dark:bg-slate-800/40 border border-gray-100 dark:border-slate-800 rounded-2xl transition-colors">
-        <h3 className="text-sm font-bold text-gray-400 uppercase tracking-wide mb-4">Desempenho Financeiro (Mês Atual)</h3>
-
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-5">
-          <div className="bg-white dark:bg-slate-800/60 p-4 rounded-xl border border-gray-100 dark:border-slate-800 shadow-sm">
-            <p className="text-xs text-gray-500 dark:text-gray-400 mb-0.5">Faturamento Emitido</p>
-            <p className="text-xl font-black text-gray-800 dark:text-white">
-              R$ {stats.totalEmitido.toFixed(2).replace('.', ',')}
-            </p>
-          </div>
-          <div className="bg-white dark:bg-slate-800/60 p-4 rounded-xl border border-gray-100 dark:border-slate-800 shadow-sm">
-            <p className="text-xs text-gray-500 dark:text-gray-400 mb-0.5">Total Recebido</p>
-            <p className="text-xl font-black text-green-600 dark:text-green-400">
-              R$ {stats.totalRecebido.toFixed(2).replace('.', ',')}
-            </p>
-          </div>
-          <div className="bg-white dark:bg-slate-800/60 p-4 rounded-xl border border-gray-100 dark:border-slate-800 shadow-sm">
-            <p className="text-xs text-gray-500 dark:text-gray-400 mb-0.5">Taxa de Inadimplência</p>
-            <p className="text-xl font-black text-red-600 dark:text-red-400">
-              {stats.taxaInadimplencia}%
-            </p>
-          </div>
+        {/* 👉 GRUPO DE BOTÕES DE AÇÃO */}
+        <div className="flex items-center gap-4">
+          {abaAtiva === 'clientes' && (
+            <button
+              onClick={handleExportarCSV}
+              className="text-sm font-semibold text-emerald-600 dark:text-emerald-400 hover:text-emerald-800 dark:hover:text-emerald-300 transition-colors"
+            >
+              ⬇️ Exportar CSV
+            </button>
+          )}
+          {abaAtiva === 'clientes' && (
+            <button
+              onClick={() => setMostrarFormNovaConta(!mostrarFormNovaConta)}
+              className="text-sm font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 dark:hover:text-indigo-300 transition-colors"
+            >
+              {mostrarFormNovaConta ? '✕ Cancelar' : '+ Criar nova conta'}
+            </button>
+          )}
         </div>
+      </div>
 
         <div>
           <div className="flex justify-between items-center text-xs font-bold text-gray-500 dark:text-gray-400 mb-1.5">
