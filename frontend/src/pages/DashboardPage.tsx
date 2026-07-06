@@ -93,7 +93,10 @@ export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }:
         return
       }
       try {
-        const response = await fetch(`${BACKEND_URL}/api/cobrancas/${usuario.clienteId}`)
+        const token = localStorage.getItem('token')
+        const response = await fetch(`${BACKEND_URL}/api/cobrancas/${usuario.clienteId}`, {
+          headers: { Authorization: `Bearer ${token}` },
+        })
         const data = await response.json()
         setCobrancas(data.data || [])
       } catch (err) {
