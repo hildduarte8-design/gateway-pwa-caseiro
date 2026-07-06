@@ -208,99 +208,14 @@ app.put('/api/auth/senha', autenticar, async (req, res) => {
 });
 
 // ============================================
-// ROTA TEMPORÁRIA — MIGRATION RECUPERAÇÃO DE SENHA
+// (Rotas de migration antigas removidas nesta sessão de segurança:
+// migration-reset-senha, migration-role, migration-tornar-gestor,
+// migration-telefone, seed-telefone e migration-fase1. Todas já haviam
+// sido aplicadas — usavam "IF NOT EXISTS"/eram idempotentes — e ficavam
+// expostas publicamente, protegidas só por uma senha simples na URL.
+// Se precisar rodar uma migration nova no futuro, prefira rodar direto
+// no banco via um cliente SQL, em vez de deixar uma rota HTTP pública.)
 // ============================================
-app.get('/api/migration-reset-senha', async (req, res) => {
-  if (req.query.senha !== process.env.SETUP_SECRET) {
-    return res.status(403).send('<h1>🚫 Acesso negado.</h1>');
-  }
-  try {
-    await pool.query(`
-      ALTER TABLE usuarios
-      ADD COLUMN IF NOT EXISTS reset_token VARCHAR(255),
-      ADD COLUMN IF NOT EXISTS reset_token_expira TIMESTAMP;
-    `);
-    res.send('<h1>✅ Colunas de recuperação de senha adicionadas!</h1>');
-  } catch (error) {
-    res.send('<h1>❌ Erro:</h1><p>' + error.message + '</p>');
-  }
-});
-
-// ============================================
-// ROTA TEMPORÁRIA — MIGRATION ROLE (ADMIN/GESTOR)
-// ============================================
-app.get('/api/migration-role', async (req, res) => {
-  if (req.query.senha !== process.env.SETUP_SECRET) {
-    return res.status(403).send('<h1>🚫 Acesso negado.</h1>');
-  }
-  try {
-    await pool.query(`
-      ALTER TABLE usuarios
-      ADD COLUMN IF NOT EXISTS role VARCHAR(20) NOT NULL DEFAULT 'cliente';
-    `);
-    res.send('<h1>✅ Coluna role adicionada! Todos os usuários existentes ficaram como "cliente".</h1>');
-  } catch (error) {
-    res.send('<h1>❌ Erro:</h1><p>' + error.message + '</p>');
-  }
-});
-
-// ============================================
-// ROTA TEMPORÁRIA — TORNAR USUÁRIO GESTOR
-// ============================================
-app.get('/api/migration-tornar-gestor', async (req, res) => {
-  if (req.query.senha !== process.env.SETUP_SECRET) {
-    return res.status(403).send('<h1>🚫 Acesso negado.</h1>');
-  }
-  try {
-    const { email } = req.query;
-    if (!email) {
-      return res.send('<h1>❌ Informe ?email=seu@email.com na URL.</h1>');
-    }
-    const result = await pool.query(
-      `UPDATE usuarios SET role = 'gestor' WHERE email = $1 RETURNING id, email, role`,
-      [email]
-    );
-    if (result.rows.length === 0) {
-      return res.send('<h1>❌ Email não encontrado.</h1>');
-    }
-    res.send(`<h1>✅ ${result.rows[0].email} agora é gestor!</h1>`);
-  } catch (error) {
-    res.send('<h1>❌ Erro:</h1><p>' + error.message + '</p>');
-  }
-});
-
-// ============================================
-// ROTA TEMPORÁRIA — MIGRATION TELEFONE
-// ============================================
-app.get('/api/migration-telefone', async (req, res) => {
-  if (req.query.senha !== process.env.SETUP_SECRET) {
-    return res.status(403).send('<h1>🚫 Acesso negado.</h1>');
-  }
-  try {
-    await pool.query(`
-      ALTER TABLE clientes 
-      ADD COLUMN IF NOT EXISTS telefone VARCHAR(20) NOT NULL DEFAULT '';
-    `);
-    res.send('<h1>✅ Campo telefone adicionado!</h1>');
-  } catch (error) {
-    res.send('<h1>❌ Erro:</h1><p>' + error.message + '</p>');
-  }
-});
-
-// ============================================
-// ROTA TEMPORÁRIA — SEED TELEFONE
-// ============================================
-app.get('/api/seed-telefone', async (req, res) => {
-  if (req.query.senha !== process.env.SETUP_SECRET) {
-    return res.status(403).send('<h1>🚫 Acesso negado.</h1>');
-  }
-  try {
-    await pool.query(`UPDATE clientes SET telefone = '5533974007275' WHERE id = 1;`);
-    res.send('<h1>✅ Telefone atualizado!</h1>');
-  } catch (error) {
-    res.send('<h1>❌ Erro:</h1><p>' + error.message + '</p>');
-  }
-});
 
 // Configurar Mercado Pago
 const mpClient = new MercadoPagoConfig({
@@ -487,33 +402,7 @@ app.post('/api/webhook/mercado-pago', async (req, res) => {
   }
 });
 
-// ============================================
-// ROTA TEMPORÁRIA — MIGRATION FASE 1
-// ============================================
-app.get('/api/migration-fase1', async (req, res) => {
-  if (req.query.senha !== process.env.SETUP_SECRET) {
-    return res.status(403).send('<h1>🚫 Acesso negado.</h1>');
-  }
-  try {
-    await pool.query(`
-      CREATE TABLE IF NOT EXISTS usuarios (
-        id SERIAL PRIMARY KEY,
-        cliente_id INTEGER REFERENCES clientes(id) ON DELETE CASCADE,
-        email VARCHAR(255) UNIQUE NOT NULL,
-        senha_hash VARCHAR(255) NOT NULL,
-        criado_em TIMESTAMP DEFAULT NOW()
-      );
-
-      ALTER TABLE clientes
-        ADD COLUMN IF NOT EXISTS dia_vencimento INTEGER,
-        ADD COLUMN IF NOT EXISTS servico_contratado VARCHAR(255),
-        ADD COLUMN IF NOT EXISTS foto_url TEXT;
-    `);
-    res.send('<h1>✅ Migration Fase 1 concluída!</h1>');
-  } catch (error) {
-    res.send('<h1>❌ Erro:</h1><p>' + error.message + '</p>');
-  }
-});
+// (migration-fase1 também foi removida — já aplicada, mesmo motivo acima)
 
 // ============================================
 // ROTA SECRETA (SIMULAÇÃO DE PAGAMENTO) — uso interno de testes apenas
