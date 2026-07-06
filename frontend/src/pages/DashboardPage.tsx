@@ -54,6 +54,71 @@ export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }:
     return () => window.removeEventListener('popstate', handlePopState)
   }, [])
 
+  // 👉 LÓGICA DO PULL TO REFRESH
+  const [pullStartPoint, setPullStartPoint] = useState(0);
+  const [pullDistance, setPullDistance] = useState(0);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+
+  const onTouchStart = (e: React.TouchEvent) => {
+    // Só inicia o pull se a tela estiver rolada até o topo
+    if (window.scrollY <= 0) {
+      setPullStartPoint(e.touches[0].clientY);
+    } else {
+      setPullStartPoint(0);
+    }
+  };
+
+  const onTouchMove = (e: React.TouchEvent) => {
+    if (!pullStartPoint) return;
+    const currentY = e.touches[0].clientY;
+    const diff = currentY - pullStartPoint;
+    
+    // Se está puxando para baixo
+    if (diff > 0 && window.scrollY <= 0) {
+      // Limita o quanto a bolinha desce a no máximo 80px
+      setPullDistance(Math.min(diff, 80)); 
+    }
+  };
+
+  const onTouchEnd = async () => {
+    if (pullDistance > 60 && !isRefreshing) {
+      setIsRefreshing(true);
+      setPullDistance(60); // Trava a bolinha visível rodando
+      await buscarCobrancas(true); // Chamada silenciosa (não tira os cards da tela)
+      setIsRefreshing(false);
+    }
+    setPullStartPoint(0);
+    setPullDistance(0);
+  };
+
+  // 👉 Extraímos a busca para podermos chamá-la no Pull-to-Refresh
+  const buscarCobrancas = async (isAtualizacaoSilenciosa = false) => {
+    if (!usuario.clienteId) {
+      setCarregando(false)
+      return
+    }
+    if (!isAtualizacaoSilenciosa) setCarregando(true)
+    
+    try {
+      const token = localStorage.getItem('token')
+      const response = await fetch(`${BACKEND_URL}/api/cobrancas/${usuario.clienteId}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+      const data = await response.json()
+      setCobrancas(data.data || [])
+    } catch (err) {
+      console.error('Erro ao buscar cobranças:', err)
+    } finally {
+      if (!isAtualizacaoSilenciosa) setCarregando(false)
+    }
+  }
+
+  // Busca inicial
+  useEffect(() => {
+    buscarCobrancas()
+  }, [usuario.id, usuario.clienteId])
+
+  // Restante dos Estados
   const [fotoPreview, setFotoPreview] = useState<string | null>(null)
   const [enviandoFoto, setEnviandoFoto] = useState(false)
   const [fotoUrlAtual, setFotoUrlAtual] = useState<string | undefined>(usuario.fotoUrl)
@@ -71,29 +136,6 @@ export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }:
   const [mensagemPerfil, setMensagemPerfil] = useState<{ tipo: 'erro' | 'sucesso'; texto: string } | null>(null)
 
   const [filtroFatura, setFiltroFatura] = useState<FiltroFatura>('TODAS')
-
-  useEffect(() => {
-    const buscarCobrancas = async () => {
-      if (!usuario.clienteId) {
-        console.warn('clienteId ausente — sessão pode estar desatualizada. Faça login novamente.')
-        setCarregando(false)
-        return
-      }
-      try {
-        const token = localStorage.getItem('token')
-        const response = await fetch(`${BACKEND_URL}/api/cobrancas/${usuario.clienteId}`, {
-          headers: { Authorization: `Bearer ${token}` },
-        })
-        const data = await response.json()
-        setCobrancas(data.data || [])
-      } catch (err) {
-        console.error('Erro ao buscar cobranças:', err)
-      } finally {
-        setCarregando(false)
-      }
-    }
-    buscarCobrancas()
-  }, [usuario.id, usuario.clienteId])
 
   useEffect(() => {
     const init = async () => {
@@ -395,19 +437,16 @@ export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }:
             ) : (
               cobrancas.length > 0 && (
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-                  {/* CARD 1 */}
                   <div className="bg-white dark:bg-slate-900 rounded-xl p-4 border-2 border-gray-100 dark:border-slate-800 shadow-sm transition-colors">
                     <p className="text-xs text-gray-500 dark:text-gray-400 mb-1 transition-colors">Total em Aberto</p>
                     <p className="text-2xl font-black text-gray-800 dark:text-white transition-colors">
                       R$ {resumo.totalAberto.toFixed(2).replace('.', ',')}
                     </p>
                   </div>
-                  {/* CARD 2 */}
                   <div className="bg-white dark:bg-slate-900 rounded-xl p-4 border-2 border-gray-100 dark:border-slate-800 shadow-sm transition-colors">
                     <p className="text-xs text-gray-500 dark:text-gray-400 mb-1 transition-colors">Faturas Pendentes</p>
                     <p className="text-2xl font-black text-gray-800 dark:text-white transition-colors">{resumo.quantidadeAbertas}</p>
                   </div>
-                  {/* CARD 3 */}
                   <div className="bg-white dark:bg-slate-900 rounded-xl p-4 border-2 border-gray-100 dark:border-slate-800 shadow-sm transition-colors">
                     <p className="text-xs text-gray-500 dark:text-gray-400 mb-1 transition-colors">Próximo Vencimento</p>
                     <p className="text-2xl font-black text-gray-800 dark:text-white transition-colors">
@@ -416,7 +455,6 @@ export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }:
                         : '—'}
                     </p>
                   </div>
-                  {/* CARD 4 */}
                   <div className="bg-white dark:bg-slate-900 rounded-xl p-4 border-2 border-gray-100 dark:border-slate-800 shadow-sm transition-colors">
                     <p className="text-xs text-gray-500 dark:text-gray-400 mb-1 transition-colors">Faturas Pagas no Período</p>
                     <div className="flex items-center gap-2">
@@ -794,13 +832,34 @@ export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }:
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-slate-950 transition-colors duration-300">
+    <div 
+      className="min-h-screen bg-gray-50 dark:bg-slate-950 transition-colors duration-300"
+      onTouchStart={onTouchStart}
+      onTouchMove={onTouchMove}
+      onTouchEnd={onTouchEnd}
+    >
       <Header
         usuario={usuario}
         onLogout={onLogout}
         paginaAtual={paginaAtual}
         onNavegar={setPaginaAtual}
       />
+
+      {/* 👉 Indicador Visual do Pull-to-Refresh */}
+      <div 
+        className="fixed top-0 left-0 right-0 flex justify-center z-50 pointer-events-none transition-transform duration-200"
+        style={{ transform: `translateY(${pullDistance > 0 ? pullDistance + 60 : -100}px)`, opacity: pullDistance > 0 ? 1 : 0 }}
+      >
+        <div className="bg-white dark:bg-slate-800 shadow-lg rounded-full p-2 border border-gray-100 dark:border-slate-700">
+          <svg 
+            className={`w-6 h-6 text-indigo-600 dark:text-indigo-400 ${isRefreshing ? 'animate-spin' : ''}`} 
+            style={{ transform: `rotate(${pullDistance * 4}deg)` }}
+            fill="none" viewBox="0 0 24 24" stroke="currentColor"
+          >
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+        </div>
+      </div>
 
       <div className="max-w-6xl mx-auto px-4 py-8">
         {renderConteudo()}
