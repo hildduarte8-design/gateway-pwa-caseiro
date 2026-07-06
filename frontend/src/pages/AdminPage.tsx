@@ -12,6 +12,13 @@ interface ClienteAdmin {
   usuarioId: number | null
 }
 
+interface AnalyticsStats {
+  totalEmitido: number
+  totalRecebido: number
+  percentualRecebido: number
+  taxaInadimplencia: number
+}
+
 const BACKEND_URL = import.meta.env.VITE_API_URL || 'http://localhost:3333'
 
 export default function AdminPage() {
@@ -23,6 +30,14 @@ export default function AdminPage() {
   const [salvando, setSalvando] = useState(false)
   const [notificandoId, setNotificandoId] = useState<number | null>(null)
   const [mensagem, setMensagem] = useState<{ tipo: 'erro' | 'sucesso'; texto: string } | null>(null)
+
+  // 👉 Estado para armazenar os dados do Mini-Analytics
+  const [stats, setStats] = useState<AnalyticsStats>({
+    totalEmitido: 0,
+    totalRecebido: 0,
+    percentualRecebido: 0,
+    taxaInadimplencia: 0
+  })
 
   // 👉 Estado do formulário de criar nova conta
   const [mostrarFormNovaConta, setMostrarFormNovaConta] = useState(false)
@@ -53,8 +68,24 @@ export default function AdminPage() {
     }
   }
 
+  // 👉 Função para buscar as métricas financeiras do mês
+  const buscarAnalytics = async () => {
+    try {
+      const response = await fetch(`${BACKEND_URL}/api/admin/analytics`, {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+      if (response.ok) {
+        const data = await response.json()
+        setStats(data.data)
+      }
+    } catch (err) {
+      console.error('Erro ao buscar dados do analytics:', err)
+    }
+  }
+
   useEffect(() => {
     buscarClientes()
+    buscarAnalytics() // Dispara a busca financeira junto com os clientes
   }, [])
 
   const iniciarEdicao = (cliente: ClienteAdmin) => {
@@ -89,9 +120,10 @@ export default function AdminPage() {
       if (!response.ok) {
         throw new Error(data.message || 'Erro ao salvar')
       }
-      setMensagem({ tipo: 'sucesso', texto: 'Cliente atualizado com sucesso!' })
+      setMensagem({ tipo: 'sucesso', texto: 'Cliente updated com sucesso!' })
       setEditandoId(null)
       buscarClientes()
+      buscarAnalytics() // Recarrega se houver alteração de plano/vencimento
     } catch (err: any) {
       setMensagem({ tipo: 'erro', texto: err.message || 'Erro ao salvar alterações.' })
     } finally {
@@ -115,6 +147,7 @@ export default function AdminPage() {
       }
       setMensagem({ tipo: 'sucesso', texto: `Cliente "${nome}" removido.` })
       buscarClientes()
+      buscarAnalytics()
     } catch (err: any) {
       setMensagem({ tipo: 'erro', texto: err.message || 'Erro ao remover cliente.' })
     }
@@ -161,6 +194,7 @@ export default function AdminPage() {
       setNovaContaForm({ nome: '', telefone: '', servicoContratado: '', diaVencimento: '', email: '', senha: '' })
       setMostrarFormNovaConta(false)
       buscarClientes()
+      buscarAnalytics()
     } catch (err: any) {
       setMensagem({ tipo: 'erro', texto: err.message || 'Erro ao criar conta.' })
     } finally {
@@ -178,6 +212,46 @@ export default function AdminPage() {
         >
           {mostrarFormNovaConta ? '✕ Cancelar' : '+ Criar nova conta'}
         </button>
+      </div>
+
+      {/* 👉 NOVO BLOCO VISUAL: MINI-ANALYTICS */}
+      <div className="mb-8 p-5 bg-slate-50 dark:bg-slate-800/40 border border-gray-100 dark:border-slate-800 rounded-2xl transition-colors">
+        <h3 className="text-sm font-bold text-gray-400 uppercase tracking-wide mb-4">Desempenho Financeiro (Mês Atual)</h3>
+        
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-5">
+          <div className="bg-white dark:bg-slate-800/60 p-4 rounded-xl border border-gray-100 dark:border-slate-800 shadow-sm">
+            <p className="text-xs text-gray-500 dark:text-gray-400 mb-0.5">Faturamento Emitido</p>
+            <p className="text-xl font-black text-gray-800 dark:text-white">
+              R$ {stats.totalEmitido.toFixed(2).replace('.', ',')}
+            </p>
+          </div>
+          <div className="bg-white dark:bg-slate-800/60 p-4 rounded-xl border border-gray-100 dark:border-slate-800 shadow-sm">
+            <p className="text-xs text-gray-500 dark:text-gray-400 mb-0.5">Total Recebido</p>
+            <p className="text-xl font-black text-green-600 dark:text-green-400">
+              R$ {stats.totalRecebido.toFixed(2).replace('.', ',')}
+            </p>
+          </div>
+          <div className="bg-white dark:bg-slate-800/60 p-4 rounded-xl border border-gray-100 dark:border-slate-800 shadow-sm">
+            <p className="text-xs text-gray-500 dark:text-gray-400 mb-0.5">Taxa de Inadimplência</p>
+            <p className="text-xl font-black text-red-600 dark:text-red-400">
+              {stats.taxaInadimplencia}%
+            </p>
+          </div>
+        </div>
+
+        {/* Barra de Progresso */}
+        <div>
+          <div className="flex justify-between items-center text-xs font-bold text-gray-500 dark:text-gray-400 mb-1.5">
+            <span>Progresso de Arrecadação</span>
+            <span className="text-indigo-600 dark:text-indigo-400">{stats.percentualRecebido}% recebido</span>
+          </div>
+          <div className="w-full h-3 bg-gray-200 dark:bg-slate-700 rounded-full overflow-hidden transition-colors">
+            <div 
+              className="h-full bg-gradient-to-r from-indigo-500 to-emerald-500 transition-all duration-500" 
+              style={{ width: `${stats.percentualRecebido}%` }}
+            />
+          </div>
+        </div>
       </div>
 
       {mostrarFormNovaConta && (
