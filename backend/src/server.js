@@ -95,6 +95,42 @@ app.post('/api/auth/foto', autenticar, upload.single('foto'), async (req, res) =
 });
 
 // ============================================
+// 👉 NOVA ROTA: Retorna o balanço financeiro do mês atual para o Mini-Analytics
+// ============================================
+app.get('/api/admin/analytics', autenticar, exigirGestor, async (req, res) => {
+  try {
+    // Consulta SQL que soma os valores das faturas do mês atual (ignorando as canceladas)
+    const resultado = await db.query(`
+      SELECT 
+        SUM(valor) as total_emitido,
+        SUM(CASE WHEN status = 'PAGA' THEN valor ELSE 0 END) as total_recebido
+      FROM cobrancas 
+      WHERE status != 'CANCELADA' 
+        AND date_trunc('month', vencimento) = date_trunc('month', CURRENT_DATE)
+    `);
+    
+    const totalEmitido = Number(resultado.rows[0].total_emitido) || 0;
+    const totalRecebido = Number(resultado.rows[0].total_recebido) || 0;
+    
+    // Cálculos das taxas percentuais
+    const percentualRecebido = totalEmitido > 0 ? Math.round((totalRecebido / totalEmitido) * 100) : 0;
+    const taxaInadimplencia = 100 - percentualRecebido;
+
+    return res.json({
+      data: {
+        totalEmitido,
+        totalRecebido,
+        percentualRecebido,
+        taxaInadimplencia
+      }
+    });
+  } catch (err) {
+    console.error('[Analytics] Erro ao processar dados:', err);
+    return res.status(500).json({ message: 'Erro interno ao calcular métricas financeiras.' });
+  }
+});
+
+// ============================================
 // ADMIN — CRIAR NOVA CONTA (autenticado, via painel)
 // ============================================
 app.post('/api/admin/clientes', autenticar, exigirGestor, async (req, res) => {
