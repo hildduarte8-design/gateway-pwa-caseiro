@@ -3,8 +3,27 @@ import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
 import { pool } from '../db.js';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'imperial-secret-key';
+// ============================================
+// SECRET DO JWT — SEM FALLBACK FRACO
+// Se a variável de ambiente não existir, o servidor recusa subir
+// em vez de usar silenciosamente uma chave fixa e pública no código.
+// ============================================
+const JWT_SECRET = process.env.JWT_SECRET;
+if (!JWT_SECRET) {
+  throw new Error(
+    'JWT_SECRET não configurado nas variáveis de ambiente. ' +
+    'Defina JWT_SECRET no Render antes de subir o servidor.'
+  );
+}
+
 const SALT_ROUNDS = 10;
+
+// ============================================
+// Utilitário: hash de tokens de recuperação (não guardamos o token cru no banco)
+// ============================================
+function hashToken(token) {
+  return crypto.createHash('sha256').update(token).digest('hex');
+}
 
 export async function atualizarFotoPerfil(clienteId, fotoUrl) {
   const { rows } = await pool.query(
@@ -27,7 +46,7 @@ export async function registrarUsuario({ clienteId, email, senha }) {
 
 export async function loginUsuario({ email, senha }) {
   const { rows } = await pool.query(
-    `SELECT u.id, u.email, u.senha_hash, u.cliente_id, u.role,
+    `SELECT u.id, u.email, u.senha_hash, u.cliente_id, u.role, u.token_version,
             c.nome, c.telefone, c.servico_contratado, c.dia_vencimento, c.foto_url
      FROM usuarios u
      JOIN clientes c ON u.cliente_id = c.id
@@ -43,7 +62,13 @@ export async function loginUsuario({ email, senha }) {
     throw new Error('Email ou senha inválidos.');
   }
   const token = jwt.sign(
-    { userId: usuario.id, clienteId: usuario.cliente_id, email: usuario.email, role: usuario.role },
+    {
+      userId: usuario.id,
+      clienteId: usuario.cliente_id,
+      email: usuario.email,
+      role: usuario.role,
+      tokenVersion: usuario.token_version,
+    },
     JWT_SECRET,
     { expiresIn: '7d' }
   );
@@ -63,8 +88,40 @@ export async function loginUsuario({ email, senha }) {
   };
 }
 
-export function verificarToken(token) {
-  return jwt.verify(token, JWT_SECRET);
+// ============================================
+// VERIFICAR TOKEN — agora checa também a versão no banco
+// Lança erro se o token foi revogado (troca de senha, logout forçado, etc.)
+// ============================================
+export async function verificarToken(token) {
+  const payload = jwt.verify(token, JWT_SECRET);
+
+  const { rows } = await pool.query(
+    `SELECT token_version FROM usuarios WHERE id = $1`,
+    [payload.userId]
+  );
+
+  if (rows.length === 0) {
+    throw new Error('Usuário não encontrado.');
+  }
+
+  if (rows[0].token_version !== payload.tokenVersion) {
+    throw new Error('Token revogado. Faça login novamente.');
+  }
+
+  return payload;
+}
+
+// ============================================
+// LOGOUT FORÇADO / REVOGAR TODOS OS TOKENS DE UM USUÁRIO
+// Incrementa a versão — todo token emitido antes deixa de ser válido.
+// Use isso: ao trocar senha, ao redefinir senha via link, ou manualmente
+// (ex: botão "Sair de todos os dispositivos" ou ação de um gestor).
+// ============================================
+export async function revogarTokens(usuarioId) {
+  await pool.query(
+    `UPDATE usuarios SET token_version = token_version + 1 WHERE id = $1`,
+    [usuarioId]
+  );
 }
 
 // ============================================
@@ -116,6 +173,8 @@ export async function removerCliente(clienteId) {
 
 // ============================================
 // RECUPERAÇÃO DE SENHA — GERAR TOKEN
+// Agora salva apenas o HASH do token no banco. O token cru só existe
+// no e-mail enviado ao usuário — se o banco vazar, o token não serve pra nada.
 // ============================================
 export async function gerarTokenRecuperacao(email) {
   const { rows } = await pool.query(`SELECT id, email FROM usuarios WHERE email = $1`, [email]);
@@ -123,23 +182,28 @@ export async function gerarTokenRecuperacao(email) {
     return null; // Não revela se o email existe ou não (proteção contra enumeração)
   }
   const token = crypto.randomBytes(32).toString('hex');
+  const tokenHash = hashToken(token);
   const expira = new Date(Date.now() + 60 * 60 * 1000); // válido por 1 hora
 
   await pool.query(
     `UPDATE usuarios SET reset_token = $1, reset_token_expira = $2 WHERE id = $3`,
-    [token, expira, rows[0].id]
+    [tokenHash, expira, rows[0].id]
   );
 
+  // O token CRU (não o hash) é o que vai no link do e-mail.
   return { token, email: rows[0].email };
 }
 
 // ============================================
 // RECUPERAÇÃO DE SENHA — REDEFINIR COM O TOKEN
+// Compara o hash do token recebido com o hash salvo.
+// Ao redefinir, revoga todos os tokens JWT antigos desse usuário.
 // ============================================
 export async function redefinirSenhaComToken(token, novaSenha) {
+  const tokenHash = hashToken(token);
   const { rows } = await pool.query(
     `SELECT id, reset_token_expira FROM usuarios WHERE reset_token = $1`,
-    [token]
+    [tokenHash]
   );
   if (rows.length === 0) {
     throw new Error('Link inválido ou já utilizado.');
@@ -151,7 +215,9 @@ export async function redefinirSenhaComToken(token, novaSenha) {
 
   const novaSenhaHash = await bcrypt.hash(novaSenha, SALT_ROUNDS);
   await pool.query(
-    `UPDATE usuarios SET senha_hash = $1, reset_token = NULL, reset_token_expira = NULL WHERE id = $2`,
+    `UPDATE usuarios
+     SET senha_hash = $1, reset_token = NULL, reset_token_expira = NULL, token_version = token_version + 1
+     WHERE id = $2`,
     [novaSenhaHash, usuario.id]
   );
   return true;
@@ -159,6 +225,8 @@ export async function redefinirSenhaComToken(token, novaSenha) {
 
 // ============================================
 // TROCAR SENHA
+// Ao trocar, revoga todos os tokens JWT antigos — se alguém tinha
+// roubado um token antes da troca, ele para de funcionar imediatamente.
 // ============================================
 export async function trocarSenha(usuarioId, senhaAtual, novaSenha) {
   const { rows } = await pool.query(
@@ -174,7 +242,7 @@ export async function trocarSenha(usuarioId, senhaAtual, novaSenha) {
   }
   const novaSenhaHash = await bcrypt.hash(novaSenha, SALT_ROUNDS);
   await pool.query(
-    `UPDATE usuarios SET senha_hash = $1 WHERE id = $2`,
+    `UPDATE usuarios SET senha_hash = $1, token_version = token_version + 1 WHERE id = $2`,
     [novaSenhaHash, usuarioId]
   );
   return true;
@@ -184,8 +252,6 @@ export async function trocarSenha(usuarioId, senhaAtual, novaSenha) {
 // ADMIN — CRIAR CLIENTE + USUÁRIO (CONTA COMPLETA)
 // ============================================
 export async function criarClienteComUsuario({ nome, telefone, servicoContratado, diaVencimento, email, senha, subscription }) {
-  // A coluna "subscription" é do tipo JSON no banco — precisa ser um JSON válido,
-  // não uma string crua. JSON.stringify('ativa') vira '"ativa"', que o Postgres aceita.
   const subscriptionJson = JSON.stringify(subscription || 'ativa');
 
   const clienteResult = await pool.query(
