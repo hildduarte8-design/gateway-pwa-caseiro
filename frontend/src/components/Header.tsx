@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Usuario } from '../types/cobranca'
+import { useTheme } from '../contexts/ThemeContext'
 
 interface HeaderProps {
   usuario: Usuario
@@ -10,6 +11,7 @@ interface HeaderProps {
 
 export default function Header({ usuario, onLogout, paginaAtual, onNavegar }: HeaderProps) {
   const [menuAberto, setMenuAberto] = useState(false)
+  const { theme, toggleTheme } = useTheme()
 
   const navegar = (pagina: string) => {
     onNavegar(pagina)
@@ -52,13 +54,22 @@ export default function Header({ usuario, onLogout, paginaAtual, onNavegar }: He
             </div>
           </div>
 
-          {/* Avatar + nome */}
+          {/* Avatar + nome + Botão Dark Mode */}
           <div className="flex items-center gap-3">
+            {/* 👉 BOTÃO DO MODO ESCURO */}
+            <button
+              onClick={toggleTheme}
+              className="p-2 mr-1 rounded-full bg-white/10 hover:bg-white/20 transition text-xl flex items-center justify-center w-10 h-10"
+              title="Alternar Tema"
+            >
+              {theme === 'dark' ? '🌙' : '☀️'}
+            </button>
+
             <div className="text-right hidden sm:block">
               <p className="font-semibold text-sm">{usuario.nome || 'Usuário'}</p>
               <p className="text-xs text-indigo-100">{usuario.email}</p>
             </div>
-            <div className="w-10 h-10 rounded-full bg-indigo-400 flex items-center justify-center font-bold text-lg overflow-hidden">
+            <div className="w-10 h-10 rounded-full bg-indigo-400 flex items-center justify-center font-bold text-lg overflow-hidden border-2 border-indigo-300">
               {usuario.fotoUrl ? (
                 <img src={usuario.fotoUrl} alt="avatar" className="w-full h-full object-cover" />
               ) : (
@@ -78,7 +89,8 @@ export default function Header({ usuario, onLogout, paginaAtual, onNavegar }: He
       )}
 
       {/* Menu lateral */}
-      <div className={`fixed top-0 left-0 h-full w-72 bg-white shadow-2xl z-50 transform transition-transform duration-300 ${menuAberto ? 'translate-x-0' : '-translate-x-full'}`}>
+      {/* 👉 Adicionado dark:bg-slate-900 para o fundo do menu escurecer */}
+      <div className={`fixed top-0 left-0 h-full w-72 bg-white dark:bg-slate-900 shadow-2xl z-50 transform transition-transform duration-300 ${menuAberto ? 'translate-x-0' : '-translate-x-full'}`}>
         {/* Topo do menu */}
         <div className="bg-gradient-to-r from-indigo-600 to-blue-600 p-6">
           <div className="flex items-center gap-3">
@@ -104,8 +116,10 @@ export default function Header({ usuario, onLogout, paginaAtual, onNavegar }: He
               onClick={() => navegar(item.id)}
               className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left transition font-medium ${
                 paginaAtual === item.id
-                  ? 'bg-indigo-50 text-indigo-700 border-l-4 border-indigo-600'
-                  : 'text-gray-700 hover:bg-gray-100'
+                  // 👉 Classes para o item ATIVO (modo claro vs escuro)
+                  ? 'bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-400 border-l-4 border-indigo-600'
+                  // 👉 Classes para o item INATIVO
+                  : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
               }`}
             >
               <span className="text-xl">{item.icone}</span>
@@ -115,14 +129,14 @@ export default function Header({ usuario, onLogout, paginaAtual, onNavegar }: He
 
           {/* 👑 Item exclusivo do gestor/admin */}
           {isGestor && (
-            <div className="pt-3 mt-3 border-t border-gray-200">
+            <div className="pt-3 mt-3 border-t border-gray-200 dark:border-slate-800">
               <p className="px-4 pb-1 text-xs font-bold text-gray-400 uppercase tracking-wide">Administração</p>
               <button
                 onClick={() => navegar('admin')}
                 className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left transition font-medium ${
                   paginaAtual === 'admin'
-                    ? 'bg-amber-50 text-amber-700 border-l-4 border-amber-500'
-                    : 'text-gray-700 hover:bg-gray-100'
+                    ? 'bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-500 border-l-4 border-amber-500'
+                    : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
                 }`}
               >
                 <span className="text-xl">👑</span>
@@ -133,10 +147,10 @@ export default function Header({ usuario, onLogout, paginaAtual, onNavegar }: He
         </nav>
 
         {/* Logout */}
-        <div className="absolute bottom-0 left-0 right-0 p-4 border-t border-gray-200">
+        <div className="absolute bottom-0 left-0 right-0 p-4 border-t border-gray-200 dark:border-slate-800">
           <button
             onClick={() => { onLogout(); setMenuAberto(false) }}
-            className="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-red-600 hover:bg-red-50 transition font-medium"
+            className="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition font-medium"
           >
             <span className="text-xl">🚪</span>
             <span>Sair</span>
