@@ -31,7 +31,11 @@ export default function AdminPage() {
   const [notificandoId, setNotificandoId] = useState<number | null>(null)
   const [mensagem, setMensagem] = useState<{ tipo: 'erro' | 'sucesso'; texto: string } | null>(null)
 
-  // 👉 Estado para armazenar os dados do Mini-Analytics
+  // Estados para Busca e Paginação
+  const [filtroBusca, setFiltroBusca] = useState('')
+  const [paginaAtual, setPaginaAtual] = useState(1)
+  const itensPorPagina = 5
+
   const [stats, setStats] = useState<AnalyticsStats>({
     totalEmitido: 0,
     totalRecebido: 0,
@@ -39,7 +43,6 @@ export default function AdminPage() {
     taxaInadimplencia: 0
   })
 
-  // 👉 Estado do formulário de criar nova conta
   const [mostrarFormNovaConta, setMostrarFormNovaConta] = useState(false)
   const [novaContaForm, setNovaContaForm] = useState({
     nome: '', telefone: '', servicoContratado: '', diaVencimento: '', email: '', senha: '',
@@ -47,6 +50,18 @@ export default function AdminPage() {
   const [criandoConta, setCriandoConta] = useState(false)
 
   const token = localStorage.getItem('token')
+
+  // Filtragem por nome, email ou telefone + paginação (5 por página)
+  const clientesFiltrados = clientes.filter((c) =>
+    c.nome.toLowerCase().includes(filtroBusca.toLowerCase()) ||
+    (c.email && c.email.toLowerCase().includes(filtroBusca.toLowerCase())) ||
+    c.telefone.includes(filtroBusca)
+  )
+  const totalPaginas = Math.ceil(clientesFiltrados.length / itensPorPagina) || 1
+  const clientesPaginados = clientesFiltrados.slice(
+    (paginaAtual - 1) * itensPorPagina,
+    paginaAtual * itensPorPagina
+  )
 
   const buscarClientes = async () => {
     setCarregando(true)
@@ -68,7 +83,6 @@ export default function AdminPage() {
     }
   }
 
-  // 👉 Função para buscar as métricas financeiras do mês
   const buscarAnalytics = async () => {
     try {
       const response = await fetch(`${BACKEND_URL}/api/admin/analytics`, {
@@ -85,7 +99,7 @@ export default function AdminPage() {
 
   useEffect(() => {
     buscarClientes()
-    buscarAnalytics() // Dispara a busca financeira junto com os clientes
+    buscarAnalytics()
   }, [])
 
   const iniciarEdicao = (cliente: ClienteAdmin) => {
@@ -120,10 +134,10 @@ export default function AdminPage() {
       if (!response.ok) {
         throw new Error(data.message || 'Erro ao salvar')
       }
-      setMensagem({ tipo: 'sucesso', texto: 'Cliente updated com sucesso!' })
+      setMensagem({ tipo: 'sucesso', texto: 'Cliente atualizado com sucesso!' })
       setEditandoId(null)
       buscarClientes()
-      buscarAnalytics() // Recarrega se houver alteração de plano/vencimento
+      buscarAnalytics()
     } catch (err: any) {
       setMensagem({ tipo: 'erro', texto: err.message || 'Erro ao salvar alterações.' })
     } finally {
@@ -214,10 +228,9 @@ export default function AdminPage() {
         </button>
       </div>
 
-      {/* 👉 NOVO BLOCO VISUAL: MINI-ANALYTICS */}
       <div className="mb-8 p-5 bg-slate-50 dark:bg-slate-800/40 border border-gray-100 dark:border-slate-800 rounded-2xl transition-colors">
         <h3 className="text-sm font-bold text-gray-400 uppercase tracking-wide mb-4">Desempenho Financeiro (Mês Atual)</h3>
-        
+
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-5">
           <div className="bg-white dark:bg-slate-800/60 p-4 rounded-xl border border-gray-100 dark:border-slate-800 shadow-sm">
             <p className="text-xs text-gray-500 dark:text-gray-400 mb-0.5">Faturamento Emitido</p>
@@ -239,15 +252,14 @@ export default function AdminPage() {
           </div>
         </div>
 
-        {/* Barra de Progresso */}
         <div>
           <div className="flex justify-between items-center text-xs font-bold text-gray-500 dark:text-gray-400 mb-1.5">
             <span>Progresso de Arrecadação</span>
             <span className="text-indigo-600 dark:text-indigo-400">{stats.percentualRecebido}% recebido</span>
           </div>
           <div className="w-full h-3 bg-gray-200 dark:bg-slate-700 rounded-full overflow-hidden transition-colors">
-            <div 
-              className="h-full bg-gradient-to-r from-indigo-500 to-emerald-500 transition-all duration-500" 
+            <div
+              className="h-full bg-gradient-to-r from-indigo-500 to-emerald-500 transition-all duration-500"
               style={{ width: `${stats.percentualRecebido}%` }}
             />
           </div>
@@ -338,6 +350,21 @@ export default function AdminPage() {
         </div>
       )}
 
+      {!carregando && !erro && clientes.length > 0 && (
+        <div className="mb-6">
+          <input
+            type="text"
+            placeholder="🔍 Buscar cliente por nome, email ou telefone..."
+            className="w-full px-4 py-3 bg-gray-50 dark:bg-slate-800 border-2 border-gray-200 dark:border-slate-700 rounded-lg text-sm focus:border-indigo-500 outline-none transition-all text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500"
+            value={filtroBusca}
+            onChange={(e) => {
+              setFiltroBusca(e.target.value)
+              setPaginaAtual(1)
+            }}
+          />
+        </div>
+      )}
+
       {carregando ? (
         <p className="text-gray-500 dark:text-gray-400 transition-colors">Carregando clientes...</p>
       ) : erro ? (
@@ -348,106 +375,134 @@ export default function AdminPage() {
           titulo="Nenhum cliente cadastrado ainda"
           subtitulo='Use o botão "+ Criar nova conta" acima para cadastrar o primeiro.'
         />
+      ) : clientesFiltrados.length === 0 ? (
+        <EmptyState
+          icone="🔍"
+          titulo="Nenhum cliente encontrado"
+          subtitulo="Tente buscar por outro nome, email ou telefone."
+        />
       ) : (
-        <div className="space-y-4">
-          {clientes.map((cliente) => (
-            <div key={cliente.id} className="border-2 border-gray-100 dark:border-slate-800 rounded-lg p-4 transition-colors">
-              {editandoId === cliente.id ? (
-                // ---------- MODO EDIÇÃO ----------
-                <div className="space-y-3">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                      <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1 transition-colors">Nome</label>
-                      <input
-                        value={formEdicao.nome || ''}
-                        onChange={(e) => setFormEdicao({ ...formEdicao, nome: e.target.value })}
-                        className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-sm focus:border-indigo-500 focus:outline-none transition-colors"
-                      />
+        <>
+          <div className="space-y-4">
+            {clientesPaginados.map((cliente) => (
+              <div key={cliente.id} className="border-2 border-gray-100 dark:border-slate-800 rounded-lg p-4 transition-colors">
+                {editandoId === cliente.id ? (
+                  <div className="space-y-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1 transition-colors">Nome</label>
+                        <input
+                          value={formEdicao.nome || ''}
+                          onChange={(e) => setFormEdicao({ ...formEdicao, nome: e.target.value })}
+                          className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-sm focus:border-indigo-500 focus:outline-none transition-colors"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1 transition-colors">Telefone</label>
+                        <input
+                          value={formEdicao.telefone || ''}
+                          onChange={(e) => setFormEdicao({ ...formEdicao, telefone: e.target.value })}
+                          placeholder="5511999999999"
+                          className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-sm focus:border-indigo-500 focus:outline-none transition-colors placeholder-gray-400 dark:placeholder-gray-600"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1 transition-colors">Serviço Contratado</label>
+                        <input
+                          value={formEdicao.servicoContratado || ''}
+                          onChange={(e) => setFormEdicao({ ...formEdicao, servicoContratado: e.target.value })}
+                          className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-sm focus:border-indigo-500 focus:outline-none transition-colors"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1 transition-colors">Dia do Vencimento</label>
+                        <input
+                          type="number"
+                          min={1}
+                          max={31}
+                          value={formEdicao.diaVencimento ?? ''}
+                          onChange={(e) => setFormEdicao({ ...formEdicao, diaVencimento: e.target.value ? parseInt(e.target.value) : undefined })}
+                          className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-sm focus:border-indigo-500 focus:outline-none transition-colors"
+                        />
+                      </div>
                     </div>
-                    <div>
-                      <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1 transition-colors">Telefone</label>
-                      <input
-                        value={formEdicao.telefone || ''}
-                        onChange={(e) => setFormEdicao({ ...formEdicao, telefone: e.target.value })}
-                        placeholder="5511999999999"
-                        className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-sm focus:border-indigo-500 focus:outline-none transition-colors placeholder-gray-400 dark:placeholder-gray-600"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1 transition-colors">Serviço Contratado</label>
-                      <input
-                        value={formEdicao.servicoContratado || ''}
-                        onChange={(e) => setFormEdicao({ ...formEdicao, servicoContratado: e.target.value })}
-                        className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-sm focus:border-indigo-500 focus:outline-none transition-colors"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1 transition-colors">Dia do Vencimento</label>
-                      <input
-                        type="number"
-                        min={1}
-                        max={31}
-                        value={formEdicao.diaVencimento ?? ''}
-                        onChange={(e) => setFormEdicao({ ...formEdicao, diaVencimento: e.target.value ? parseInt(e.target.value) : undefined })}
-                        className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-sm focus:border-indigo-500 focus:outline-none transition-colors"
-                      />
-                    </div>
-                  </div>
-                  <div className="flex gap-2">
-                    <button
-                      onClick={() => salvarEdicao(cliente.id)}
-                      disabled={salvando}
-                      className="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold px-4 py-2 rounded-lg transition disabled:opacity-50"
-                    >
-                      {salvando ? 'Salvando...' : 'Salvar'}
-                    </button>
-                    <button
-                      onClick={cancelarEdicao}
-                      disabled={salvando}
-                      className="bg-gray-100 dark:bg-slate-800 hover:bg-gray-200 dark:hover:bg-slate-700 text-gray-700 dark:text-gray-300 text-sm font-semibold px-4 py-2 rounded-lg transition-colors"
-                    >
-                      Cancelar
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                // ---------- MODO VISUALIZAÇÃO ----------
-                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                  <div>
-                    <p className="font-bold text-gray-800 dark:text-white transition-colors">{cliente.nome}</p>
-                    <p className="text-sm text-gray-500 dark:text-gray-400 transition-colors">{cliente.email || 'sem login associado'}</p>
-                    <div className="flex flex-wrap gap-x-4 gap-y-1 mt-1 text-xs text-gray-600 dark:text-gray-400 transition-colors">
-                      <span>📱 {cliente.telefone || '—'}</span>
-                      <span>💼 {cliente.servicoContratado || '—'}</span>
-                      <span>📅 Vence dia {cliente.diaVencimento || '—'}</span>
+                    <div className="flex gap-2">
+                      <button
+                        onClick={() => salvarEdicao(cliente.id)}
+                        disabled={salvando}
+                        className="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold px-4 py-2 rounded-lg transition disabled:opacity-50"
+                      >
+                        {salvando ? 'Salvando...' : 'Salvar'}
+                      </button>
+                      <button
+                        onClick={cancelarEdicao}
+                        disabled={salvando}
+                        className="bg-gray-100 dark:bg-slate-800 hover:bg-gray-200 dark:hover:bg-slate-700 text-gray-700 dark:text-gray-300 text-sm font-semibold px-4 py-2 rounded-lg transition-colors"
+                      >
+                        Cancelar
+                      </button>
                     </div>
                   </div>
-                  <div className="flex gap-2 flex-wrap">
-                    <button
-                      onClick={() => enviarAlertaManual(cliente.id, cliente.nome)}
-                      disabled={notificandoId === cliente.id}
-                      className="bg-blue-50 dark:bg-blue-900/30 hover:bg-blue-100 dark:hover:bg-blue-900/50 text-blue-700 dark:text-blue-400 text-xs font-semibold px-3 py-2 rounded-lg transition-colors disabled:opacity-50"
-                    >
-                      {notificandoId === cliente.id ? '⏳ Enviando...' : '🔔 Notificar'}
-                    </button>
-                    <button
-                      onClick={() => iniciarEdicao(cliente)}
-                      className="bg-indigo-50 dark:bg-indigo-900/30 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 text-indigo-700 dark:text-indigo-400 text-xs font-semibold px-3 py-2 rounded-lg transition-colors"
-                    >
-                      ✏️ Editar
-                    </button>
-                    <button
-                      onClick={() => removerCliente(cliente.id, cliente.nome)}
-                      className="bg-red-50 dark:bg-red-900/30 hover:bg-red-100 dark:hover:bg-red-900/50 text-red-700 dark:text-red-400 text-xs font-semibold px-3 py-2 rounded-lg transition-colors"
-                    >
-                      🗑️ Remover
-                    </button>
+                ) : (
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <div>
+                      <p className="font-bold text-gray-800 dark:text-white transition-colors">{cliente.nome}</p>
+                      <p className="text-sm text-gray-500 dark:text-gray-400 transition-colors">{cliente.email || 'sem login associado'}</p>
+                      <div className="flex flex-wrap gap-x-4 gap-y-1 mt-1 text-xs text-gray-600 dark:text-gray-400 transition-colors">
+                        <span>📱 {cliente.telefone || '—'}</span>
+                        <span>💼 {cliente.servicoContratado || '—'}</span>
+                        <span>📅 Vence dia {cliente.diaVencimento || '—'}</span>
+                      </div>
+                    </div>
+                    <div className="flex gap-2 flex-wrap">
+                      <button
+                        onClick={() => enviarAlertaManual(cliente.id, cliente.nome)}
+                        disabled={notificandoId === cliente.id}
+                        className="bg-blue-50 dark:bg-blue-900/30 hover:bg-blue-100 dark:hover:bg-blue-900/50 text-blue-700 dark:text-blue-400 text-xs font-semibold px-3 py-2 rounded-lg transition-colors disabled:opacity-50"
+                      >
+                        {notificandoId === cliente.id ? '⏳ Enviando...' : '🔔 Notificar'}
+                      </button>
+                      <button
+                        onClick={() => iniciarEdicao(cliente)}
+                        className="bg-indigo-50 dark:bg-indigo-900/30 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 text-indigo-700 dark:text-indigo-400 text-xs font-semibold px-3 py-2 rounded-lg transition-colors"
+                      >
+                        ✏️ Editar
+                      </button>
+                      <button
+                        onClick={() => removerCliente(cliente.id, cliente.nome)}
+                        className="bg-red-50 dark:bg-red-900/30 hover:bg-red-100 dark:hover:bg-red-900/50 text-red-700 dark:text-red-400 text-xs font-semibold px-3 py-2 rounded-lg transition-colors"
+                      >
+                        🗑️ Remover
+                      </button>
+                    </div>
                   </div>
-                </div>
-              )}
+                )}
+              </div>
+            ))}
+          </div>
+
+          {totalPaginas > 1 && (
+            <div className="flex justify-center items-center gap-3 mt-8">
+              <button
+                disabled={paginaAtual === 1}
+                onClick={() => setPaginaAtual((p) => p - 1)}
+                className="px-4 py-2 bg-indigo-50 dark:bg-slate-800 rounded-lg disabled:opacity-50 text-indigo-600 dark:text-indigo-400 text-sm font-semibold transition-colors"
+              >
+                Anterior
+              </button>
+              <span className="text-sm font-bold text-gray-600 dark:text-gray-400">
+                Pág {paginaAtual} de {totalPaginas}
+              </span>
+              <button
+                disabled={paginaAtual === totalPaginas}
+                onClick={() => setPaginaAtual((p) => p + 1)}
+                className="px-4 py-2 bg-indigo-50 dark:bg-slate-800 rounded-lg disabled:opacity-50 text-indigo-600 dark:text-indigo-400 text-sm font-semibold transition-colors"
+              >
+                Próxima
+              </button>
             </div>
-          ))}
-        </div>
+          )}
+        </>
       )}
     </div>
   )
