@@ -362,13 +362,25 @@ app.post('/api/simular-cron-vencimento', async (req, res) => {
 
 // ============================================
 // 3. BUSCAR COBRANÇAS
+// 👉 SEGURANÇA: rota agora exige login (autenticar) e só libera os dados
+//    se o token pertencer ao próprio cliente ou a um gestor. Antes disso,
+//    qualquer pessoa sem login conseguia ver as cobranças de qualquer
+//    cliente só trocando o número na URL (IDOR).
 // ============================================
-app.get('/api/cobrancas/:customerId', async (req, res) => {
+app.get('/api/cobrancas/:customerId', autenticar, async (req, res) => {
   try {
     const { customerId } = req.params;
     if (!customerId || !/^\d+$/.test(customerId)) {
       return res.status(400).json({ message: 'ID de cliente inválido.' });
     }
+
+    const ehDonoDaConta = String(req.usuario.clienteId) === String(customerId);
+    const ehGestor = req.usuario.role === 'gestor';
+
+    if (!ehDonoDaConta && !ehGestor) {
+      return res.status(403).json({ message: 'Você não tem permissão para ver essas cobranças.' });
+    }
+
     const { rows } = await pool.query(
       `SELECT id, cliente_id as "clienteId", descricao, valor, vencimento, status, checkout_url as "checkoutUrl"
        FROM cobrancas WHERE cliente_id = $1 ORDER BY vencimento DESC`,
