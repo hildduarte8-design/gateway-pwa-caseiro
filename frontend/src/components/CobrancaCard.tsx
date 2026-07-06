@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Cobranca } from '../types/cobranca';
 import jsPDF from 'jspdf';
+import { useToast } from '../contexts/ToastContext'; // 👉 Importado o hook de Toasts
 
 interface CobrancaCardProps {
   cobranca: Cobranca;
@@ -10,12 +11,38 @@ interface CobrancaCardProps {
 
 export default function CobrancaCard({ cobranca, isGestor = false, token }: CobrancaCardProps) {
   const [enviandoWhatsapp, setEnviandoWhatsapp] = useState(false);
+  const { mostrarToast } = useToast(); // 👉 Trocando alert() pelo nosso Toast
 
+  // 👉 Adicionado cores com opacidade menor para o modo dark, para não "gritar" na tela escura
   const statusConfig = {
-    PENDENTE: { bg: 'bg-yellow-50', border: 'border-yellow-200', text: 'text-yellow-800', badge: 'bg-yellow-200 text-yellow-800', label: 'Pendente' },
-    PAGA: { bg: 'bg-green-50', border: 'border-green-200', text: 'text-green-800', badge: 'bg-green-200 text-green-800', label: 'Paga' },
-    ATRASADA: { bg: 'bg-red-50', border: 'border-red-200', text: 'text-red-800', badge: 'bg-red-200 text-red-800', label: 'Atrasada' },
-    CANCELADA: { bg: 'bg-gray-50', border: 'border-gray-200', text: 'text-gray-800', badge: 'bg-gray-200 text-gray-800', label: 'Cancelada' },
+    PENDENTE: { 
+      bg: 'bg-yellow-50 dark:bg-yellow-900/20', 
+      border: 'border-yellow-200 dark:border-yellow-900/50', 
+      text: 'text-yellow-800 dark:text-yellow-300', 
+      badge: 'bg-yellow-200 dark:bg-yellow-900/40 text-yellow-800 dark:text-yellow-300', 
+      label: 'Pendente' 
+    },
+    PAGA: { 
+      bg: 'bg-green-50 dark:bg-green-900/20', 
+      border: 'border-green-200 dark:border-green-900/50', 
+      text: 'text-green-800 dark:text-green-300', 
+      badge: 'bg-green-200 dark:bg-green-900/40 text-green-800 dark:text-green-300', 
+      label: 'Paga' 
+    },
+    ATRASADA: { 
+      bg: 'bg-red-50 dark:bg-red-900/20', 
+      border: 'border-red-200 dark:border-red-900/50', 
+      text: 'text-red-800 dark:text-red-300', 
+      badge: 'bg-red-200 dark:bg-red-900/40 text-red-800 dark:text-red-300', 
+      label: 'Atrasada' 
+    },
+    CANCELADA: { 
+      bg: 'bg-gray-50 dark:bg-slate-800/50', 
+      border: 'border-gray-200 dark:border-slate-700/50', 
+      text: 'text-gray-800 dark:text-gray-300', 
+      badge: 'bg-gray-200 dark:bg-slate-700 text-gray-800 dark:text-gray-300', 
+      label: 'Cancelada' 
+    },
   };
   const config = statusConfig[cobranca.status] || statusConfig.PENDENTE;
 
@@ -56,31 +83,31 @@ export default function CobrancaCard({ cobranca, isGestor = false, token }: Cobr
       if (!res.ok) {
         throw new Error(data.erro || 'Falha ao enviar mensagem');
       }
-      alert('Mensagem enviada com sucesso pelo WhatsApp!');
+      mostrarToast('Mensagem enviada com sucesso pelo WhatsApp!', 'sucesso');
     } catch (err) {
       console.error('[WhatsApp] Erro ao reforçar cobrança:', err);
-      alert('Não foi possível enviar a mensagem. Tente novamente.');
+      mostrarToast('Não foi possível enviar a mensagem. Tente novamente.', 'erro');
     } finally {
       setEnviandoWhatsapp(false);
     }
   };
 
   return (
-    <div className={`rounded-xl p-6 border-2 ${config.bg} ${config.border} transition-all hover:shadow-md flex flex-col h-full`}>
+    <div className={`rounded-xl p-6 border-2 ${config.bg} ${config.border} transition-all duration-300 hover:shadow-md flex flex-col h-full`}>
       <div className="flex justify-between items-start mb-4">
         <div>
-          <h3 className={`font-bold text-lg mb-1 ${config.text}`}>{cobranca.descricao}</h3>
-          <p className={`text-sm ${config.text} opacity-80`}>
+          <h3 className={`font-bold text-lg mb-1 ${config.text} transition-colors`}>{cobranca.descricao}</h3>
+          <p className={`text-sm ${config.text} opacity-80 transition-colors`}>
             Vence em: {new Date(cobranca.vencimento).toLocaleDateString('pt-BR')}
           </p>
         </div>
-        <span className={`px-3 py-1 rounded-full text-xs font-bold ${config.badge}`}>
+        <span className={`px-3 py-1 rounded-full text-xs font-bold ${config.badge} transition-colors`}>
           {config.label}
         </span>
       </div>
 
       <div className="mt-2 mb-6 flex-grow">
-        <p className={`text-3xl font-black ${config.text}`}>
+        <p className={`text-3xl font-black ${config.text} transition-colors`}>
           R$ {Number(cobranca.valor).toFixed(2).replace('.', ',')}
         </p>
       </div>
@@ -98,7 +125,7 @@ export default function CobrancaCard({ cobranca, isGestor = false, token }: Cobr
         {cobranca.status === 'PAGA' && (
           <button
             onClick={gerarReciboPDF}
-            className="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-4 rounded-lg transition-colors flex items-center justify-center gap-2 shadow-sm"
+            className="w-full bg-green-600 hover:bg-green-700 dark:bg-green-700 dark:hover:bg-green-600 text-white font-bold py-3 px-4 rounded-lg transition-colors flex items-center justify-center gap-2 shadow-sm"
           >
             📄 Baixar Recibo
           </button>
@@ -108,7 +135,7 @@ export default function CobrancaCard({ cobranca, isGestor = false, token }: Cobr
           <button
             onClick={handleReforcarWhatsApp}
             disabled={enviandoWhatsapp}
-            className="w-full bg-emerald-600 hover:bg-emerald-700 disabled:bg-emerald-300 text-white font-bold py-3 px-4 rounded-lg transition-colors flex items-center justify-center gap-2 shadow-sm"
+            className="w-full bg-emerald-600 hover:bg-emerald-700 disabled:bg-emerald-300 dark:disabled:bg-emerald-800 text-white font-bold py-3 px-4 rounded-lg transition-colors flex items-center justify-center gap-2 shadow-sm"
           >
             {enviandoWhatsapp ? 'Enviando...' : '📲 Reforçar via WhatsApp'}
           </button>
