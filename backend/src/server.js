@@ -179,6 +179,29 @@ app.get('/api/admin/clientes', autenticar, exigirGestor, async (req, res) => {
 });
 
 // ============================================
+// ADMIN — LISTAR LOGS DE AUDITORIA
+// ============================================
+app.get('/api/admin/logs', autenticar, exigirGestor, async (req, res) => {
+  try {
+    const { rows } = await pool.query(`
+      SELECT 
+        id,
+        acao,
+        detalhes,
+        usuario_email as "usuarioEmail",
+        criado_em as "criadoEm"
+      FROM logs_auditoria
+      ORDER BY criado_em DESC
+      LIMIT 200
+    `);
+    res.json({ data: rows });
+  } catch (err) {
+    console.error('[GET /api/admin/logs]', err);
+    res.status(500).json({ message: 'Erro ao buscar logs.' });
+  }
+});
+
+// ============================================
 // ADMIN — EXPORTAR CLIENTES (CSV)
 // ============================================
 app.get('/api/admin/exportar-clientes', autenticar, exigirGestor, async (req, res) => {
