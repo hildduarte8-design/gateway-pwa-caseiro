@@ -21,6 +21,17 @@ const loginLimiter = rateLimit({
   legacyHeaders: false,
 });
 
+// 👉 NOVO: limita rotas públicas de uso geral (sem exigir login), que antes
+// não tinham nenhuma proteção contra abuso/flood — mais permissivo que o
+// de login, já que são chamadas legítimas durante o uso normal do app.
+const publicoLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 30,
+  message: { message: 'Muitas requisições em pouco tempo. Tente novamente em alguns minutos.' },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 5 * 1024 * 1024 }, // 5MB máximo
@@ -244,7 +255,7 @@ app.get('/api/vapid-public-key', (req, res) => {
 // ============================================
 // 1. REGISTRAR TOKEN DE PUSH
 // ============================================
-app.post('/api/registar-token', async (req, res) => {
+app.post('/api/registar-token', publicoLimiter, async (req, res) => {
   try {
     const { customerId, subscription, userAgent } = req.body;
     if (!subscription || !subscription.endpoint) {
@@ -261,7 +272,7 @@ app.post('/api/registar-token', async (req, res) => {
 // ============================================
 // 2. SIMULAR NOTIFICAÇÕES DE VENCIMENTO
 // ============================================
-app.post('/api/simular-cron-vencimento', async (req, res) => {
+app.post('/api/simular-cron-vencimento', publicoLimiter, async (req, res) => {
   try {
     const { customerId, cobrancaId, modo = 'lote' } = req.body;
     const result = await simulateDueNotifications({ customerId, cobrancaId, modo });
@@ -311,7 +322,7 @@ app.get('/api/cobrancas/:customerId', autenticar, async (req, res) => {
 // ============================================
 // 4. GERAR CHECKOUT MERCADO PAGO
 // ============================================
-app.post('/api/gerar-pagamento', async (req, res) => {
+app.post('/api/gerar-pagamento', publicoLimiter, async (req, res) => {
   try {
     const { customerId, cobrancaId, valor, descricao } = req.body;
     if (!customerId || !cobrancaId || !valor) {
@@ -430,7 +441,7 @@ app.get('/api/forcar-pagamento', async (req, res) => {
 // ============================================
 // AUTH — REGISTRAR USUÁRIO
 // ============================================
-app.post('/api/auth/registrar', async (req, res) => {
+app.post('/api/auth/registrar', publicoLimiter, async (req, res) => {
   try {
     const { clienteId, email, senha } = req.body;
 
