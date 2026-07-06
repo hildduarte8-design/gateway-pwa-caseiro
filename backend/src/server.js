@@ -58,11 +58,24 @@ function exigirGestor(req, res, next) {
   next();
 }
 
+// 👉 NOVA FUNÇÃO CENTRALIZADA DE AUDITORIA
+async function registrarLog(usuarioId, acao, detalhes) {
+  try {
+    await pool.query(
+      'INSERT INTO logs_auditoria (usuario_id, acao, detalhes) VALUES ($1, $2, $3)',
+      [usuarioId, acao, detalhes]
+    );
+  } catch (err) {
+    console.error('[AUDITORIA] Erro ao gravar log:', err);
+  }
+}
+
 const app = express();
 const PORT = env.port || process.env.PORT || 3333;
 const FRONTEND_URL = env.frontendUrl || process.env.FRONTEND_URL || 'http://localhost:5173';
 const resend = new Resend(process.env.RESEND_API_KEY);
 
+// Mantido o trust proxy que resolveu o problema do Rate Limit!
 app.set('trust proxy', 1);
 
 app.use(cors({ origin: FRONTEND_URL }));
@@ -110,6 +123,23 @@ app.get('/api/admin/analytics', autenticar, exigirGestor, async (req, res) => {
   }
 });
 
+// 👉 NOVA ROTA: BUSCAR LOGS PARA O PAINEL
+app.get('/api/admin/logs', autenticar, exigirGestor, async (req, res) => {
+  try {
+    const { rows } = await pool.query(`
+      SELECT l.id, l.acao, l.detalhes, l.criado_em as "criadoEm", u.email as "usuarioEmail"
+      FROM logs_auditoria l
+      LEFT JOIN usuarios u ON l.usuario_id = u.id
+      ORDER BY l.criado_em DESC
+      LIMIT 150
+    `);
+    res.json({ data: rows });
+  } catch (err) {
+    console.error('[GET /api/admin/logs]', err);
+    res.status(500).json({ message: 'Erro ao buscar logs de auditoria.' });
+  }
+});
+
 app.post('/api/admin/clientes', autenticar, exigirGestor, async (req, res) => {
   try {
     const { nome, telefone, servicoContratado, diaVencimento, email, senha } = req.body;
@@ -124,6 +154,10 @@ app.post('/api/admin/clientes', autenticar, exigirGestor, async (req, res) => {
       diaVencimento: diaVencimento ? parseInt(diaVencimento) : null,
       email, senha, subscription: 'ativa',
     });
+    
+    // 👉 AUDITORIA
+    await registrarLog(req.usuario.userId, 'CRIAR_CONTA', `Criou a conta de acesso para o cliente: "${nome}" (${email})`);
+    
     res.status(201).json({ message: 'Conta criada com sucesso.', data: resultado });
   } catch (err) {
     console.error('[POST /api/admin/clientes]', err);
@@ -149,6 +183,10 @@ app.put('/api/admin/clientes/:id', autenticar, exigirGestor, async (req, res) =>
     const { id } = req.params;
     const { nome, telefone, servicoContratado, diaVencimento, subscription } = req.body;
     const cliente = await editarCliente(id, { nome, telefone, servicoContratado, diaVencimento, subscription });
+    
+    // 👉 AUDITORIA
+    await registrarLog(req.usuario.userId, 'EDITAR_CLIENTE', `Alterou os dados cadastrais do cliente ID #${id} para Nome: "${nome}"`);
+
     res.json({ message: 'Cliente atualizado.', data: cliente });
   } catch (err) {
     console.error('[PUT /api/admin/clientes/:id]', err);
@@ -160,6 +198,10 @@ app.delete('/api/admin/clientes/:id', autenticar, exigirGestor, async (req, res)
   try {
     const { id } = req.params;
     await removerCliente(id);
+    
+    // 👉 AUDITORIA
+    await registrarLog(req.usuario.userId, 'REMOVER_CLIENTE', `Removeu definitivamente o cliente ID #${id} do sistema.`);
+
     res.json({ message: 'Cliente removido com sucesso.' });
   } catch (err) {
     console.error('[DELETE /api/admin/clientes/:id]', err);
@@ -171,6 +213,10 @@ app.post('/api/admin/notificar/:clienteId', autenticar, exigirGestor, async (req
   try {
     const { clienteId } = req.params;
     const result = await simulateDueNotifications({ customerId: clienteId, modo: 'lote' });
+    
+    // 👉 AUDITORIA
+    await registrarLog(req.usuario.userId, 'NOTIFICAR_WHATSAPP', `Disparou um alerta manual de cobrança para o cliente ID #${clienteId}`);
+
     res.json({ message: 'Notificação enviada.', data: result });
   } catch (err) {
     console.error('[POST /api/admin/notificar/:clienteId]', err);
@@ -359,6 +405,8 @@ app.post('/api/webhook/mercado-pago', async (req, res) => {
       );
       if (resultado.rowCount > 0) {
         console.log(`[WEBHOOK MP] ✅ Cobrança ${cobrancaId} marcada como PAGA (pagamento ${data.id}).`);
+        // 👉 AUDITORIA (Lançamento automático do sistema)
+        await registrarLog(null, 'LIQUIDACAO_PIX', `Fatura ID #${cobrancaId} liquidada automaticamente via confirmação do Mercado Pago.`);
       }
     } else {
       console.log(`[WEBHOOK MP] Pagamento ${data.id} com status "${status}" — nenhuma alteração feita na cobrança ${cobrancaId}.`);
@@ -383,6 +431,9 @@ app.post('/api/forcar-pagamento', autenticar, exigirGestor, async (req, res) => 
     if (result.rowCount === 0) {
       return res.status(404).json({ message: 'Cobrança não encontrada ou já não estava pendente/atrasada.' });
     }
+
+    // 👉 AUDITORIA
+    await registrarLog(req.usuario.userId, 'BAIXA_MANUAL', `Forçou manualmente a baixa da fatura ID #${cobrancaId} para o status PAGA.`);
 
     res.json({
       message: `Cobrança ${cobrancaId} marcada como PAGA.`,
