@@ -178,6 +178,33 @@ app.get('/api/admin/clientes', autenticar, exigirGestor, async (req, res) => {
   }
 });
 
+// ============================================
+// ADMIN — EXPORTAR CLIENTES (CSV)
+// ============================================
+app.get('/api/admin/exportar-clientes', autenticar, exigirGestor, async (req, res) => {
+  try {
+    const clientes = await listarClientes();
+    
+    // Cabeçalho do CSV
+    let csv = 'Nome,Telefone,Servico,Vencimento,Email,Subscription\n';
+    
+    // Linhas de dados
+    clientes.forEach(c => {
+      csv += `"${c.nome}","${c.telefone}","${c.servicoContratado || ''}",${c.diaVencimento || ''},"${c.email || ''}","${c.subscription}"\n`;
+    });
+
+    res.header('Content-Type', 'text/csv');
+    res.attachment('clientes-gateway.csv');
+    res.send(csv);
+
+    // 👉 AUDITORIA
+    await registrarLog(req.usuario.userId, 'EXPORTAR_DADOS', 'Gerou um relatório CSV com a lista de clientes.');
+  } catch (err) {
+    console.error('[GET /api/admin/exportar-clientes]', err);
+    res.status(500).json({ message: 'Erro ao exportar clientes.' });
+  }
+});
+
 app.put('/api/admin/clientes/:id', autenticar, exigirGestor, async (req, res) => {
   try {
     const { id } = req.params;
