@@ -245,7 +245,17 @@ export default function AdminPage() {
         body: JSON.stringify(novaContaForm),
       })
       const data = await response.json()
-      if (!response.ok) throw new Error(data.message || 'Erro ao criar conta')
+if (!response.ok) {
+  // Se o backend retorna uma mensagem específica, usa ela
+  const mensagem = data.message || 'Erro ao criar conta'
+  
+  // Se for erro de email duplicado, deixa mais claro
+  if (data.message?.includes('unique') || data.message?.includes('email')) {
+    throw new Error('Este email já está cadastrado. Use outro.')
+  }
+  
+  throw new Error(mensagem)
+}
       setMensagem({ tipo: 'sucesso', texto: `Conta de "${novaContaForm.nome}" criada com sucesso!` })
       setNovaContaForm({ nome: '', telefone: '', servicoContratado: '', diaVencimento: '', email: '', senha: '' })
       setMostrarFormNovaConta(false)
