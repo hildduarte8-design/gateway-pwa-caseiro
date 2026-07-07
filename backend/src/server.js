@@ -315,8 +315,20 @@ app.get('/', (req, res) => {
   res.json({ message: '🚀 Backend Gateway Imperial rodando!' });
 });
 
-app.get('/health', (req, res) => {
-  res.json({ status: 'ok', timestamp: new Date().toISOString() });
+app.get('/health', async (req, res) => {
+  // 👉 Faz uma query real (bem leve) no Postgres, e não só responde "ok"
+  // sem tocar no banco. Isso mantém o Neon acordado junto com o Render
+  // quando o UptimeRobot (ou qualquer outro monitor) faz ping periódico
+  // nessa rota — sem isso, o Render ficava de pé mas o Neon continuava
+  // suspendendo por inatividade, e a primeira requisição depois disso
+  // sentia lentidão enquanto o banco "acordava".
+  try {
+    await pool.query('SELECT 1');
+    res.json({ status: 'ok', db: 'ok', timestamp: new Date().toISOString() });
+  } catch (err) {
+    console.error('[GET /health] Banco de dados não respondeu:', err);
+    res.status(503).json({ status: 'degraded', db: 'erro', timestamp: new Date().toISOString() });
+  }
 });
 
 app.get('/api/vapid-public-key', (req, res) => {
