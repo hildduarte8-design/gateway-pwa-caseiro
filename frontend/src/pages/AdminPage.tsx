@@ -245,17 +245,13 @@ export default function AdminPage() {
         body: JSON.stringify(novaContaForm),
       })
       const data = await response.json()
-if (!response.ok) {
-  // Se o backend retorna uma mensagem específica, usa ela
-  const mensagem = data.message || 'Erro ao criar conta'
-  
-  // Se for erro de email duplicado, deixa mais claro
-  if (data.message?.includes('unique') || data.message?.includes('email')) {
-    throw new Error('Este email já está cadastrado. Use outro.')
-  }
-  
-  throw new Error(mensagem)
-}
+      if (!response.ok) {
+        const mensagem = data.message || 'Erro ao criar conta'
+        if (data.message?.includes('unique') || data.message?.includes('email')) {
+          throw new Error('Este email já está cadastrado. Use outro.')
+        }
+        throw new Error(mensagem)
+      }
       setMensagem({ tipo: 'sucesso', texto: `Conta de "${novaContaForm.nome}" criada com sucesso!` })
       setNovaContaForm({ nome: '', telefone: '', servicoContratado: '', diaVencimento: '', email: '', senha: '' })
       setMostrarFormNovaConta(false)
@@ -281,7 +277,7 @@ if (!response.ok) {
                 : 'text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300'
             }`}
           >
-            👑 Clientes
+            Clientes
           </button>
           <button
             onClick={() => setAbaAtiva('auditoria')}
@@ -291,7 +287,7 @@ if (!response.ok) {
                 : 'text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300'
             }`}
           >
-            📜 Auditoria
+            Auditoria
           </button>
         </div>
 
@@ -301,7 +297,7 @@ if (!response.ok) {
               onClick={handleExportarCSV}
               className="text-sm font-semibold text-emerald-600 dark:text-emerald-400 hover:text-emerald-800 dark:hover:text-emerald-300 transition-colors"
             >
-              ⬇️ Exportar CSV
+              Exportar CSV
             </button>
           )}
           {abaAtiva === 'clientes' && (
@@ -309,7 +305,7 @@ if (!response.ok) {
               onClick={() => setMostrarFormNovaConta(!mostrarFormNovaConta)}
               className="text-sm font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 dark:hover:text-indigo-300 transition-colors"
             >
-              {mostrarFormNovaConta ? '✕ Cancelar' : '+ Criar nova conta'}
+              {mostrarFormNovaConta ? 'Cancelar' : '+ Criar nova conta'}
             </button>
           )}
         </div>
@@ -441,7 +437,7 @@ if (!response.ok) {
             <div className="mb-6">
               <input
                 type="text"
-                placeholder="🔍 Buscar por nome, email ou telefone..."
+                placeholder="Buscar por nome, email ou telefone..."
                 className="w-full px-4 py-3 bg-gray-50 dark:bg-slate-800 border-2 border-gray-200 dark:border-slate-700 rounded-lg text-sm focus:border-indigo-500 outline-none transition-all text-gray-900 dark:text-white"
                 value={filtroBusca}
                 onChange={(e) => {
@@ -507,20 +503,20 @@ if (!response.ok) {
                           <p className="font-bold text-gray-800 dark:text-white">{cliente.nome}</p>
                           <p className="text-sm text-gray-500">{cliente.email}</p>
                           <div className="text-xs text-gray-600 dark:text-gray-400 mt-1">
-                            <span>📱 {cliente.telefone || '—'}</span>
-                            <span className="ml-4">💼 {cliente.servicoContratado || '—'}</span>
-                            <span className="ml-4">📅 Dia {cliente.diaVencimento || '—'}</span>
+                            <span>{cliente.telefone || '—'}</span>
+                            <span className="ml-4">{cliente.servicoContratado || '—'}</span>
+                            <span className="ml-4">Dia {cliente.diaVencimento || '—'}</span>
                           </div>
                         </div>
                         <div className="flex gap-2 flex-wrap">
-                          <button onClick={() => enviarAlertaManual(cliente.id, cliente.nome)} disabled={notificandoId === cliente.id} className="bg-blue-50 text-blue-700 text-xs font-semibold px-3 py-2 rounded-lg">
-                            {notificandoId === cliente.id ? '⏳' : '🔔'}
+                          <button onClick={() => enviarAlertaManual(cliente.id, cliente.nome)} disabled={notificandoId === cliente.id} className="bg-blue-50 text-blue-700 text-xs font-semibold px-3 py-2 rounded-lg hover:bg-blue-100 transition-colors">
+                            {notificandoId === cliente.id ? 'Enviando...' : 'Notificar'}
                           </button>
-                          <button onClick={() => iniciarEdicao(cliente)} className="bg-indigo-50 text-indigo-700 text-xs font-semibold px-3 py-2 rounded-lg">
-                            ✏️
+                          <button onClick={() => iniciarEdicao(cliente)} className="bg-indigo-50 text-indigo-700 text-xs font-semibold px-3 py-2 rounded-lg hover:bg-indigo-100 transition-colors">
+                            Editar
                           </button>
-                          <button onClick={() => removerCliente(cliente.id, cliente.nome)} className="bg-red-50 text-red-700 text-xs font-semibold px-3 py-2 rounded-lg">
-                            🗑️
+                          <button onClick={() => removerCliente(cliente.id, cliente.nome)} className="bg-red-50 text-red-700 text-xs font-semibold px-3 py-2 rounded-lg hover:bg-red-100 transition-colors">
+                            Remover
                           </button>
                         </div>
                       </div>
@@ -531,13 +527,13 @@ if (!response.ok) {
 
               {totalPaginas > 1 && (
                 <div className="flex justify-center gap-3 mt-8">
-                  <button disabled={paginaAtual === 1} onClick={() => setPaginaAtual((p) => p - 1)} className="px-4 py-2 bg-indigo-50 text-indigo-600 rounded-lg disabled:opacity-50">
+                  <button disabled={paginaAtual === 1} onClick={() => setPaginaAtual((p) => p - 1)} className="px-4 py-2 bg-indigo-50 text-indigo-600 rounded-lg disabled:opacity-50 hover:bg-indigo-100 transition-colors">
                     Anterior
                   </button>
                   <span className="text-sm font-bold text-gray-600">
                     Pág {paginaAtual} de {totalPaginas}
                   </span>
-                  <button disabled={paginaAtual === totalPaginas} onClick={() => setPaginaAtual((p) => p + 1)} className="px-4 py-2 bg-indigo-50 text-indigo-600 rounded-lg disabled:opacity-50">
+                  <button disabled={paginaAtual === totalPaginas} onClick={() => setPaginaAtual((p) => p + 1)} className="px-4 py-2 bg-indigo-50 text-indigo-600 rounded-lg disabled:opacity-50 hover:bg-indigo-100 transition-colors">
                     Próxima
                   </button>
                 </div>
@@ -552,8 +548,8 @@ if (!response.ok) {
         <div className="mt-4">
           <div className="flex justify-between items-center mb-4">
             <h3 className="text-lg font-bold text-gray-700 dark:text-gray-300">Histórico de Operações</h3>
-            <button onClick={buscarLogsAuditoria} className="text-xs font-bold text-indigo-600 bg-indigo-50 dark:bg-slate-800 px-3 py-1.5 rounded-lg">
-              🔄 Atualizar
+            <button onClick={buscarLogsAuditoria} className="text-xs font-bold text-indigo-600 bg-indigo-50 dark:bg-slate-800 px-3 py-1.5 rounded-lg hover:bg-indigo-100 transition-colors">
+              Atualizar
             </button>
           </div>
 
@@ -589,7 +585,7 @@ if (!response.ok) {
                         </span>
                       </td>
                       <td className="p-3 text-indigo-600 dark:text-indigo-400 font-bold text-xs">
-                        {log.usuarioEmail || '🤖 SISTEMA'}
+                        {log.usuarioEmail || 'SISTEMA'}
                       </td>
                       <td className="p-3 text-xs text-gray-600 dark:text-gray-400">
                         {log.detalhes}
