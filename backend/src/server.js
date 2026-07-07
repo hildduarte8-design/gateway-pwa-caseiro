@@ -123,7 +123,12 @@ app.get('/api/admin/analytics', autenticar, exigirGestor, async (req, res) => {
   }
 });
 
-// 👉 NOVA ROTA: BUSCAR LOGS PARA O PAINEL
+// ============================================
+// ADMIN — LISTAR LOGS DE AUDITORIA
+// (única definição desta rota — a segunda cópia que existia mais abaixo
+// no arquivo foi removida porque era código morto: o Express só usa a
+// primeira rota que casa com o caminho, então ela nunca era executada)
+// ============================================
 app.get('/api/admin/logs', autenticar, exigirGestor, async (req, res) => {
   try {
     const { rows } = await pool.query(`
@@ -167,6 +172,9 @@ app.post('/api/admin/clientes', autenticar, exigirGestor, async (req, res) => {
       email, senha, subscription: 'ativa',
     });
 
+    // 👉 AUDITORIA
+    await registrarLog(req.usuario.userId, 'CRIAR_CLIENTE', `Criou a conta do cliente "${nome}" (email: ${email}).`);
+
     res.status(201).json({ message: 'Conta criada com sucesso.', data: resultado });
 
   } catch (err) {
@@ -188,29 +196,6 @@ app.get('/api/admin/clientes', autenticar, exigirGestor, async (req, res) => {
   } catch (err) {
     console.error('[GET /api/admin/clientes]', err);
     res.status(500).json({ message: 'Erro ao listar clientes.' });
-  }
-});
-
-// ============================================
-// ADMIN — LISTAR LOGS DE AUDITORIA
-// ============================================
-app.get('/api/admin/logs', autenticar, exigirGestor, async (req, res) => {
-  try {
-    const { rows } = await pool.query(`
-      SELECT 
-        id,
-        acao,
-        detalhes,
-        usuario_email as "usuarioEmail",
-        criado_em as "criadoEm"
-      FROM logs_auditoria
-      ORDER BY criado_em DESC
-      LIMIT 200
-    `);
-    res.json({ data: rows });
-  } catch (err) {
-    console.error('[GET /api/admin/logs]', err);
-    res.status(500).json({ message: 'Erro ao buscar logs.' });
   }
 });
 
