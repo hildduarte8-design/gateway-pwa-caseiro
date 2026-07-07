@@ -143,27 +143,40 @@ app.get('/api/admin/logs', autenticar, exigirGestor, async (req, res) => {
 app.post('/api/admin/clientes', autenticar, exigirGestor, async (req, res) => {
   try {
     const { nome, telefone, servicoContratado, diaVencimento, email, senha } = req.body;
+    
     if (!nome || !email || !senha) {
       return res.status(400).json({ message: 'Nome, email e senha são obrigatórios.' });
     }
     if (senha.length < 6) {
       return res.status(400).json({ message: 'A senha deve ter no mínimo 6 caracteres.' });
     }
+
+    // Verifica se email já existe ANTES de tentar criar
+    const { rows: emailExistente } = await pool.query(
+      `SELECT id FROM usuarios WHERE email = $1`,
+      [email]
+    );
+    
+    if (emailExistente.length > 0) {
+      return res.status(409).json({ message: 'Este email já está cadastrado. Use outro email.' });
+    }
+
     const resultado = await criarClienteComUsuario({
       nome, telefone, servicoContratado,
       diaVencimento: diaVencimento ? parseInt(diaVencimento) : null,
       email, senha, subscription: 'ativa',
     });
-    
-    // 👉 AUDITORIA
-    await registrarLog(req.usuario.userId, 'CRIAR_CONTA', `Criou a conta de acesso para o cliente: "${nome}" (${email})`);
-    
+
     res.status(201).json({ message: 'Conta criada com sucesso.', data: resultado });
+
   } catch (err) {
     console.error('[POST /api/admin/clientes]', err);
-    if (err.message && err.message.includes('unique')) {
-      return res.status(409).json({ message: 'Email já cadastrado.' });
+    
+    // Trata outros erros de DB
+    if (err.message?.includes('unique')) {
+      return res.status(409).json({ message: 'Email ou dados duplicados.' });
     }
+    
     res.status(400).json({ message: err.message || 'Erro ao criar conta.' });
   }
 });
