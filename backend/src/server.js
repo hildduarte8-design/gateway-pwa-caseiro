@@ -421,12 +421,19 @@ app.get('/api/cobrancas/:customerId', autenticar, async (req, res) => {
 // ============================================
 // 4. GERAR CHECKOUT MERCADO PAGO
 // ============================================
-app.post('/api/gerar-pagamento', publicoLimiter, async (req, res) => {
+app.post('/api/gerar-pagamento', autenticar, async (req, res) => {
   try {
     const { customerId, cobrancaId, valor, descricao } = req.body;
     if (!customerId || !cobrancaId || !valor) {
       return res.status(400).json({ message: 'customerId, cobrancaId e valor são obrigatórios.' });
     }
+
+    const ehDonoDaConta = String(req.usuario.clienteId) === String(customerId);
+    const ehGestor = req.usuario.role === 'gestor';
+    if (!ehDonoDaConta && !ehGestor) {
+      return res.status(403).json({ message: 'Você não tem permissão para gerar pagamento para esse cliente.' });
+    }
+
     const preference = new Preference(mpClient);
     const result = await preference.create({
       body: {
