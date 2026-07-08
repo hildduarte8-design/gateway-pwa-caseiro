@@ -4,6 +4,23 @@
 
 // 👉 Timestamp de versão - muda a cada deploy
 // Isso força limpeza de cache automaticamente
+/* ==========================================================================
+   ⚠️ ÚNICO PONTO DE ATENÇÃO PARA DEPLOYS ⚠️
+   
+   Você precisa lembrar de mudar o timestamp abaixo toda vez que fizer o deploy
+   de algo importante (correções de bugs, novas features, etc).
+   
+   Se você alterar o código do sistema mas esquecer de atualizar esse valor,
+   o navegador dos clientes vai continuar usando o cache antigo e eles não 
+   verão as novidades de imediato.
+   
+   SUGESTÃO RÁPIDA: Apenas mude os números no final da string usando o 
+   formato AnoMêsDia-HoraMinuto (ex: 20260707-1200) para forçar a atualização 
+   automática em todos os dispositivos dos usuários.
+   
+   De resto, este arquivo está perfeito e pronto. Não mexa em mais nada.
+   ========================================================================== */
+const CACHE_VERSION = 'gateway-imperial-20260707-1200';
 const CACHE_VERSION = 'gateway-imperial-20260706-2100';
 const CACHE_NAME = `cache-${CACHE_VERSION}`;
 
