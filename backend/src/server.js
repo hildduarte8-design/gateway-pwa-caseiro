@@ -372,10 +372,13 @@ app.post('/api/registar-token', publicoLimiter, async (req, res) => {
 // ============================================
 // 2. SIMULAR NOTIFICAÇÕES DE VENCIMENTO
 // ============================================
-app.post('/api/simular-cron-vencimento', publicoLimiter, async (req, res) => {
+app.post('/api/simular-cron-vencimento', autenticar, exigirGestor, async (req, res) => {
   try {
     const { customerId, cobrancaId, modo = 'lote' } = req.body;
     const result = await simulateDueNotifications({ customerId, cobrancaId, modo });
+
+    await registrarLog(req.usuario.userId, 'SIMULAR_CRON', `Disparou simulação de notificações de vencimento (modo: ${modo}).`);
+
     res.json({
       message: `Notificações simuladas. Enviadas: ${result.enviados}/${result.totalSelecionados}`,
       data: result,
