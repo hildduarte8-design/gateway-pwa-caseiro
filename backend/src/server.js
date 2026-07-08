@@ -58,7 +58,7 @@ function exigirGestor(req, res, next) {
   next();
 }
 
-// 👉 NOVA FUNÇÃO CENTRALIZADA DE AUDITORIA
+// 👉 FUNÇÃO CENTRALIZADA DE AUDITORIA
 async function registrarLog(usuarioId, acao, detalhes) {
   try {
     await pool.query(
@@ -75,13 +75,15 @@ const PORT = env.port || process.env.PORT || 3333;
 const FRONTEND_URL = env.frontendUrl || process.env.FRONTEND_URL || 'http://localhost:5173';
 const resend = new Resend(process.env.RESEND_API_KEY);
 
-// Mantido o trust proxy que resolveu o problema do Rate Limit!
 app.set('trust proxy', 1);
 
 app.use(cors({ origin: FRONTEND_URL }));
 app.use(express.json());
 iniciarCronCobrancas();
 
+// ============================================
+// AUTH — UPLOAD DE FOTO DE PERFIL
+// ============================================
 app.post('/api/auth/foto', autenticar, upload.single('foto'), async (req, res) => {
   try {
     if (!req.file) {
@@ -97,6 +99,9 @@ app.post('/api/auth/foto', autenticar, upload.single('foto'), async (req, res) =
   }
 });
 
+// ============================================
+// ADMIN — MINI-ANALYTICS
+// ============================================
 app.get('/api/admin/analytics', autenticar, exigirGestor, async (req, res) => {
   try {
     const resultado = await pool.query(`
@@ -125,9 +130,6 @@ app.get('/api/admin/analytics', autenticar, exigirGestor, async (req, res) => {
 
 // ============================================
 // ADMIN — LISTAR LOGS DE AUDITORIA
-// (única definição desta rota — a segunda cópia que existia mais abaixo
-// no arquivo foi removida porque era código morto: o Express só usa a
-// primeira rota que casa com o caminho, então ela nunca era executada)
 // ============================================
 app.get('/api/admin/logs', autenticar, exigirGestor, async (req, res) => {
   try {
@@ -145,10 +147,13 @@ app.get('/api/admin/logs', autenticar, exigirGestor, async (req, res) => {
   }
 });
 
+// ============================================
+// ADMIN — CRIAR NOVA CONTA (autenticado, via painel) — COM AUDITORIA
+// ============================================
 app.post('/api/admin/clientes', autenticar, exigirGestor, async (req, res) => {
   try {
     const { nome, telefone, servicoContratado, diaVencimento, email, senha } = req.body;
-    
+
     if (!nome || !email || !senha) {
       return res.status(400).json({ message: 'Nome, email e senha são obrigatórios.' });
     }
@@ -161,7 +166,7 @@ app.post('/api/admin/clientes', autenticar, exigirGestor, async (req, res) => {
       `SELECT id FROM usuarios WHERE email = $1`,
       [email]
     );
-    
+
     if (emailExistente.length > 0) {
       return res.status(409).json({ message: 'Este email já está cadastrado. Use outro email.' });
     }
@@ -176,19 +181,18 @@ app.post('/api/admin/clientes', autenticar, exigirGestor, async (req, res) => {
     await registrarLog(req.usuario.userId, 'CRIAR_CLIENTE', `Criou a conta do cliente "${nome}" (email: ${email}).`);
 
     res.status(201).json({ message: 'Conta criada com sucesso.', data: resultado });
-
   } catch (err) {
     console.error('[POST /api/admin/clientes]', err);
-    
-    // Trata outros erros de DB
-    if (err.message?.includes('unique')) {
-      return res.status(409).json({ message: 'Email ou dados duplicados.' });
+    if (err.message && err.message.includes('unique')) {
+      return res.status(409).json({ message: 'Email já cadastrado.' });
     }
-    
     res.status(400).json({ message: err.message || 'Erro ao criar conta.' });
   }
 });
 
+// ============================================
+// ADMIN — LISTAR CLIENTES (painel)
+// ============================================
 app.get('/api/admin/clientes', autenticar, exigirGestor, async (req, res) => {
   try {
     const clientes = await listarClientes();
@@ -200,16 +204,13 @@ app.get('/api/admin/clientes', autenticar, exigirGestor, async (req, res) => {
 });
 
 // ============================================
-// ADMIN — EXPORTAR CLIENTES (CSV)
+// ADMIN — EXPORTAR CLIENTES (CSV) — COM AUDITORIA
 // ============================================
 app.get('/api/admin/exportar-clientes', autenticar, exigirGestor, async (req, res) => {
   try {
     const clientes = await listarClientes();
-    
-    // Cabeçalho do CSV
+
     let csv = 'Nome,Telefone,Servico,Vencimento,Email,Subscription\n';
-    
-    // Linhas de dados
     clientes.forEach(c => {
       csv += `"${c.nome}","${c.telefone}","${c.servicoContratado || ''}",${c.diaVencimento || ''},"${c.email || ''}","${c.subscription}"\n`;
     });
@@ -226,12 +227,15 @@ app.get('/api/admin/exportar-clientes', autenticar, exigirGestor, async (req, re
   }
 });
 
+// ============================================
+// ADMIN — EDITAR CLIENTE — COM AUDITORIA
+// ============================================
 app.put('/api/admin/clientes/:id', autenticar, exigirGestor, async (req, res) => {
   try {
     const { id } = req.params;
     const { nome, telefone, servicoContratado, diaVencimento, subscription } = req.body;
     const cliente = await editarCliente(id, { nome, telefone, servicoContratado, diaVencimento, subscription });
-    
+
     // 👉 AUDITORIA
     await registrarLog(req.usuario.userId, 'EDITAR_CLIENTE', `Alterou os dados cadastrais do cliente ID #${id} para Nome: "${nome}"`);
 
@@ -242,11 +246,14 @@ app.put('/api/admin/clientes/:id', autenticar, exigirGestor, async (req, res) =>
   }
 });
 
+// ============================================
+// ADMIN — REMOVER CLIENTE — COM AUDITORIA
+// ============================================
 app.delete('/api/admin/clientes/:id', autenticar, exigirGestor, async (req, res) => {
   try {
     const { id } = req.params;
     await removerCliente(id);
-    
+
     // 👉 AUDITORIA
     await registrarLog(req.usuario.userId, 'REMOVER_CLIENTE', `Removeu definitivamente o cliente ID #${id} do sistema.`);
 
@@ -257,11 +264,14 @@ app.delete('/api/admin/clientes/:id', autenticar, exigirGestor, async (req, res)
   }
 });
 
+// ============================================
+// ADMIN — ENVIAR ALERTA MANUAL DE VENCIMENTO — COM AUDITORIA
+// ============================================
 app.post('/api/admin/notificar/:clienteId', autenticar, exigirGestor, async (req, res) => {
   try {
     const { clienteId } = req.params;
     const result = await simulateDueNotifications({ customerId: clienteId, modo: 'lote' });
-    
+
     // 👉 AUDITORIA
     await registrarLog(req.usuario.userId, 'NOTIFICAR_WHATSAPP', `Disparou um alerta manual de cobrança para o cliente ID #${clienteId}`);
 
@@ -272,6 +282,9 @@ app.post('/api/admin/notificar/:clienteId', autenticar, exigirGestor, async (req
   }
 });
 
+// ============================================
+// AUTH — EDITAR MEU PERFIL
+// ============================================
 app.put('/api/auth/perfil', autenticar, async (req, res) => {
   try {
     const { nome } = req.body;
@@ -290,6 +303,9 @@ app.put('/api/auth/perfil', autenticar, async (req, res) => {
   }
 });
 
+// ============================================
+// AUTH — TROCAR SENHA
+// ============================================
 app.put('/api/auth/senha', autenticar, async (req, res) => {
   try {
     const { senhaAtual, novaSenha } = req.body;
@@ -311,17 +327,14 @@ const mpClient = new MercadoPagoConfig({
   accessToken: env.mercadoPagoAccessToken || process.env.MERCADO_PAGO_ACCESS_TOKEN,
 });
 
+// ============================================
+// SAÚDE
+// ============================================
 app.get('/', (req, res) => {
   res.json({ message: '🚀 Backend Gateway Imperial rodando!' });
 });
 
 app.get('/health', async (req, res) => {
-  // 👉 Faz uma query real (bem leve) no Postgres, e não só responde "ok"
-  // sem tocar no banco. Isso mantém o Neon acordado junto com o Render
-  // quando o UptimeRobot (ou qualquer outro monitor) faz ping periódico
-  // nessa rota — sem isso, o Render ficava de pé mas o Neon continuava
-  // suspendendo por inatividade, e a primeira requisição depois disso
-  // sentia lentidão enquanto o banco "acordava".
   try {
     await pool.query('SELECT 1');
     res.json({ status: 'ok', db: 'ok', timestamp: new Date().toISOString() });
@@ -331,11 +344,17 @@ app.get('/health', async (req, res) => {
   }
 });
 
+// ============================================
+// VAPID PUBLIC KEY
+// ============================================
 app.get('/api/vapid-public-key', (req, res) => {
   const key = env.vapidPublicKey || process.env.VAPID_PUBLIC_KEY;
   res.json({ publicKey: key });
 });
 
+// ============================================
+// 1. REGISTRAR TOKEN DE PUSH
+// ============================================
 app.post('/api/registar-token', publicoLimiter, async (req, res) => {
   try {
     const { customerId, subscription, userAgent } = req.body;
@@ -350,6 +369,9 @@ app.post('/api/registar-token', publicoLimiter, async (req, res) => {
   }
 });
 
+// ============================================
+// 2. SIMULAR NOTIFICAÇÕES DE VENCIMENTO
+// ============================================
 app.post('/api/simular-cron-vencimento', publicoLimiter, async (req, res) => {
   try {
     const { customerId, cobrancaId, modo = 'lote' } = req.body;
@@ -364,6 +386,9 @@ app.post('/api/simular-cron-vencimento', publicoLimiter, async (req, res) => {
   }
 });
 
+// ============================================
+// 3. BUSCAR COBRANÇAS
+// ============================================
 app.get('/api/cobrancas/:customerId', autenticar, async (req, res) => {
   try {
     const { customerId } = req.params;
@@ -390,6 +415,9 @@ app.get('/api/cobrancas/:customerId', autenticar, async (req, res) => {
   }
 });
 
+// ============================================
+// 4. GERAR CHECKOUT MERCADO PAGO
+// ============================================
 app.post('/api/gerar-pagamento', publicoLimiter, async (req, res) => {
   try {
     const { customerId, cobrancaId, valor, descricao } = req.body;
@@ -434,6 +462,9 @@ app.post('/api/gerar-pagamento', publicoLimiter, async (req, res) => {
   }
 });
 
+// ============================================
+// 5. WEBHOOK MERCADO PAGO — BAIXA AUTOMÁTICA — COM AUDITORIA
+// ============================================
 app.post('/api/webhook/mercado-pago', async (req, res) => {
   res.status(200).json({ received: true });
 
@@ -476,6 +507,9 @@ app.post('/api/webhook/mercado-pago', async (req, res) => {
   }
 });
 
+// ============================================
+// ROTA DE TESTES — FORÇAR PAGAMENTO DE UMA COBRANÇA ESPECÍFICA — COM AUDITORIA
+// ============================================
 app.post('/api/forcar-pagamento', autenticar, exigirGestor, async (req, res) => {
   try {
     const { cobrancaId } = req.body;
@@ -505,6 +539,9 @@ app.post('/api/forcar-pagamento', autenticar, exigirGestor, async (req, res) => 
   }
 });
 
+// ============================================
+// AUTH — REGISTRAR USUÁRIO
+// ============================================
 app.post('/api/auth/registrar', publicoLimiter, async (req, res) => {
   try {
     const { clienteId, email, senha } = req.body;
@@ -528,6 +565,9 @@ app.post('/api/auth/registrar', publicoLimiter, async (req, res) => {
   }
 });
 
+// ============================================
+// AUTH — LOGIN
+// ============================================
 app.post('/api/auth/login', loginLimiter, async (req, res) => {
   try {
     const { email, senha } = req.body;
@@ -544,6 +584,9 @@ app.post('/api/auth/login', loginLimiter, async (req, res) => {
   }
 });
 
+// ============================================
+// AUTH — ESQUECI MINHA SENHA
+// ============================================
 app.post('/api/auth/esqueci-senha', loginLimiter, async (req, res) => {
   try {
     const { email } = req.body;
@@ -581,6 +624,9 @@ app.post('/api/auth/esqueci-senha', loginLimiter, async (req, res) => {
   }
 });
 
+// ============================================
+// AUTH — REDEFINIR SENHA
+// ============================================
 app.post('/api/auth/redefinir-senha', async (req, res) => {
   try {
     const { token, novaSenha } = req.body;
@@ -630,10 +676,16 @@ app.get('/api/auth/perfil', async (req, res) => {
   }
 });
 
+// ============================================
+// 404
+// ============================================
 app.use((req, res) => {
   res.status(404).json({ message: `Rota não encontrada: ${req.method} ${req.path}` });
 });
 
+// ============================================
+// INICIAR
+// ============================================
 app.listen(PORT, () => {
   console.log(`🚀 Backend rodando na porta ${PORT}`);
   console.log(`📌 CORS: ${FRONTEND_URL}`);
