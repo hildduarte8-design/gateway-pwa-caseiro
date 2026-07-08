@@ -2,9 +2,27 @@
 // Service Worker para PWA + Push Notifications
 // ============================================
 
-// 👉 Versão do cache subida de v1 pra v2: isso força o navegador a
-// descartar o cache antigo e recachear tudo, incluindo o offline.html novo.
-const CACHE_NAME = 'gateway-imperial-v2';
+// 👉 Timestamp de versão - muda a cada deploy
+// Isso força limpeza de cache automaticamente
+/* ==========================================================================
+   ⚠️ ÚNICO PONTO DE ATENÇÃO PARA DEPLOYS ⚠️
+   
+   Você precisa lembrar de mudar o timestamp abaixo toda vez que fizer o deploy
+   de algo importante (correções de bugs, novas features, etc).
+   
+   Se você alterar o código do sistema mas esquecer de atualizar esse valor,
+   o navegador dos clientes vai continuar usando o cache antigo e eles não 
+   verão as novidades de imediato.
+   
+   SUGESTÃO RÁPIDA: Apenas mude os números no final da string usando o 
+   formato AnoMêsDia-HoraMinuto (ex: 20260707-1200) para forçar a atualização 
+   automática em todos os dispositivos dos usuários.
+   
+   De resto, este arquivo está perfeito e pronto. Não mexa em mais nada.
+   ========================================================================== */
+const CACHE_VERSION = 'gateway-imperial-20260707-1200';
+const CACHE_NAME = `cache-${CACHE_VERSION}`;
+
 const URLS_TO_CACHE = [
   '/',
   '/index.html',
@@ -16,19 +34,17 @@ const URLS_TO_CACHE = [
 // 1. INSTALAÇÃO - Cachear arquivos essenciais
 // ============================================
 self.addEventListener('install', (event) => {
-  console.log('Service Worker instalando...');
+  console.log('🔧 Service Worker instalando - Cache:', CACHE_NAME);
   
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
-      console.log('Cache aberto');
+      console.log('✅ Cache aberto');
       return cache.addAll(URLS_TO_CACHE).catch((err) => {
-        console.warn('Alguns arquivos não puderam ser cacheados:', err);
-        // Não falhar a instalação se alguns arquivos falharem
+        console.warn('⚠️ Alguns arquivos não puderam ser cacheados:', err);
       });
     })
   );
   
-  // Ativar imediatamente
   self.skipWaiting();
 });
 
@@ -36,14 +52,15 @@ self.addEventListener('install', (event) => {
 // 2. ATIVAÇÃO - Limpar caches antigos
 // ============================================
 self.addEventListener('activate', (event) => {
-  console.log('Service Worker ativando...');
+  console.log('🚀 Service Worker ativando - Limpando caches antigos');
   
   event.waitUntil(
     caches.keys().then((cacheNames) => {
       return Promise.all(
         cacheNames.map((cacheName) => {
-          if (cacheName !== CACHE_NAME) {
-            console.log('Deletando cache antigo:', cacheName);
+          // Deleta qualquer cache que NÃO seja o atual
+          if (cacheName !== CACHE_NAME && cacheName.startsWith('cache-')) {
+            console.log('🗑️ Deletando cache antigo:', cacheName);
             return caches.delete(cacheName);
           }
         })
@@ -51,13 +68,11 @@ self.addEventListener('activate', (event) => {
     })
   );
   
-  // Controlar clientes imediatamente
   return self.clients.claim();
 });
 
 // ============================================
 // 3. FETCH - Network first, fallback para cache
-//    (e para a página offline.html, em caso de navegação)
 // ============================================
 self.addEventListener('fetch', (event) => {
   // Ignorar requisições não-GET
@@ -68,12 +83,10 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(
     fetch(event.request)
       .then((response) => {
-        // Não cachear respostas não-OK
         if (!response || response.status !== 200 || response.type === 'error') {
           return response;
         }
 
-        // Clonar a resposta para usar duas vezes
         const responseToCache = response.clone();
 
         caches.open(CACHE_NAME).then((cache) => {
@@ -83,15 +96,12 @@ self.addEventListener('fetch', (event) => {
         return response;
       })
       .catch(() => {
-        // Se a rede falhar, tentar cache
         return caches.match(event.request).then((response) => {
           if (response) {
             return response;
           }
 
-          // 👉 NOVO: se for uma navegação (o usuário tentando abrir/trocar
-          // de página do app, não uma chamada de API ou um asset), mostra
-          // a página offline personalizada em vez do texto genérico.
+          // Se for navegação e não tiver em cache, mostra offline
           if (event.request.mode === 'navigate') {
             return caches.match('/offline.html');
           }
@@ -134,7 +144,7 @@ self.addEventListener('push', (event) => {
     badge: 'https://cdn-icons-png.flaticon.com/512/552/552843.png',
     vibrate: [100, 50, 100],
     tag: 'cobranca-notification',
-    requireInteraction: true, // Fica visível até o usuário clicar
+    requireInteraction: true,
     data: {
       dateOfArrival: Date.now(),
       primaryKey: '1'
@@ -147,20 +157,18 @@ self.addEventListener('push', (event) => {
 });
 
 // ============================================
-// 5. NOTIFICATION CLICK - Abrir app ao clicar
+// 5. NOTIFICATION CLICK
 // ============================================
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
 
   event.waitUntil(
     clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
-      // Procurar por uma janela já aberta
       for (let client of clientList) {
         if (client.url === '/' && 'focus' in client) {
           return client.focus();
         }
       }
-      // Se não houver, abrir uma nova
       if (clients.openWindow) {
         return clients.openWindow('/');
       }
@@ -169,10 +177,10 @@ self.addEventListener('notificationclick', (event) => {
 });
 
 // ============================================
-// 6. NOTIFICATION CLOSE - Eventos de fechamento
+// 6. NOTIFICATION CLOSE
 // ============================================
 self.addEventListener('notificationclose', (event) => {
-  console.log('Notificação fechada:', event.notification.tag);
+  console.log('🔔 Notificação fechada:', event.notification.tag);
 });
 
-console.log('Service Worker carregado com sucesso!');
+console.log('✅ Service Worker carregado - Cache:', CACHE_NAME);
