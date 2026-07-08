@@ -654,17 +654,8 @@ app.post('/api/auth/redefinir-senha', async (req, res) => {
   }
 });
 
-app.get('/api/auth/perfil', async (req, res) => {
+app.get('/api/auth/perfil', autenticar, async (req, res) => {
   try {
-    const authHeader = req.headers.authorization;
-
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
-      return res.status(401).json({ message: 'Token não fornecido.' });
-    }
-
-    const token = authHeader.split(' ')[1];
-    const decoded = await verificarToken(token);
-
     const { rows } = await pool.query(
       `SELECT u.id, u.email, u.cliente_id as "clienteId",
               c.nome, c.telefone, c.servico_contratado as "servicoContratado",
@@ -672,7 +663,7 @@ app.get('/api/auth/perfil', async (req, res) => {
        FROM usuarios u
        JOIN clientes c ON u.cliente_id = c.id
        WHERE u.id = $1`,
-      [decoded.userId]
+      [req.usuario.userId]
     );
 
     if (rows.length === 0) {
@@ -682,7 +673,7 @@ app.get('/api/auth/perfil', async (req, res) => {
     res.json({ data: rows[0] });
   } catch (err) {
     console.error('[GET /api/auth/perfil]', err);
-    res.status(401).json({ message: 'Token inválido ou expirado.' });
+    res.status(500).json({ message: 'Erro ao buscar perfil.' });
   }
 });
 
