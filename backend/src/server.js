@@ -148,68 +148,6 @@ app.get('/api/admin/logs', autenticar, exigirGestor, async (req, res) => {
   }
 });
 
-
-// ============================================
-// TEMPORÁRIO — MIGRAÇÃO PARA O NEON — REMOVER DEPOIS DE USAR
-// ============================================
-app.post('/api/admin/migrar-para-neon', autenticar, exigirGestor, async (req, res) => {
-  const neonPool = new pg.Pool({
-    connectionString: process.env.NEON_DATABASE_URL,
-    ssl: { rejectUnauthorized: false },
-  });
-
-  const colunasJsonb = {
-    clientes: ['subscription'],
-    push_subscriptions: ['subscription'],
-  };
-
-  const resultado = {};
-
-  try {
-    const tabelas = ['clientes', 'usuarios', 'cobrancas', 'logs_auditoria', 'push_subscriptions'];
-
-    for (const tabela of tabelas) {
-      const { rows } = await pool.query(`SELECT * FROM ${tabela}`);
-      resultado[tabela] = { origem: rows.length, inseridos: 0 };
-
-      for (const row of rows) {
-        const colunas = Object.keys(row);
-        const jsonbDaTabela = colunasJsonb[tabela] || [];
-
-        const valores = colunas.map((col) => {
-          const valor = row[col];
-          if (jsonbDaTabela.includes(col) && valor !== null) {
-            return JSON.stringify(valor);
-          }
-          return valor;
-        });
-
-        const placeholders = colunas.map((_, i) => `$${i + 1}`).join(', ');
-
-        await neonPool.query(
-          `INSERT INTO ${tabela} (${colunas.join(', ')}) VALUES (${placeholders})`,
-          valores
-        );
-        resultado[tabela].inseridos++;
-      }
-
-      await neonPool.query(`
-        SELECT setval(
-          pg_get_serial_sequence('${tabela}', 'id'),
-          COALESCE((SELECT MAX(id) FROM ${tabela}), 1)
-        )
-      `);
-    }
-
-    await neonPool.end();
-    res.json({ message: 'Migração concluída com sucesso.', data: resultado });
-  } catch (err) {
-    console.error('[POST /api/admin/migrar-para-neon]', err);
-    await neonPool.end();
-    res.status(500).json({ message: err.message, parcial: resultado });
-  }
-});
-
 // ============================================
 // ADMIN — CRIAR NOVA CONTA (autenticado, via painel) — COM AUDITORIA
 // ============================================
