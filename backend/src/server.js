@@ -11,6 +11,7 @@ import { MercadoPagoConfig, Preference, Payment } from 'mercadopago';
 import { iniciarCronCobrancas } from './services/cronService.js';
 import multer from 'multer';
 import rateLimit from 'express-rate-limit';
+import pg from 'pg';
 
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -147,41 +148,53 @@ app.get('/api/admin/logs', autenticar, exigirGestor, async (req, res) => {
   }
 });
 
+
 // ============================================
-// TEMPORÁRIO — MIGRAÇÃO NEON — REMOVER DEPOIS DE USAR
+// TEMPORÁRIO — MIGRAÇÃO PARA O NEON — REMOVER DEPOIS DE USAR
 // ============================================
-app.get('/api/admin/schema-completo', autenticar, exigirGestor, async (req, res) => {
+app.post('/api/admin/migrar-para-neon', autenticar, exigirGestor, async (req, res) => {
+  const neonPool = new pg.Pool({
+    connectionString: process.env.NEON_DATABASE_URL,
+    ssl: { rejectUnauthorized: false },
+  });
+
+  const resultado = {};
+
   try {
-    const colunas = await pool.query(`
-      SELECT table_name, column_name, data_type, is_nullable, column_default
-      FROM information_schema.columns
-      WHERE table_schema = 'public'
-      ORDER BY table_name, ordinal_position
-    `);
+    // Ordem importa: tabelas sem dependência primeiro
+    const tabelas = ['clientes', 'usuarios', 'cobrancas', 'logs_auditoria', 'push_subscriptions'];
 
-    const constraints = await pool.query(`
-      SELECT
-        tc.table_name,
-        tc.constraint_type,
-        kcu.column_name,
-        ccu.table_name AS referencia_tabela,
-        ccu.column_name AS referencia_coluna,
-        rc.delete_rule
-      FROM information_schema.table_constraints tc
-      JOIN information_schema.key_column_usage kcu
-        ON tc.constraint_name = kcu.constraint_name AND tc.table_schema = kcu.table_schema
-      LEFT JOIN information_schema.constraint_column_usage ccu
-        ON tc.constraint_name = ccu.constraint_name AND tc.table_schema = ccu.table_schema
-      LEFT JOIN information_schema.referential_constraints rc
-        ON tc.constraint_name = rc.constraint_name AND tc.table_schema = rc.constraint_schema
-      WHERE tc.table_schema = 'public'
-      ORDER BY tc.table_name
-    `);
+    for (const tabela of tabelas) {
+      const { rows } = await pool.query(`SELECT * FROM ${tabela}`);
+      resultado[tabela] = { origem: rows.length, inseridos: 0 };
 
-    res.json({ colunas: colunas.rows, constraints: constraints.rows });
+      for (const row of rows) {
+        const colunas = Object.keys(row);
+        const valores = Object.values(row);
+        const placeholders = colunas.map((_, i) => `$${i + 1}`).join(', ');
+
+        await neonPool.query(
+          `INSERT INTO ${tabela} (${colunas.join(', ')}) VALUES (${placeholders})`,
+          valores
+        );
+        resultado[tabela].inseridos++;
+      }
+
+      // Ajusta a sequence do ID pra continuar de onde parou
+      await neonPool.query(`
+        SELECT setval(
+          pg_get_serial_sequence('${tabela}', 'id'),
+          COALESCE((SELECT MAX(id) FROM ${tabela}), 1)
+        )
+      `);
+    }
+
+    await neonPool.end();
+    res.json({ message: 'Migração concluída com sucesso.', data: resultado });
   } catch (err) {
-    console.error('[GET /api/admin/schema-completo]', err);
-    res.status(500).json({ message: err.message });
+    console.error('[POST /api/admin/migrar-para-neon]', err);
+    await neonPool.end();
+    res.status(500).json({ message: err.message, parcial: resultado });
   }
 });
 
