@@ -152,13 +152,33 @@ app.get('/api/admin/logs', autenticar, exigirGestor, async (req, res) => {
 // ============================================
 app.get('/api/admin/schema-completo', autenticar, exigirGestor, async (req, res) => {
   try {
-    const { rows } = await pool.query(`
+    const colunas = await pool.query(`
       SELECT table_name, column_name, data_type, is_nullable, column_default
       FROM information_schema.columns
       WHERE table_schema = 'public'
       ORDER BY table_name, ordinal_position
     `);
-    res.json({ data: rows });
+
+    const constraints = await pool.query(`
+      SELECT
+        tc.table_name,
+        tc.constraint_type,
+        kcu.column_name,
+        ccu.table_name AS referencia_tabela,
+        ccu.column_name AS referencia_coluna,
+        rc.delete_rule
+      FROM information_schema.table_constraints tc
+      JOIN information_schema.key_column_usage kcu
+        ON tc.constraint_name = kcu.constraint_name AND tc.table_schema = kcu.table_schema
+      LEFT JOIN information_schema.constraint_column_usage ccu
+        ON tc.constraint_name = ccu.constraint_name AND tc.table_schema = ccu.table_schema
+      LEFT JOIN information_schema.referential_constraints rc
+        ON tc.constraint_name = rc.constraint_name AND tc.table_schema = rc.constraint_schema
+      WHERE tc.table_schema = 'public'
+      ORDER BY tc.table_name
+    `);
+
+    res.json({ colunas: colunas.rows, constraints: constraints.rows });
   } catch (err) {
     console.error('[GET /api/admin/schema-completo]', err);
     res.status(500).json({ message: err.message });
