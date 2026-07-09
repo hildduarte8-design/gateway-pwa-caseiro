@@ -158,10 +158,14 @@ app.post('/api/admin/migrar-para-neon', autenticar, exigirGestor, async (req, re
     ssl: { rejectUnauthorized: false },
   });
 
+  const colunasJsonb = {
+    clientes: ['subscription'],
+    push_subscriptions: ['subscription'],
+  };
+
   const resultado = {};
 
   try {
-    // Ordem importa: tabelas sem dependência primeiro
     const tabelas = ['clientes', 'usuarios', 'cobrancas', 'logs_auditoria', 'push_subscriptions'];
 
     for (const tabela of tabelas) {
@@ -170,7 +174,16 @@ app.post('/api/admin/migrar-para-neon', autenticar, exigirGestor, async (req, re
 
       for (const row of rows) {
         const colunas = Object.keys(row);
-        const valores = Object.values(row);
+        const jsonbDaTabela = colunasJsonb[tabela] || [];
+
+        const valores = colunas.map((col) => {
+          const valor = row[col];
+          if (jsonbDaTabela.includes(col) && valor !== null) {
+            return JSON.stringify(valor);
+          }
+          return valor;
+        });
+
         const placeholders = colunas.map((_, i) => `$${i + 1}`).join(', ');
 
         await neonPool.query(
@@ -180,7 +193,6 @@ app.post('/api/admin/migrar-para-neon', autenticar, exigirGestor, async (req, re
         resultado[tabela].inseridos++;
       }
 
-      // Ajusta a sequence do ID pra continuar de onde parou
       await neonPool.query(`
         SELECT setval(
           pg_get_serial_sequence('${tabela}', 'id'),
