@@ -187,7 +187,7 @@ app.post('/api/admin/clientes', autenticar, exigirGestor, async (req, res) => {
     if (err.message && err.message.includes('unique')) {
       return res.status(409).json({ message: 'Email já cadastrado.' });
     }
-    res.status(400).json({ message: err.message || 'Erro ao criar conta.' });
+    res.status(500).json({ message: 'Erro ao criar conta.' });
   }
 });
 
@@ -243,7 +243,7 @@ app.put('/api/admin/clientes/:id', autenticar, exigirGestor, async (req, res) =>
     res.json({ message: 'Cliente atualizado.', data: cliente });
   } catch (err) {
     console.error('[PUT /api/admin/clientes/:id]', err);
-    res.status(400).json({ message: err.message || 'Erro ao editar cliente.' });
+    res.status(500).json({ message: 'Erro ao editar cliente.' });
   }
 });
 
@@ -261,7 +261,7 @@ app.delete('/api/admin/clientes/:id', autenticar, exigirGestor, async (req, res)
     res.json({ message: 'Cliente removido com sucesso.' });
   } catch (err) {
     console.error('[DELETE /api/admin/clientes/:id]', err);
-    res.status(400).json({ message: err.message || 'Erro ao remover cliente.' });
+    res.status(500).json({ message: 'Erro ao remover cliente.' });
   }
 });
 
@@ -279,7 +279,7 @@ app.post('/api/admin/notificar/:clienteId', autenticar, exigirGestor, async (req
     res.json({ message: 'Notificação enviada.', data: result });
   } catch (err) {
     console.error('[POST /api/admin/notificar/:clienteId]', err);
-    res.status(500).json({ message: err.message || 'Erro ao enviar notificação.' });
+    res.status(500).json({ message: 'Erro ao enviar notificação.' });
   }
 });
 
@@ -300,7 +300,7 @@ app.put('/api/auth/perfil', autenticar, async (req, res) => {
     res.json({ message: 'Perfil updated com sucesso.', data: cliente });
   } catch (err) {
     console.error('[PUT /api/auth/perfil]', err);
-    res.status(400).json({ message: err.message || 'Erro ao atualizar perfil.' });
+    res.status(500).json({ message: 'Erro ao atualizar perfil.' });
   }
 });
 
@@ -320,7 +320,7 @@ app.put('/api/auth/senha', autenticar, async (req, res) => {
     res.json({ message: 'Senha alterada com sucesso.' });
   } catch (err) {
     console.error('[PUT /api/auth/senha]', err);
-    res.status(400).json({ message: err.message || 'Erro ao trocar senha.' });
+    res.status(500).json({ message: 'Erro ao trocar senha.' });
   }
 });
 
@@ -366,7 +366,7 @@ app.post('/api/registar-token', publicoLimiter, async (req, res) => {
     res.status(201).json({ message: 'Token registado com sucesso.', data: result });
   } catch (err) {
     console.error('[POST /api/registar-token]', err);
-    res.status(500).json({ message: err.message || 'Erro ao registar token.' });
+    res.status(500).json({ message: 'Erro ao registar token.' });
   }
 });
 
@@ -386,7 +386,7 @@ app.post('/api/simular-cron-vencimento', autenticar, exigirGestor, async (req, r
     });
   } catch (err) {
     console.error('[POST /api/simular-cron-vencimento]', err);
-    res.status(500).json({ message: err.message || 'Erro ao simular notificações.' });
+    res.status(500).json({ message: 'Erro ao simular notificações.' });
   }
 });
 
@@ -415,7 +415,7 @@ app.get('/api/cobrancas/:customerId', autenticar, async (req, res) => {
     res.json({ data: rows, total: rows.length });
   } catch (err) {
     console.error('[GET /api/cobrancas]', err);
-    res.status(500).json({ message: err.message || 'Erro ao buscar cobranças.' });
+    res.status(500).json({ message: 'Erro ao buscar cobranças.' });
   }
 });
 
@@ -469,7 +469,7 @@ app.post('/api/gerar-pagamento', autenticar, async (req, res) => {
     });
   } catch (err) {
     console.error('[POST /api/gerar-pagamento]', err);
-    res.status(500).json({ message: err.message || 'Erro ao gerar pagamento.' });
+    res.status(500).json({ message: 'Erro ao gerar pagamento.' });
   }
 });
 
@@ -572,7 +572,7 @@ app.post('/api/auth/registrar', publicoLimiter, async (req, res) => {
     if (err.message.includes('unique')) {
       return res.status(409).json({ message: 'Email já cadastrado.' });
     }
-    res.status(500).json({ message: err.message || 'Erro ao registrar usuário.' });
+    res.status(500).json({ message: 'Erro ao registrar usuário.' });
   }
 });
 
@@ -651,7 +651,7 @@ app.post('/api/auth/redefinir-senha', async (req, res) => {
     res.json({ message: 'Senha redefinida com sucesso. Já pode fazer login.' });
   } catch (err) {
     console.error('[POST /api/auth/redefinir-senha]', err);
-    res.status(400).json({ message: err.message || 'Erro ao redefinir senha.' });
+    res.status(500).json({ message: 'Erro ao redefinir senha.' });
   }
 });
 
@@ -683,6 +683,35 @@ app.get('/api/auth/perfil', autenticar, async (req, res) => {
 // ============================================
 app.use((req, res) => {
   res.status(404).json({ message: `Rota não encontrada: ${req.method} ${req.path}` });
+});
+
+// ============================================
+// MIDDLEWARE GLOBAL DE TRATAMENTO DE ERROS
+// ============================================
+// ⚠️ CRÍTICO: Este middleware deve ser o ÚLTIMO a ser registrado
+// Captura qualquer erro não tratado e sanitiza a resposta 5xx
+app.use((err, req, res, next) => {
+  // Log completo do erro no servidor (NUNCA devolver ao cliente)
+  console.error('[GLOBAL ERROR HANDLER]', {
+    name: err.name,
+    message: err.message,
+    stack: err.stack,
+    path: req.path,
+    method: req.method,
+  });
+
+  // Se headers já foram enviados, Pass to default Express handler
+  if (res.headersSent) {
+    return next(err);
+  }
+
+  // Erros esperados/validação (4xx) — OK manter mensagem específica
+  if (err.statusCode && err.statusCode >= 400 && err.statusCode < 500) {
+    return res.status(err.statusCode).json({ message: err.message || 'Erro na requisição.' });
+  }
+
+  // TODOS os erros 5xx — SEMPRE devolver genérico, NUNCA err.message
+  res.status(500).json({ message: 'Erro interno no servidor.' });
 });
 
 // ============================================
