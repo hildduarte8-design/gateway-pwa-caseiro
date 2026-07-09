@@ -148,6 +148,24 @@ app.get('/api/admin/logs', autenticar, exigirGestor, async (req, res) => {
 });
 
 // ============================================
+// TEMPORÁRIO — MIGRAÇÃO NEON — REMOVER DEPOIS DE USAR
+// ============================================
+app.get('/api/admin/schema-completo', autenticar, exigirGestor, async (req, res) => {
+  try {
+    const { rows } = await pool.query(`
+      SELECT table_name, column_name, data_type, is_nullable, column_default
+      FROM information_schema.columns
+      WHERE table_schema = 'public'
+      ORDER BY table_name, ordinal_position
+    `);
+    res.json({ data: rows });
+  } catch (err) {
+    console.error('[GET /api/admin/schema-completo]', err);
+    res.status(500).json({ message: err.message });
+  }
+});
+
+// ============================================
 // ADMIN — CRIAR NOVA CONTA (autenticado, via painel) — COM AUDITORIA
 // ============================================
 app.post('/api/admin/clientes', autenticar, exigirGestor, async (req, res) => {
