@@ -480,8 +480,6 @@ app.post('/api/gerar-pagamento', autenticar, async (req, res) => {
 // 🔐 CRÍTICO: Valida assinatura HMAC antes de processar qualquer pagamento
 // Previne que atacantes forjem webhooks e marquem cobranças como pagas
 
-import { validarAssinaturaMercadoPago } from './webhookValidator.js';
-
 app.post('/api/webhook/mercado-pago', async (req, res) => {
   // ✅ VALIDAÇÃO HMAC ANTES DE QUALQUER LÓGICA
   const requestId = req.headers['x-request-id'];
