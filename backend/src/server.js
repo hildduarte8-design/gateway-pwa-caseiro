@@ -1,3 +1,4 @@
+import helmet from 'helmet';
 import { validarAssinaturaMercadoPago } from './services/webhookValidator.js';
 import { registrarUsuario, loginUsuario, verificarToken, atualizarFotoPerfil, trocarSenha, criarClienteComUsuario, listarClientes, editarCliente, removerCliente, gerarTokenRecuperacao, redefinirSenhaComToken } from './services/authService.js';
 import { Resend } from 'resend';
@@ -79,6 +80,7 @@ const resend = new Resend(process.env.RESEND_API_KEY);
 
 app.set('trust proxy', 1);
 
+app.use(helmet());
 app.use(cors({ origin: FRONTEND_URL }));
 app.use(express.json());
 iniciarCronCobrancas();
