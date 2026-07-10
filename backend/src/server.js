@@ -1,3 +1,4 @@
+import { validarAssinaturaMercadoPago } from './services/webhookValidator.js';
 import { registrarUsuario, loginUsuario, verificarToken, atualizarFotoPerfil, trocarSenha, criarClienteComUsuario, listarClientes, editarCliente, removerCliente, gerarTokenRecuperacao, redefinirSenhaComToken } from './services/authService.js';
 import { Resend } from 'resend';
 import { uploadFotoPerfil } from './services/uploadService.js';
@@ -474,9 +475,33 @@ app.post('/api/gerar-pagamento', autenticar, async (req, res) => {
 });
 
 // ============================================
-// 5. WEBHOOK MERCADO PAGO — BAIXA AUTOMÁTICA — COM AUDITORIA
+// 5. WEBHOOK MERCADO PAGO — BAIXA AUTOMÁTICA — COM AUDITORIA & HMAC VALIDATION
 // ============================================
+// 🔐 CRÍTICO: Valida assinatura HMAC antes de processar qualquer pagamento
+// Previne que atacantes forjem webhooks e marquem cobranças como pagas
+
+import { validarAssinaturaMercadoPago } from './webhookValidator.js';
+
 app.post('/api/webhook/mercado-pago', async (req, res) => {
+  // ✅ VALIDAÇÃO HMAC ANTES DE QUALQUER LÓGICA
+  const requestId = req.headers['x-request-id'];
+  const timestamp = req.headers['x-timestamp'];
+  const signature = req.headers['x-signature'];
+  const secretKey = env.mercadoPagoAccessToken || process.env.MERCADO_PAGO_ACCESS_TOKEN;
+
+  if (!validarAssinaturaMercadoPago(requestId, timestamp, signature, secretKey)) {
+    console.error('[WEBHOOK MP] ❌ ASSINATURA INVÁLIDA — Webhook forjado ou corrompido!', {
+      requestId,
+      timestamp,
+      signature: signature ? signature.substring(0, 10) + '...' : 'AUSENTE',
+      ip: req.ip,
+      userAgent: req.get('user-agent'),
+    });
+    // 🔑 Retorna 401 para assinatura inválida (NOT 200, para indicar erro ao MP)
+    return res.status(401).json({ erro: 'Assinatura inválida.' });
+  }
+
+  // ✅ Assinatura validada, responde imediatamente para não fazer MP reenviar
   res.status(200).json({ received: true });
 
   try {
