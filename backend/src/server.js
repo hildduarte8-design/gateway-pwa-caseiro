@@ -1,3 +1,4 @@
+import helmet from 'helmet';
 import { validarAssinaturaMercadoPago } from './services/webhookValidator.js';
 import { registrarUsuario, loginUsuario, verificarToken, atualizarFotoPerfil, trocarSenha, criarClienteComUsuario, listarClientes, editarCliente, removerCliente, gerarTokenRecuperacao, redefinirSenhaComToken } from './services/authService.js';
 import { Resend } from 'resend';
