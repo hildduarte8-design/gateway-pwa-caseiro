@@ -74,4 +74,3 @@ export function getPaymentProviderStatus() {
 }
 
 export default paymentProviderConfig;
-
