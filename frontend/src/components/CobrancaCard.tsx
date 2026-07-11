@@ -108,8 +108,6 @@ export default function CobrancaCard({ cobranca, token }: CobrancaCardProps) {
         body: JSON.stringify({
           customerId: cobranca.clienteId,
           cobrancaId: cobranca.id,
-          valor: cobranca.valor,
-          descricao: cobranca.descricao
         })
       });
       
