@@ -568,28 +568,104 @@ app.post('/api/forcar-pagamento', autenticar, exigirGestor, async (req, res) => 
 });
 
 // ============================================
-// AUTH — REGISTRAR USUÁRIO
+// AUTH — REGISTRAR USUÁRIO ( SISTEMA DE CONVITES )
 // ============================================
-app.post('/api/auth/registrar', publicoLimiter, async (req, res) => {
+const crypto = require('crypto');
+const { addDays } = require('date-fns');
+
+// 1. GESTOR ENVIA CONVITE
+app.post('/api/admin/clientes/:clienteId/enviar-invite', autenticar, async (req, res) => {
   try {
-    const { clienteId, email, senha } = req.body;
-
-    if (!clienteId || !email || !senha) {
-      return res.status(400).json({ message: 'clienteId, email e senha são obrigatórios.' });
+    if (req.usuario.role !== 'gestor') {
+      return res.status(403).json({ erro: 'Apenas gestores podem enviar invites' });
     }
 
-    if (senha.length < 6) {
-      return res.status(400).json({ message: 'Senha deve ter no mínimo 6 caracteres.' });
+    const { clienteId } = req.params;
+    const { email } = req.body;
+
+    if (!email || !clienteId) {
+      return res.status(400).json({ erro: 'email e clienteId obrigatórios' });
     }
 
-    const usuario = await registrarUsuario({ clienteId, email, senha });
-    res.status(201).json({ message: 'Usuário registrado com sucesso.', data: usuario });
+    const clienteCheck = await pool.query('SELECT id FROM clientes WHERE id = $1', [clienteId]);
+    if (clienteCheck.rows.length === 0) return res.status(404).json({ erro: 'Cliente não encontrado' });
+
+    const inviteToken = crypto.randomBytes(32).toString('hex');
+    const expiresAt = addDays(new Date(), 7);
+
+    await pool.query(
+      `INSERT INTO invite_tokens (token, cliente_id, email, expira_em, criado_por_gestor_id)
+       VALUES ($1, $2, $3, $4, $5)`,
+      [inviteToken, clienteId, email, expiresAt, req.usuario.id]
+    );
+
+    const inviteLink = `${process.env.FRONTEND_URL}/aceitar-convite?token=${inviteToken}`;
+    
+    // NOTA: Certifique-se de que a função enviarEmailComNodemailer está importada e configurada no topo do seu server.js
+    await enviarEmailComNodemailer(
+      email,
+      'Você foi convidado para usar o Gateway Imperial',
+      `Clique no link abaixo para criar sua conta:\n\n${inviteLink}\n\nEste link expira em 7 dias.`
+    );
+
+    res.json({ mensagem: 'Invite enviado com sucesso' });
   } catch (err) {
-    console.error('[POST /api/auth/registrar]', err);
-    if (err.message.includes('unique')) {
-      return res.status(409).json({ message: 'Email já cadastrado.' });
-    }
-    res.status(500).json({ message: 'Erro ao registrar usuário.' });
+    console.error('Erro ao enviar invite:', err.message);
+    res.status(500).json({ erro: 'Erro ao enviar invite' });
+  }
+});
+
+// 2. CLIENTE ACEITA CONVITE
+app.post('/api/auth/registrar-com-invite', async (req, res) => {
+  try {
+    const { token, email, senha } = req.body;
+
+    if (!token || !email || !senha) return res.status(400).json({ erro: 'Dados incompletos' });
+
+    const inviteResult = await pool.query(
+      `SELECT id, cliente_id, email, expira_em, usado FROM invite_tokens WHERE token = $1`, [token]
+    );
+
+    if (inviteResult.rows.length === 0) return res.status(400).json({ erro: 'Token inválido' });
+    
+    const invite = inviteResult.rows[0];
+    if (invite.usado) return res.status(400).json({ erro: 'Invite já utilizado' });
+    if (new Date() > new Date(invite.expira_em)) return res.status(400).json({ erro: 'Invite expirado' });
+    if (email !== invite.email) return res.status(400).json({ erro: 'Email não corresponde' });
+
+    // Criar o usuário chamando a função do seu authService.js
+    await registrarUsuario({ clienteId: invite.cliente_id, email, senha });
+
+    await pool.query(`UPDATE invite_tokens SET usado = TRUE, usado_em = NOW() WHERE id = $1`, [invite.id]);
+
+    res.json({ mensagem: 'Conta criada com sucesso' });
+  } catch (err) {
+    console.error('Erro ao registrar via invite:', err.message);
+    res.status(500).json({ erro: 'Erro interno ao registrar' });
+  }
+});
+
+// 3. ADMIN LISTA E REVOGA
+app.get('/api/admin/clientes/:clienteId/invites', autenticar, async (req, res) => {
+  try {
+    if (req.usuario.role !== 'gestor') return res.status(403).json({ erro: 'Acesso negado' });
+    const { clienteId } = req.params;
+    const result = await pool.query(
+      `SELECT id, email, criado_em, expira_em, usado FROM invite_tokens WHERE cliente_id = $1 ORDER BY criado_em DESC`, [clienteId]
+    );
+    res.json({ invites: result.rows });
+  } catch (err) {
+    res.status(500).json({ erro: 'Erro ao listar' });
+  }
+});
+
+app.delete('/api/admin/invites/:inviteId', autenticar, async (req, res) => {
+  try {
+    if (req.usuario.role !== 'gestor') return res.status(403).json({ erro: 'Acesso negado' });
+    await pool.query('DELETE FROM invite_tokens WHERE id = $1', [req.params.inviteId]);
+    res.json({ mensagem: 'Invite revogado' });
+  } catch (err) {
+    res.status(500).json({ erro: 'Erro ao revogar' });
   }
 });
 
