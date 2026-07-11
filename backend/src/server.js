@@ -268,6 +268,24 @@ app.delete('/api/admin/clientes/:id', autenticar, exigirGestor, async (req, res)
 });
 
 // ============================================
+// ADMIN — REATIVAR CLIENTE — COM AUDITORIA
+// ============================================
+app.put('/api/admin/clientes/:id/reativar', autenticar, exigirGestor, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const cliente = await reativarCliente(id);
+
+    // 👉 AUDITORIA
+    await registrarLog(req.usuario.userId, 'REATIVAR_CLIENTE', `Reativou o cliente "${cliente.nome}" (ID #${id}).`);
+
+    res.json({ message: 'Cliente reativado com sucesso.', data: cliente });
+  } catch (err) {
+    console.error('[PUT /api/admin/clientes/:id/reativar]', err);
+    res.status(500).json({ message: 'Erro ao reativar cliente.' });
+  }
+});
+
+// ============================================
 // ADMIN — ENVIAR ALERTA MANUAL DE VENCIMENTO — COM AUDITORIA
 // ============================================
 app.post('/api/admin/notificar/:clienteId', autenticar, exigirGestor, async (req, res) => {
