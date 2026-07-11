@@ -1,3 +1,4 @@
+import { THEME } from '../config/theme';
 import { useState, useEffect } from 'react';
 import { Cobranca } from '../types/cobranca';
 import jsPDF from 'jspdf';
@@ -59,7 +60,7 @@ export default function CobrancaCard({ cobranca, token }: CobrancaCardProps) {
     const doc = new jsPDF();
     doc.setFontSize(22);
     doc.setTextColor(79, 70, 229);
-    doc.text('Gateway Imperial', 20, 30);
+    doc.text({THEME.appName}, 20, 30);
     doc.setFontSize(12);
     doc.setTextColor(100, 100, 100);
     doc.text('Recibo de Pagamento de Serviços', 20, 40);
@@ -212,7 +213,7 @@ export default function CobrancaCard({ cobranca, token }: CobrancaCardProps) {
 
               <div className="text-center mb-6 pt-2">
                 <span className="text-3xl mb-2 block">👑</span>
-                <h3 className="font-black text-gray-900 dark:text-white uppercase tracking-widest text-sm">Gateway Imperial</h3>
+                <h3 className="font-black text-gray-900 dark:text-white uppercase tracking-widest text-sm">{THEME.appName}</h3>
                 <p className="text-xs text-gray-500 dark:text-gray-400 font-mono mt-1">CNPJ: 00.000.000/0001-00</p>
               </div>
 
