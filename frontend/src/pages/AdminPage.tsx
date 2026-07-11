@@ -74,6 +74,7 @@ export default function AdminPage() {
     paginaAtual * itensPorPagina
   )
 
+  // ============ BUSCA DE DADOS ============
   const buscarClientes = async () => {
     setCarregando(true)
     setErro('')
@@ -140,6 +141,7 @@ export default function AdminPage() {
     }
   }
 
+  // ============ AÇÕES DE CLIENTES ============
   const reativarCliente = async (clienteId: number, nome: string) => {
     setReativandoId(clienteId)
     setMensagem(null)
@@ -197,6 +199,7 @@ export default function AdminPage() {
     }
   }, [abaAtiva])
 
+  // ============ EDIÇÃO DE CLIENTE ============
   const iniciarEdicao = (cliente: ClienteAdmin) => {
     setEditandoId(cliente.id)
     setFormEdicao({
@@ -310,7 +313,7 @@ export default function AdminPage() {
 
   return (
     <div className="bg-white dark:bg-slate-900 rounded-lg p-6 md:p-8 shadow-sm border border-gray-100 dark:border-slate-800 transition-colors">
-      {/* CABEÇALHO COM ABAS */}
+      {/* ============ CABEÇALHO COM ABAS ============ */}
       <div className="flex items-center justify-between mb-6 flex-wrap gap-4 border-b border-gray-100 dark:border-slate-800 pb-4">
         <div className="flex gap-4">
           <button
@@ -365,7 +368,7 @@ export default function AdminPage() {
         </div>
       </div>
 
-      {/* MINI-ANALYTICS */}
+      {/* ============ MINI-ANALYTICS ============ */}
       <div className="mb-8 p-5 bg-slate-50 dark:bg-slate-800/40 border border-gray-100 dark:border-slate-800 rounded-2xl transition-colors">
         <h3 className="text-sm font-bold text-gray-400 uppercase tracking-wide mb-4">Desempenho Financeiro (Mês Atual)</h3>
 
@@ -404,6 +407,7 @@ export default function AdminPage() {
         </div>
       </div>
 
+      {/* ============ MENSAGENS ============ */}
       {mensagem && (
         <div
           className={`mb-4 px-4 py-2 rounded-lg text-sm border-2 transition-colors ${
@@ -416,7 +420,7 @@ export default function AdminPage() {
         </div>
       )}
 
-      {/* ABA 1: CLIENTES */}
+      {/* ============ ABA 1: CLIENTES ============ */}
       {abaAtiva === 'clientes' && (
         <>
           {mostrarFormNovaConta && (
@@ -597,7 +601,7 @@ export default function AdminPage() {
         </>
       )}
 
-      {/* ABA 2: AUDITORIA */}
+      {/* ============ ABA 2: AUDITORIA ============ */}
       {abaAtiva === 'auditoria' && (
         <div className="mt-4">
           <div className="flex justify-between items-center mb-4">
@@ -653,7 +657,7 @@ export default function AdminPage() {
         </div>
       )}
 
-      {/* ABA 3: DESATIVADOS */}
+      {/* ============ ABA 3: DESATIVADOS ============ */}
       {abaAtiva === 'desativados' && (
         <div className="mt-4">
           <div className="flex justify-between items-center mb-4">
