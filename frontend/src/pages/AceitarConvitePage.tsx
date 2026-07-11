@@ -1,3 +1,4 @@
+import { THEME } from '../config/theme';
 import { useState } from 'react';
 import { useToast } from '../contexts/ToastContext';
 
@@ -48,7 +49,7 @@ export default function AceitarConvitePage({ token, onConcluido }: AceitarConvit
             Aceitar Convite
           </h1>
           <p className="text-gray-500 dark:text-gray-400 mt-2 text-sm">
-            Defina sua senha de acesso ao Gateway Imperial
+            Defina sua senha de acesso ao {THEME.appName}
           </p>
         </div>
 
