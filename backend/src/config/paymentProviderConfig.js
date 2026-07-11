@@ -49,7 +49,6 @@ export const paymentProviderConfig = {
    * quando o AsaasAdapter estiver implementado e testado.
    */
   return false;
-},
   },
   
   description: `Payment Provider: ${getActiveProvider().toUpperCase()} (hibernação MP desativada temporariamente)`,
