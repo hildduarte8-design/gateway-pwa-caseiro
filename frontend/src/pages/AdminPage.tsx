@@ -174,6 +174,12 @@ const reativarCliente = async (clienteId: number, nome: string) => {
     }
   }, [abaAtiva])
 
+  useEffect(() => {
+  if (abaAtiva === 'desativados') {
+    buscarClientesDesativados()
+  }
+}, [abaAtiva])
+
   const iniciarEdicao = (cliente: ClienteAdmin) => {
     setEditandoId(cliente.id)
     setFormEdicao({
