@@ -144,9 +144,12 @@ export async function listarClientes(incluirDesativados = false) {
 }
 
 // ============================================
-// ADMIN — EDITAR CLIENTE
+// ADMIN — EDITAR CLIENTE (Com Patch #2: JSONB Fix)
 // ============================================
 export async function editarCliente(clienteId, { nome, telefone, servicoContratado, diaVencimento, subscription }) {
+  // ✅ Transforma o objeto em uma string JSON válida antes de mandar pro banco
+  const subscriptionSerialized = subscription ? JSON.stringify(subscription) : null;
+
   const { rows } = await pool.query(
     `UPDATE clientes
      SET nome = COALESCE($1, nome),
@@ -156,7 +159,7 @@ export async function editarCliente(clienteId, { nome, telefone, servicoContrata
          subscription = COALESCE($5, subscription)
      WHERE id = $6
      RETURNING id, nome, telefone, servico_contratado as "servicoContratado", dia_vencimento as "diaVencimento", subscription`,
-    [nome, telefone, servicoContratado, diaVencimento, subscription, clienteId]
+    [nome, telefone, servicoContratado, diaVencimento, subscriptionSerialized, clienteId]
   );
   if (rows.length === 0) {
     throw new Error('Cliente não encontrado.');
