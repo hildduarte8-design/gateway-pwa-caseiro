@@ -146,7 +146,7 @@ export class MercadoPagoAdapter extends PaymentAdapter {
   }
 
   /**
-   * Validação Oficial HMAC SHA256 do Mercado Pago
+   * Validação Oficial HMAC SHA256 do Mercado Pago (Segura contra Timing Attack)
    */
   validateHmacSignature(headers, payload) {
     try {
@@ -174,7 +174,16 @@ export class MercadoPagoAdapter extends PaymentAdapter {
         hmac.update(manifest);
         const nossaAssinatura = hmac.digest('hex');
 
-        return nossaAssinatura === v1;
+        // ✅ SEGURO: Bloqueia chaves de tamanho diferente imediatamente
+        if (nossaAssinatura.length !== v1.length) {
+            return false;
+        }
+
+        // ✅ SEGURO: Protege contra Timing Attack comparando o buffer inteiro
+        return crypto.timingSafeEqual(
+            Buffer.from(nossaAssinatura),
+            Buffer.from(v1)
+        );
     } catch (err) {
         console.error('[MercadoPagoAdapter.validateHmacSignature]', err);
         return false;
