@@ -4,6 +4,9 @@ import { env } from '../config/env.js';
 
 webpush.setVapidDetails(env.vapidSubject, env.vapidPublicKey, env.vapidPrivateKey);
 
+// 👑 WHITE-LABEL: Configuração dinâmica de nome para o título das notificações push
+const NOMINAL_APP_NAME = process.env.APP_NAME || 'Gateway de Pagamentos';
+
 export async function saveSubscription({ customerId, subscription, userAgent }) {
   const endpoint = subscription?.endpoint;
   const p256dh = subscription?.keys?.p256dh;
@@ -159,7 +162,7 @@ export async function enviarNotificacaoManual(customerId) {
 
   const vencimentoFmt = new Date(cobranca.vencimento).toLocaleDateString('pt-BR');
   const payload = {
-    title: 'Gateway Imperial',
+    title: NOMINAL_APP_NAME, // 👑 O Nome que vai aparecer no topo da notificação no celular
     body: `Olá ${rows[0].customer_name}! A cobrança "${cobranca.descricao}" no valor de R$ ${Number(cobranca.valor).toFixed(2)} vence/venceu em ${vencimentoFmt}.`,
     url: `${env.frontendUrl}`,
     icon: '/icons/icon-192.png',
