@@ -127,13 +127,17 @@ export async function revogarTokens(usuarioId) {
 // ============================================
 // ADMIN — LISTAR TODOS OS CLIENTES
 // ============================================
-export async function listarClientes() {
+export async function listarClientes(incluirDesativados = false) {
+  const filtro = incluirDesativados ? '' : 'WHERE c.deletado_em IS NULL';
+  
   const { rows } = await pool.query(`
     SELECT c.id, c.nome, c.telefone, c.servico_contratado as "servicoContratado",
            c.dia_vencimento as "diaVencimento", c.foto_url as "fotoUrl", c.subscription,
+           c.deletado_em as "deletadoEm",
            u.email, u.id as "usuarioId"
     FROM clientes c
     LEFT JOIN usuarios u ON u.cliente_id = c.id
+    ${filtro}
     ORDER BY c.nome ASC
   `);
   return rows;
