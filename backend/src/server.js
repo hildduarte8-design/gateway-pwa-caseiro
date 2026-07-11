@@ -207,6 +207,20 @@ app.get('/api/admin/clientes', autenticar, exigirGestor, async (req, res) => {
 });
 
 // ============================================
+// ADMIN — LISTAR CLIENTES DESATIVADOS (painel)
+// ============================================
+app.get('/api/admin/clientes-desativados', autenticar, exigirGestor, async (req, res) => {
+  try {
+    const todos = await listarClientes(true); // true = incluir desativados
+    const desativados = todos.filter(c => c.deletadoEm !== null);
+    res.json({ data: desativados });
+  } catch (err) {
+    console.error('[GET /api/admin/clientes-desativados]', err);
+    res.status(500).json({ message: 'Erro ao listar clientes desativados.' });
+  }
+});
+
+// ============================================
 // ADMIN — EXPORTAR CLIENTES (CSV) — COM AUDITORIA
 // ============================================
 app.get('/api/admin/exportar-clientes', autenticar, exigirGestor, async (req, res) => {
