@@ -11,10 +11,11 @@ interface CobrancaCardProps {
 
 export default function CobrancaCard({ cobranca, isGestor = false, token }: CobrancaCardProps) {
   const [enviandoWhatsapp, setEnviandoWhatsapp] = useState(false);
+  const [gerandoLink, setGerandoLink] = useState(false); // 👉 Novo estado para o gerador
   const { mostrarToast } = useToast();
   const [animarCheck, setAnimarCheck] = useState(false);
   
-  // 👉 Controle do Modal do Recibo
+  // Controle do Modal do Recibo
   const [modalReciboAberto, setModalReciboAberto] = useState(false);
 
   useEffect(() => {
@@ -116,6 +117,43 @@ export default function CobrancaCard({ cobranca, isGestor = false, token }: Cobr
     }
   };
 
+  // 👉 NOVA FUNÇÃO: Chama o backend para gerar o link usando a nossa nova Fábrica
+  const handleGerarLinkPagamento = async () => {
+    if (!token) return;
+    setGerandoLink(true);
+    try {
+      const res = await fetch(`${import.meta.env.VITE_API_URL}/api/gerar-pagamento`, {
+        method: 'POST',
+        headers: { 
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}` 
+        },
+        body: JSON.stringify({
+          customerId: cobranca.clienteId,
+          cobrancaId: cobranca.id,
+          valor: cobranca.valor,
+          descricao: cobranca.descricao
+        })
+      });
+      
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || 'Falha ao gerar link');
+      
+      mostrarToast('Link gerado com sucesso! Redirecionando...', 'sucesso');
+      
+      // Abre o checkout em uma nova aba
+      window.open(data.checkoutUrl, '_blank');
+      
+      // Dica: Se quiser que o botão mude automaticamente para "Pagar Agora" na mesma hora,
+      // você precisaria atualizar o estado da lista no componente pai, mas só abrir a aba já ajuda muito!
+    } catch (err) {
+      console.error('[Gerar Link]', err);
+      mostrarToast('Erro ao gerar link de pagamento.', 'erro');
+    } finally {
+      setGerandoLink(false);
+    }
+  };
+
   return (
     <>
       <div className={`relative rounded-xl p-6 border-2 ${config.bg} ${config.border} transition-all duration-300 hover:shadow-md flex flex-col h-full overflow-hidden`}>
@@ -156,7 +194,9 @@ export default function CobrancaCard({ cobranca, isGestor = false, token }: Cobr
         </div>
 
         <div className="mt-auto flex flex-col gap-2 z-20">
-          {cobranca.status === 'PENDENTE' && cobranca.checkoutUrl && (
+          
+          {/* Se TEM checkoutUrl, exibe "Pagar Agora" */}
+          {(cobranca.status === 'PENDENTE' || cobranca.status === 'ATRASADA') && cobranca.checkoutUrl && (
             <button
               onClick={() => window.open(cobranca.checkoutUrl, '_blank')}
               className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-4 rounded-lg transition-colors flex items-center justify-center gap-2"
@@ -165,7 +205,17 @@ export default function CobrancaCard({ cobranca, isGestor = false, token }: Cobr
             </button>
           )}
 
-          {/* 👉 Botão agora abre a Modal em vez de baixar direto */}
+          {/* Se NÃO TEM checkoutUrl, exibe o novo botão "Gerar Link de Pagamento" */}
+          {(cobranca.status === 'PENDENTE' || cobranca.status === 'ATRASADA') && !cobranca.checkoutUrl && (
+            <button
+              onClick={handleGerarLinkPagamento}
+              disabled={gerandoLink}
+              className="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white font-bold py-3 px-4 rounded-lg transition-colors flex items-center justify-center gap-2"
+            >
+              {gerandoLink ? '⏳ Gerando...' : '⚙️ Gerar Link de Pagamento'}
+            </button>
+          )}
+
           {cobranca.status === 'PAGA' && (
             <button
               onClick={() => setModalReciboAberto(true)}
@@ -187,17 +237,15 @@ export default function CobrancaCard({ cobranca, isGestor = false, token }: Cobr
         </div>
       </div>
 
-      {/* 👉 MODAL VISUAL DO RECIBO */}
+      {/* MODAL VISUAL DO RECIBO (MANTIDO INTACTO) */}
       {modalReciboAberto && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
           <div 
             className="bg-gray-100 dark:bg-slate-900 w-full max-w-sm rounded-xl shadow-2xl overflow-hidden flex flex-col"
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Visual simulando o papel do recibo */}
             <div className="bg-white dark:bg-slate-800 m-3 p-6 rounded shadow-sm border border-gray-200 dark:border-slate-700 relative">
               
-              {/* Serrilhado do topo simulando papel cortado */}
               <div className="absolute -top-1 left-0 right-0 h-2 bg-repeat-x flex justify-around">
                  {[...Array(15)].map((_, i) => <div key={i} className="w-2 h-2 rounded-full bg-gray-100 dark:bg-slate-900 -mt-1" />)}
               </div>
@@ -242,7 +290,6 @@ export default function CobrancaCard({ cobranca, isGestor = false, token }: Cobr
               </div>
             </div>
 
-            {/* Botões de Ação do Modal */}
             <div className="px-3 pb-3 flex gap-2">
               <button
                 onClick={() => setModalReciboAberto(false)}
