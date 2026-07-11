@@ -450,27 +450,44 @@ app.get('/api/cobrancas/:customerId', autenticar, async (req, res) => {
 });
 
 // ============================================
-// 4. GERAR CHECKOUT (NOVA FÁBRICA DE PAGAMENTOS)
+// 4. GERAR CHECKOUT - BLINDADO CONTRA FRAUDE
 // ============================================
 app.post('/api/gerar-pagamento', autenticar, async (req, res) => {
   try {
-    const { customerId, cobrancaId, valor, descricao } = req.body;
-    if (!customerId || !cobrancaId || !valor) {
-      return res.status(400).json({ message: 'customerId, cobrancaId e valor são obrigatórios.' });
+    // 1. Recebe APENAS os IDs. Nós IGNORAMOS qualquer valor ou descrição que o usuário tentar enviar.
+    const { customerId, cobrancaId } = req.body;
+    
+    if (!customerId || !cobrancaId) {
+      return res.status(400).json({ message: 'customerId e cobrancaId são obrigatórios.' });
     }
 
     const ehDonoDaConta = String(req.usuario.clienteId) === String(customerId);
     const ehGestor = req.usuario.role === 'gestor';
+    
     if (!ehDonoDaConta && !ehGestor) {
       return res.status(403).json({ message: 'Você não tem permissão para gerar pagamento para esse cliente.' });
     }
 
+    // 2. BUSCA A VERDADE ABSOLUTA NO BANCO DE DADOS
+    const { rows } = await pool.query(
+      `SELECT valor, descricao FROM cobrancas WHERE id = $1 AND cliente_id = $2`,
+      [cobrancaId, customerId]
+    );
+
+    if (rows.length === 0) {
+      return res.status(404).json({ message: 'Cobrança não encontrada ou não pertence a este cliente.' });
+    }
+
+    const valorSeguro = rows[0].valor;
+    const descricaoSegura = rows[0].descricao;
+
+    // 3. Envia para a Fábrica usando apenas os dados blindados
     const adapter = getPaymentAdapter();
     const result = await adapter.createCheckout({
       customerId,
       cobrancaId,
-      valor,
-      descricao,
+      valor: valorSeguro,        // O preço real que estava no banco
+      descricao: descricaoSegura, // A descrição real que estava no banco
       frontendUrl: FRONTEND_URL
     });
 
@@ -485,7 +502,6 @@ app.post('/api/gerar-pagamento', autenticar, async (req, res) => {
     res.status(500).json({ message: 'Erro ao gerar pagamento.' });
   }
 });
-
 // ============================================
 // 5. WEBHOOK (NOVA FÁBRICA DE PAGAMENTOS E ESCUDO)
 // ============================================
