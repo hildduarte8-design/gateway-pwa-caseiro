@@ -10,6 +10,7 @@ interface ClienteAdmin {
   subscription: string
   email: string | null
   usuarioId: number | null
+  deletadoEm?: string | null
 }
 
 interface AnalyticsStats {
@@ -38,15 +39,13 @@ export default function AdminPage() {
   const [salvando, setSalvando] = useState(false)
   const [notificandoId, setNotificandoId] = useState<number | null>(null)
   const [mensagem, setMensagem] = useState<{ tipo: 'erro' | 'sucesso'; texto: string } | null>(null)
-
-  const [abaAtiva, setAbaAtiva] = useState<'clientes' | 'auditoria'>('clientes')
-  const [logs, setLogs] = useState<LogAuditoria[]>([])
-  const [carregandoLogs, setCarregandoLogs] = useState(false)
-
+  const [abaAtiva, setAbaAtiva] = useState<'clientes' | 'auditoria' | 'desativados'>('clientes')
+  const [clientesDesativados, setClientesDesativados] = useState<ClienteAdmin[]>([])
+  const [carregandoDesativados, setCarregandoDesativados] = useState(false)
+  const [reativandoId, setReativandoId] = useState<number | null>(null)
   const [filtroBusca, setFiltroBusca] = useState('')
   const [paginaAtual, setPaginaAtual] = useState(1)
   const itensPorPagina = 5
-
   const [stats, setStats] = useState<AnalyticsStats>({
     totalEmitido: 0,
     totalRecebido: 0,
