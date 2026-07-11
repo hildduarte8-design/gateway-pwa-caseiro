@@ -2,6 +2,7 @@ import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
 import { pool } from '../db.js';
+import { registrarUsuario, loginUsuario, verificarToken, atualizarFotoPerfil, trocarSenha, criarClienteComUsuario, listarClientes, editarCliente, removerCliente, reativarCliente, gerarTokenRecuperacao, redefinirSenhaComToken } from './services/authService.js';
 
 // ============================================
 // SECRET DO JWT — SEM FALLBACK FRACO
@@ -176,6 +177,21 @@ export async function removerCliente(clienteId) {
     throw new Error('Cliente não encontrado ou já está desativado.');
   }
   return true;
+}
+
+// ============================================
+// ADMIN — REATIVAR CLIENTE (desfaz soft-delete)
+// ============================================
+export async function reativarCliente(clienteId) {
+  const { rows } = await pool.query(
+    `UPDATE clientes SET deletado_em = NULL WHERE id = $1 AND deletado_em IS NOT NULL
+     RETURNING id, nome`,
+    [clienteId]
+  );
+  if (rows.length === 0) {
+    throw new Error('Cliente não encontrado ou já está ativo.');
+  }
+  return rows[0];
 }
 
 // ============================================
