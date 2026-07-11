@@ -164,9 +164,12 @@ export async function editarCliente(clienteId, { nome, telefone, servicoContrata
 // ADMIN — REMOVER CLIENTE (e usuário/cobranças em cascata)
 // ============================================
 export async function removerCliente(clienteId) {
-  const { rowCount } = await pool.query(`DELETE FROM clientes WHERE id = $1`, [clienteId]);
+  const { rowCount } = await pool.query(
+    `UPDATE clientes SET deletado_em = NOW() WHERE id = $1 AND deletado_em IS NULL`,
+    [clienteId]
+  );
   if (rowCount === 0) {
-    throw new Error('Cliente não encontrado.');
+    throw new Error('Cliente não encontrado ou já está desativado.');
   }
   return true;
 }
