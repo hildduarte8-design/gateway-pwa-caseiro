@@ -1,3 +1,4 @@
+import { THEME } from '../config/theme';
 import { useState } from 'react'
 import { Usuario } from '../types/cobranca'
 import { useTheme } from '../contexts/ThemeContext'
