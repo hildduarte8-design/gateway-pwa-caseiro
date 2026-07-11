@@ -1,3 +1,4 @@
+import { THEME } from '../config/theme';
 import { useState } from 'react'
 import { Usuario, AuthResponse } from '../types/cobranca'
 
@@ -68,7 +69,7 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
           {/* Logo */}
           <div className="text-center mb-8">
             <div className="text-5xl mb-4">👑</div>
-            <h1 className="text-3xl font-bold text-gray-800">Gateway Imperial</h1>
+            <h1 className="text-3xl font-bold text-gray-800">{THEME.appName}</h1>
             <p className="text-gray-600 mt-2">Sistema de Cobranças</p>
           </div>
 
@@ -180,7 +181,7 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
           )}
 
           <p className="text-center text-xs text-gray-500 mt-6">
-            © 2026 Gateway Imperial
+            © 2026 {THEME.appName}
           </p>
         </div>
       </div>
