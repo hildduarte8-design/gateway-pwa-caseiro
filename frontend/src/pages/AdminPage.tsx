@@ -106,22 +106,42 @@ export default function AdminPage() {
     }
   }
 
-  const buscarLogsAuditoria = async () => {
-    setCarregandoLogs(true)
-    try {
-      const res = await fetch(`${BACKEND_URL}/api/admin/logs`, {
-        headers: { Authorization: `Bearer ${token}` }
-      })
-      if (res.ok) {
-        const data = await res.json()
-        setLogs(data.data || [])
-      }
-    } catch (err) {
-      console.error('Erro ao buscar logs:', err)
-    } finally {
-      setCarregandoLogs(false)
+  const buscarClientesDesativados = async () => {
+  setCarregandoDesativados(true)
+  try {
+    const res = await fetch(`${BACKEND_URL}/api/admin/clientes-desativados`, {
+      headers: { Authorization: `Bearer ${token}` }
+    })
+    if (res.ok) {
+      const data = await res.json()
+      setClientesDesativados(data.data || [])
     }
+  } catch (err) {
+    console.error('Erro ao buscar desativados:', err)
+  } finally {
+    setCarregandoDesativados(false)
   }
+}
+
+const reativarCliente = async (clienteId: number, nome: string) => {
+  setReativandoId(clienteId)
+  setMensagem(null)
+  try {
+    const response = await fetch(`${BACKEND_URL}/api/admin/clientes/${clienteId}/reativar`, {
+      method: 'PUT',
+      headers: { Authorization: `Bearer ${token}` },
+    })
+    const data = await response.json()
+    if (!response.ok) throw new Error(data.message || 'Erro ao reativar')
+    setMensagem({ tipo: 'sucesso', texto: `Cliente "${nome}" reativado com sucesso!` })
+    buscarClientesDesativados()
+    buscarClientes()
+  } catch (err: any) {
+    setMensagem({ tipo: 'erro', texto: err.message || 'Erro ao reativar cliente.' })
+  } finally {
+    setReativandoId(null)
+  }
+}
 
   const handleExportarCSV = async () => {
     try {
