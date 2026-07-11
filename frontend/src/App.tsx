@@ -18,6 +18,12 @@ export default function App() {
     const params = new URLSearchParams(window.location.search)
     return params.get('resetToken')
   })
+
+  // 👉 Detecta se o link veio do email de CONVITE VIP (?token=xxx)
+  const [inviteToken, setInviteToken] = useState<string | null>(() => {
+    const params = new URLSearchParams(window.location.search)
+    return params.get('token')
+  })
   
   const handleLogin = (u: Usuario, token: string) => {
     setUsuario(u)
@@ -31,7 +37,6 @@ export default function App() {
     localStorage.removeItem('token')
   }
   
-  // 👉 Atualiza o usuário em memória (Header, etc.) sem precisar relogar
   const handleAtualizarUsuario = (dadosParciais: Partial<Usuario>) => {
     setUsuario((atual) => {
       if (!atual) return atual
@@ -46,17 +51,29 @@ export default function App() {
     window.history.replaceState({}, '', window.location.pathname)
   }
 
+  // Limpa a URL após o cliente aceitar o convite
+  const limparInviteToken = () => {
+    setInviteToken(null)
+    window.history.replaceState({}, '', window.location.pathname)
+  }
+
   return (
     <ThemeProvider>
       <ToastProvider>
         {(() => {
-          // Link de recuperação tem prioridade sobre qualquer outro estado
+          // 1. Link de recuperação de senha
           if (resetToken) {
             return <ResetPasswordPage token={resetToken} onConcluido={limparResetToken} />
           }
+          // 2. Link de convite VIP (Patch #3)
+          if (inviteToken) {
+            return <AceitarConvitePage token={inviteToken} onConcluido={limparInviteToken} />
+          }
+          // 3. Tela de Login (se não estiver logado)
           if (!usuario) {
             return <LoginPage onLogin={handleLogin} />
           }
+          // 4. Dashboard (logado)
           return (
             <DashboardPage
               usuario={usuario}
