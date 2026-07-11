@@ -2,7 +2,6 @@ import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
 import { pool } from '../db.js';
-import { registrarUsuario, loginUsuario, verificarToken, atualizarFotoPerfil, trocarSenha, criarClienteComUsuario, listarClientes, editarCliente, removerCliente, reativarCliente, gerarTokenRecuperacao, redefinirSenhaComToken } from './services/authService.js';
 
 // ============================================
 // SECRET DO JWT — SEM FALLBACK FRACO
