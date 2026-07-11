@@ -5,17 +5,14 @@ import { useToast } from '../contexts/ToastContext';
 
 interface CobrancaCardProps {
   cobranca: Cobranca;
-  isGestor?: boolean;
   token?: string;
 }
 
-export default function CobrancaCard({ cobranca, isGestor = false, token }: CobrancaCardProps) {
-  const [enviandoWhatsapp, setEnviandoWhatsapp] = useState(false);
-  const [gerandoLink, setGerandoLink] = useState(false); // 👉 Novo estado para o gerador
+export default function CobrancaCard({ cobranca, token }: CobrancaCardProps) {
+  const [gerandoLink, setGerandoLink] = useState(false);
   const { mostrarToast } = useToast();
   const [animarCheck, setAnimarCheck] = useState(false);
   
-  // Controle do Modal do Recibo
   const [modalReciboAberto, setModalReciboAberto] = useState(false);
 
   useEffect(() => {
@@ -98,26 +95,6 @@ export default function CobrancaCard({ cobranca, isGestor = false, token }: Cobr
     }
   };
 
-  const handleReforcarWhatsApp = async () => {
-    if (!token) return;
-    setEnviandoWhatsapp(true);
-    try {
-      const res = await fetch(`${import.meta.env.VITE_API_URL}/api/whatsapp/reforcar/${cobranca.id}`, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.erro || 'Falha ao enviar mensagem');
-      mostrarToast('Mensagem enviada com sucesso pelo WhatsApp!', 'sucesso');
-    } catch (err) {
-      console.error('[WhatsApp] Erro ao reforçar cobrança:', err);
-      mostrarToast('Não foi possível enviar a mensagem. Tente novamente.', 'erro');
-    } finally {
-      setEnviandoWhatsapp(false);
-    }
-  };
-
-  // 👉 NOVA FUNÇÃO: Chama o backend para gerar o link usando a nossa nova Fábrica
   const handleGerarLinkPagamento = async () => {
     if (!token) return;
     setGerandoLink(true);
@@ -140,12 +117,7 @@ export default function CobrancaCard({ cobranca, isGestor = false, token }: Cobr
       if (!res.ok) throw new Error(data.message || 'Falha ao gerar link');
       
       mostrarToast('Link gerado com sucesso! Redirecionando...', 'sucesso');
-      
-      // Abre o checkout em uma nova aba
       window.open(data.checkoutUrl, '_blank');
-      
-      // Dica: Se quiser que o botão mude automaticamente para "Pagar Agora" na mesma hora,
-      // você precisaria atualizar o estado da lista no componente pai, mas só abrir a aba já ajuda muito!
     } catch (err) {
       console.error('[Gerar Link]', err);
       mostrarToast('Erro ao gerar link de pagamento.', 'erro');
@@ -205,7 +177,7 @@ export default function CobrancaCard({ cobranca, isGestor = false, token }: Cobr
             </button>
           )}
 
-          {/* Se NÃO TEM checkoutUrl, exibe o novo botão "Gerar Link de Pagamento" */}
+          {/* Se NÃO TEM checkoutUrl, exibe "Gerar Link de Pagamento" */}
           {(cobranca.status === 'PENDENTE' || cobranca.status === 'ATRASADA') && !cobranca.checkoutUrl && (
             <button
               onClick={handleGerarLinkPagamento}
@@ -224,20 +196,10 @@ export default function CobrancaCard({ cobranca, isGestor = false, token }: Cobr
               📄 Ver Recibo
             </button>
           )}
-
-          {isGestor && (cobranca.status === 'PENDENTE' || cobranca.status === 'ATRASADA') && (
-            <button
-              onClick={handleReforcarWhatsApp}
-              disabled={enviandoWhatsapp}
-              className="w-full bg-emerald-600 hover:bg-emerald-700 disabled:bg-emerald-300 dark:disabled:bg-emerald-800 text-white font-bold py-3 px-4 rounded-lg transition-colors flex items-center justify-center gap-2 shadow-sm"
-            >
-              {enviandoWhatsapp ? 'Enviando...' : '📲 Reforçar via WhatsApp'}
-            </button>
-          )}
         </div>
       </div>
 
-      {/* MODAL VISUAL DO RECIBO (MANTIDO INTACTO) */}
+      {/* ============ MODAL RECIBO ============ */}
       {modalReciboAberto && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
           <div 
