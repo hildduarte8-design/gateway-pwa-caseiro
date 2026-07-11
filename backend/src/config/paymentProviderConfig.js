@@ -38,12 +38,21 @@ function getActiveProvider() {
 export const paymentProviderConfig = {
   activeProvider: getActiveProvider(),
   
-  isHibernated: (provider) => {
-    // Mercado Pago está hibernado enquanto Asaas não estiver 100% funcional
-    return provider === 'mercado_pago';
+ isHibernated: (provider) => {
+  /**
+   * ⚠️ DECISÃO TEMPORÁRIA (11/07/2026):
+   * Hibernação do MP DESATIVADA temporariamente porque o Asaas
+   * ainda não está pronto para produção (adapter é só um shell).
+   * Isso é decisão de NEGÓCIO/ROADMAP, não afeta segurança
+   * (HMAC, sanitização, auth, rate limiting continuam intactos).
+   * TODO: Reativar (voltar para `provider === 'mercado_pago'`)
+   * quando o AsaasAdapter estiver implementado e testado.
+   */
+  return false;
+},
   },
   
-  description: `Payment Provider: ${getActiveProvider().toUpperCase()}`,
+  description: `Payment Provider: ${getActiveProvider().toUpperCase()} (hibernação MP desativada temporariamente)`,
 };
 
 /**
