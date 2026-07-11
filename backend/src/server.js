@@ -75,6 +75,11 @@ async function registrarLog(usuarioId, acao, detalhes) {
 const app = express();
 const PORT = env.port || process.env.PORT || 3333;
 const FRONTEND_URL = env.frontendUrl || process.env.FRONTEND_URL || 'http://localhost:5173';
+
+// 👑 WHITE-LABEL: Configuração dinâmica de nome e remetente para o motor do sistema
+const NOMINAL_APP_NAME = process.env.APP_NAME || 'Gateway Imperial';
+const SENDER_EMAIL_DISPLAY = `${NOMINAL_APP_NAME} <onboarding@resend.dev>`;
+
 const resend = new Resend(process.env.RESEND_API_KEY);
 
 app.set('trust proxy', 1);
@@ -256,7 +261,7 @@ app.put('/api/admin/clientes/:id', autenticar, exigirGestor, async (req, res) =>
     // 👉 AUDITORIA
     await registrarLog(req.usuario.userId, 'EDITAR_CLIENTE', `Alterou os dados cadastrais do cliente ID #${id} para Nome: "${nome}"`);
 
-    res.json({ message: 'Cliente atualizado.', data: cliente });
+    res.json({ message: 'Cliente updated.', data: cliente });
   } catch (err) {
     console.error('[PUT /api/admin/clientes/:id]', err);
     res.status(500).json({ message: 'Erro ao editar cliente.' });
@@ -362,7 +367,7 @@ app.put('/api/auth/senha', autenticar, async (req, res) => {
 // SAÚDE
 // ============================================
 app.get('/', (req, res) => {
-  res.json({ message: '🚀 Backend Gateway Imperial rodando!' });
+  res.json({ message: `🚀 Backend ${NOMINAL_APP_NAME} rodando!` });
 });
 
 app.get('/health', async (req, res) => {
@@ -454,7 +459,6 @@ app.get('/api/cobrancas/:customerId', autenticar, async (req, res) => {
 // ============================================
 app.post('/api/gerar-pagamento', autenticar, async (req, res) => {
   try {
-    // 1. Recebe APENAS os IDs. Nós IGNORAMOS qualquer valor ou descrição que o usuário tentar enviar.
     const { customerId, cobrancaId } = req.body;
     
     if (!customerId || !cobrancaId) {
@@ -468,7 +472,6 @@ app.post('/api/gerar-pagamento', autenticar, async (req, res) => {
       return res.status(403).json({ message: 'Você não tem permissão para gerar pagamento para esse cliente.' });
     }
 
-    // 2. BUSCA A VERDADE ABSOLUTA NO BANCO DE DADOS
     const { rows } = await pool.query(
       `SELECT valor, descricao FROM cobrancas WHERE id = $1 AND cliente_id = $2`,
       [cobrancaId, customerId]
@@ -481,13 +484,12 @@ app.post('/api/gerar-pagamento', autenticar, async (req, res) => {
     const valorSeguro = rows[0].valor;
     const descricaoSegura = rows[0].descricao;
 
-    // 3. Envia para a Fábrica usando apenas os dados blindados
     const adapter = getPaymentAdapter();
     const result = await adapter.createCheckout({
       customerId,
       cobrancaId,
-      valor: valorSeguro,        // O preço real que estava no banco
-      descricao: descricaoSegura, // A descrição real que estava no banco
+      valor: valorSeguro,
+      descricao: descricaoSegura,
       frontendUrl: FRONTEND_URL
     });
 
@@ -502,6 +504,7 @@ app.post('/api/gerar-pagamento', autenticar, async (req, res) => {
     res.status(500).json({ message: 'Erro ao gerar pagamento.' });
   }
 });
+
 // ============================================
 // 5. WEBHOOK (NOVA FÁBRICA DE PAGAMENTOS E ESCUDO)
 // ============================================
@@ -511,14 +514,11 @@ app.post('/api/webhook/mercado-pago', async (req, res) => {
     const result = await adapter.processWebhook(req.body, req.headers);
 
     if (!result.success) {
-      // 🔑 Escudo de HMAC falhou ou formato inválido
       return res.status(401).json({ erro: result.message });
     }
 
-    // ✅ Assinatura validada, responde imediatamente para o provider
     res.status(200).json({ received: true });
 
-    // 👉 AUDITORIA SE O PAGAMENTO FOI APROVADO
     if (result.status === 'PAGA' && result.cobrancaId) {
       await registrarLog(
         null, 
@@ -554,7 +554,6 @@ app.post('/api/forcar-pagamento', autenticar, exigirGestor, async (req, res) => 
       return res.status(404).json({ message: 'Cobrança não encontrada ou já não estava pendente/atrasada.' });
     }
 
-    // 👉 AUDITORIA
     await registrarLog(req.usuario.userId, 'BAIXA_MANUAL', `Forçou manualmente a baixa da fatura ID #${cobrancaId} para o status PAGA.`);
 
     res.json({
@@ -601,10 +600,10 @@ app.post('/api/admin/clientes/:clienteId/enviar-invite', autenticar, async (req,
 
     const inviteLink = `${process.env.FRONTEND_URL}/aceitar-convite?token=${inviteToken}`;
     
-    // NOTA: Certifique-se de que a função enviarEmailComNodemailer está importada e configurada no topo do seu server.js
+    // 👑 WHITE-LABEL: Template de e-mail usando o nome dinâmico do negócio
     await enviarEmailComNodemailer(
       email,
-      'Você foi convidado para usar o Gateway Imperial',
+      `Você foi convidado para usar o ${NOMINAL_APP_NAME}`,
       `Clique no link abaixo para criar sua conta:\n\n${inviteLink}\n\nEste link expira em 7 dias.`
     );
 
@@ -633,7 +632,6 @@ app.post('/api/auth/registrar-com-invite', async (req, res) => {
     if (new Date() > new Date(invite.expira_em)) return res.status(400).json({ erro: 'Invite expirado' });
     if (email !== invite.email) return res.status(400).json({ erro: 'Email não corresponde' });
 
-    // Criar o usuário chamando a função do seu authService.js
     await registrarUsuario({ clienteId: invite.cliente_id, email, senha });
 
     await pool.query(`UPDATE invite_tokens SET usado = TRUE, usado_em = NOW() WHERE id = $1`, [invite.id]);
@@ -703,13 +701,14 @@ app.post('/api/auth/esqueci-senha', loginLimiter, async (req, res) => {
     if (resultado) {
       const linkReset = `${FRONTEND_URL}?resetToken=${resultado.token}`;
       try {
+        // 👑 WHITE-LABEL: Assunto e cabeçalho HTML injetando a variável dinâmica do app
         await resend.emails.send({
-          from: 'Gateway Imperial <onboarding@resend.dev>',
+          from: SENDER_EMAIL_DISPLAY,
           to: resultado.email,
-          subject: 'Redefinir sua senha — Gateway Imperial',
+          subject: `Redefinir sua senha — ${NOMINAL_APP_NAME}`,
           html: `
             <div style="font-family: sans-serif; max-width: 480px; margin: 0 auto;">
-              <h2>👑 Gateway Imperial</h2>
+              <h2>👑 ${NOMINAL_APP_NAME}</h2>
               <p>Você solicitou a redefinição da sua senha.</p>
               <p><a href="${linkReset}" style="display:inline-block;background:#4f46e5;color:#fff;padding:10px 20px;border-radius:6px;text-decoration:none;">Criar nova senha</a></p>
               <p style="color:#666;font-size:13px;">Este link expira em 1 hora. Se você não solicitou essa alteração, pode ignorar este email com segurança.</p>
@@ -781,10 +780,7 @@ app.use((req, res) => {
 // ============================================
 // MIDDLEWARE GLOBAL DE TRATAMENTO DE ERROS
 // ============================================
-// ⚠️ CRÍTICO: Este middleware deve ser o ÚLTIMO a ser registrado
-// Captura qualquer erro não tratado e sanitiza a resposta 5xx
 app.use((err, req, res, next) => {
-  // Log completo do erro no servidor (NUNCA devolver ao cliente)
   console.error('[GLOBAL ERROR HANDLER]', {
     name: err.name,
     message: err.message,
@@ -793,17 +789,14 @@ app.use((err, req, res, next) => {
     method: req.method,
   });
 
-  // Se headers já foram enviados, Pass to default Express handler
   if (res.headersSent) {
     return next(err);
   }
 
-  // Erros esperados/validação (4xx) — OK manter mensagem específica
   if (err.statusCode && err.statusCode >= 400 && err.statusCode < 500) {
     return res.status(err.statusCode).json({ message: err.message || 'Erro na requisição.' });
   }
 
-  // TODOS os erros 5xx — SEMPRE devolver genérico, NUNCA err.message
   res.status(500).json({ message: 'Erro interno no servidor.' });
 });
 
