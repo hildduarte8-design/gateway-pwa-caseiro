@@ -1,3 +1,4 @@
+import { THEME } from '../config/theme';
 import { useState, useEffect, useMemo } from 'react'
 import { Cobranca, Usuario } from '../types/cobranca'
 import CobrancaCard from '../components/CobrancaCard'
@@ -397,7 +398,7 @@ export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }:
 
   const handleAbrirSuporte = () => {
     const mensagem = encodeURIComponent(
-      `Olá! Sou ${usuario.nome} e preciso de ajuda com minha conta no Gateway Imperial.`
+      `Olá! Sou ${usuario.nome} e preciso de ajuda com minha conta no {THEME.appName}.`
     )
     window.open(`https://wa.me/${WHATSAPP_SUPORTE}?text=${mensagem}`, '_blank')
   }
