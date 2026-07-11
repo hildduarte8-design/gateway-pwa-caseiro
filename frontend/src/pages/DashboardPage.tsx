@@ -54,13 +54,12 @@ export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }:
     return () => window.removeEventListener('popstate', handlePopState)
   }, [])
 
-  // 👉 LÓGICA DO PULL TO REFRESH
+  // ============ LÓGICA DO PULL TO REFRESH ============
   const [pullStartPoint, setPullStartPoint] = useState(0);
   const [pullDistance, setPullDistance] = useState(0);
   const [isRefreshing, setIsRefreshing] = useState(false);
 
   const onTouchStart = (e: React.TouchEvent) => {
-    // Só inicia o pull se a tela estiver rolada até o topo
     if (window.scrollY <= 0) {
       setPullStartPoint(e.touches[0].clientY);
     } else {
@@ -73,9 +72,7 @@ export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }:
     const currentY = e.touches[0].clientY;
     const diff = currentY - pullStartPoint;
     
-    // Se está puxando para baixo
     if (diff > 0 && window.scrollY <= 0) {
-      // Limita o quanto a bolinha desce a no máximo 80px
       setPullDistance(Math.min(diff, 80)); 
     }
   };
@@ -83,15 +80,15 @@ export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }:
   const onTouchEnd = async () => {
     if (pullDistance > 60 && !isRefreshing) {
       setIsRefreshing(true);
-      setPullDistance(60); // Trava a bolinha visível rodando
-      await buscarCobrancas(true); // Chamada silenciosa (não tira os cards da tela)
+      setPullDistance(60);
+      await buscarCobrancas(true);
       setIsRefreshing(false);
     }
     setPullStartPoint(0);
     setPullDistance(0);
   };
 
-  // 👉 Extraímos a busca para podermos chamá-la no Pull-to-Refresh
+  // ============ BUSCA DE COBRANÇAS ============
   const buscarCobrancas = async (isAtualizacaoSilenciosa = false) => {
     if (!usuario.clienteId) {
       setCarregando(false)
@@ -113,12 +110,11 @@ export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }:
     }
   }
 
-  // Busca inicial
   useEffect(() => {
     buscarCobrancas()
   }, [usuario.id, usuario.clienteId])
 
-  // Restante dos Estados
+  // ============ RESTANTE DOS ESTADOS ============
   const [fotoPreview, setFotoPreview] = useState<string | null>(null)
   const [enviandoFoto, setEnviandoFoto] = useState(false)
   const [fotoUrlAtual, setFotoUrlAtual] = useState<string | undefined>(usuario.fotoUrl)
@@ -495,14 +491,13 @@ export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }:
                 />
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-             {cobrancas.map((cobranca) => (
-         <CobrancaCard 
-             key={cobranca.id} 
-             cobranca={cobranca}
-             token={localStorage.getItem('token') || undefined}
-             isGestor={usuario.role === 'gestor'}
-  />
-))}
+                  {cobrancas.map((cobranca) => (
+                    <CobrancaCard 
+                      key={cobranca.id} 
+                      cobranca={cobranca}
+                      token={localStorage.getItem('token') || undefined}
+                    />
+                  ))}
                 </div>
               )}
             </div>
@@ -580,13 +575,12 @@ export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }:
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {faturasFiltradas.map((cobranca) => (
-  <CobrancaCard 
-  key={cobranca.id} 
-  cobranca={cobranca}
-  token={localStorage.getItem('token') || undefined}
-  isGestor={usuario.role === 'gestor'}
-/>
-))}
+                  <CobrancaCard 
+                    key={cobranca.id} 
+                    cobranca={cobranca}
+                    token={localStorage.getItem('token') || undefined}
+                  />
+                ))}
               </div>
             )}
           </div>
@@ -855,7 +849,7 @@ export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }:
         onNavegar={setPaginaAtual}
       />
 
-      {/* 👉 Indicador Visual do Pull-to-Refresh */}
+      {/* ============ INDICADOR VISUAL DO PULL-TO-REFRESH ============ */}
       <div 
         className="fixed top-0 left-0 right-0 flex justify-center z-50 pointer-events-none transition-transform duration-200"
         style={{ transform: `translateY(${pullDistance > 0 ? pullDistance + 60 : -100}px)`, opacity: pullDistance > 0 ? 1 : 0 }}
