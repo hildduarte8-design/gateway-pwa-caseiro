@@ -1,5 +1,5 @@
+import { getPaymentAdapter } from './services/payment/paymentFactory.js';
 import helmet from 'helmet';
-import { validarAssinaturaMercadoPago } from './services/webhookValidator.js';
 import { registrarUsuario, loginUsuario, verificarToken, atualizarFotoPerfil, trocarSenha, criarClienteComUsuario, listarClientes, editarCliente, removerCliente, gerarTokenRecuperacao, redefinirSenhaComToken } from './services/authService.js';
 import { Resend } from 'resend';
 import { uploadFotoPerfil } from './services/uploadService.js';
@@ -9,7 +9,6 @@ import 'dotenv/config';
 import { pool } from './db.js';
 import { saveSubscription, simulateDueNotifications } from './services/pushService.js';
 import { env } from './config/env.js';
-import { MercadoPagoConfig, Preference, Payment } from 'mercadopago';
 import { iniciarCronCobrancas } from './services/cronService.js';
 import multer from 'multer';
 import rateLimit from 'express-rate-limit';
@@ -327,10 +326,6 @@ app.put('/api/auth/senha', autenticar, async (req, res) => {
   }
 });
 
-const mpClient = new MercadoPagoConfig({
-  accessToken: env.mercadoPagoAccessToken || process.env.MERCADO_PAGO_ACCESS_TOKEN,
-});
-
 // ============================================
 // SAÚDE
 // ============================================
@@ -423,7 +418,7 @@ app.get('/api/cobrancas/:customerId', autenticar, async (req, res) => {
 });
 
 // ============================================
-// 4. GERAR CHECKOUT MERCADO PAGO
+// 4. GERAR CHECKOUT (NOVA FÁBRICA DE PAGAMENTOS)
 // ============================================
 app.post('/api/gerar-pagamento', autenticar, async (req, res) => {
   try {
@@ -438,37 +433,20 @@ app.post('/api/gerar-pagamento', autenticar, async (req, res) => {
       return res.status(403).json({ message: 'Você não tem permissão para gerar pagamento para esse cliente.' });
     }
 
-    const preference = new Preference(mpClient);
-    const result = await preference.create({
-      body: {
-        items: [
-          {
-            id: String(cobrancaId),
-            title: descricao || 'Cobrança',
-            unit_price: parseFloat(valor),
-            quantity: 1,
-            currency_id: 'BRL',
-          },
-        ],
-        back_urls: {
-          success: `${FRONTEND_URL}?status=success&cobrancaId=${cobrancaId}`,
-          failure: `${FRONTEND_URL}?status=failure&cobrancaId=${cobrancaId}`,
-          pending: `${FRONTEND_URL}?status=pending&cobrancaId=${cobrancaId}`,
-        },
-        auto_return: 'approved',
-        external_reference: `${customerId}-${cobrancaId}`,
-      },
+    const adapter = getPaymentAdapter();
+    const result = await adapter.createCheckout({
+      customerId,
+      cobrancaId,
+      valor,
+      descricao,
+      frontendUrl: FRONTEND_URL
     });
-    if (result.id) {
-      await pool.query(
-        `UPDATE cobrancas SET checkout_url = $1 WHERE id = $2`,
-        [result.init_point, cobrancaId]
-      );
-    }
+
     res.json({
       message: 'Checkout criado com sucesso.',
-      checkoutUrl: result.init_point,
-      preferenceId: result.id,
+      checkoutUrl: result.checkoutUrl,
+      preferenceId: result.preferenceId,
+      provider: result.provider
     });
   } catch (err) {
     console.error('[POST /api/gerar-pagamento]', err);
@@ -477,69 +455,35 @@ app.post('/api/gerar-pagamento', autenticar, async (req, res) => {
 });
 
 // ============================================
-// 5. WEBHOOK MERCADO PAGO — BAIXA AUTOMÁTICA — COM AUDITORIA & HMAC VALIDATION
+// 5. WEBHOOK (NOVA FÁBRICA DE PAGAMENTOS E ESCUDO)
 // ============================================
-// 🔐 CRÍTICO: Valida assinatura HMAC antes de processar qualquer pagamento
-// Previne que atacantes forjem webhooks e marquem cobranças como pagas
-
 app.post('/api/webhook/mercado-pago', async (req, res) => {
-  // ✅ VALIDAÇÃO HMAC ANTES DE QUALQUER LÓGICA
-  const requestId = req.headers['x-request-id'];
-  const timestamp = req.headers['x-timestamp'];
-  const signature = req.headers['x-signature'];
-  const secretKey = env.mercadoPagoAccessToken || process.env.MERCADO_PAGO_ACCESS_TOKEN;
-
-  if (!validarAssinaturaMercadoPago(requestId, timestamp, signature, secretKey)) {
-    console.error('[WEBHOOK MP] ❌ ASSINATURA INVÁLIDA — Webhook forjado ou corrompido!', {
-      requestId,
-      timestamp,
-      signature: signature ? signature.substring(0, 10) + '...' : 'AUSENTE',
-      ip: req.ip,
-      userAgent: req.get('user-agent'),
-    });
-    // 🔑 Retorna 401 para assinatura inválida (NOT 200, para indicar erro ao MP)
-    return res.status(401).json({ erro: 'Assinatura inválida.' });
-  }
-
-  // ✅ Assinatura validada, responde imediatamente para não fazer MP reenviar
-  res.status(200).json({ received: true });
-
   try {
-    const { type, data } = req.body;
+    const adapter = getPaymentAdapter();
+    const result = await adapter.processWebhook(req.body, req.headers);
 
-    if (type !== 'payment' || !data?.id) {
-      return;
+    if (!result.success) {
+      // 🔑 Escudo de HMAC falhou ou formato inválido
+      return res.status(401).json({ erro: result.message });
     }
 
-    const payment = new Payment(mpClient);
-    const paymentInfo = await payment.get({ id: data.id });
+    // ✅ Assinatura validada, responde imediatamente para o provider
+    res.status(200).json({ received: true });
 
-    const status = paymentInfo.status;
-    const externalReference = paymentInfo.external_reference;
-
-    if (!externalReference) {
-      console.warn(`[WEBHOOK MP] Pagamento ${data.id} sem external_reference — ignorado.`);
-      return;
-    }
-
-    const partes = externalReference.split('-');
-    const cobrancaId = partes[partes.length - 1];
-
-    if (status === 'approved') {
-      const resultado = await pool.query(
-        `UPDATE cobrancas SET status = 'PAGA' WHERE id = $1 AND status != 'PAGA' RETURNING id`,
-        [cobrancaId]
+    // 👉 AUDITORIA SE O PAGAMENTO FOI APROVADO
+    if (result.status === 'PAGA' && result.cobrancaId) {
+      await registrarLog(
+        null, 
+        'LIQUIDACAO_PIX', 
+        `Fatura ID #${result.cobrancaId} liquidada automaticamente via webhook (${result.provider}).`
       );
-      if (resultado.rowCount > 0) {
-        console.log(`[WEBHOOK MP] ✅ Cobrança ${cobrancaId} marcada como PAGA (pagamento ${data.id}).`);
-        // 👉 AUDITORIA (Lançamento automático do sistema)
-        await registrarLog(null, 'LIQUIDACAO_PIX', `Fatura ID #${cobrancaId} liquidada automaticamente via confirmação do Mercado Pago.`);
-      }
-    } else {
-      console.log(`[WEBHOOK MP] Pagamento ${data.id} com status "${status}" — nenhuma alteração feita na cobrança ${cobrancaId}.`);
     }
-  } catch (err) {
-    console.error('[WEBHOOK MP] Erro ao processar webhook:', err);
+    
+  } catch (error) {
+    console.error('[ERRO NO WEBHOOK]', error);
+    if (!res.headersSent) {
+      res.status(500).json({ erro: 'Erro interno no webhook.' });
+    }
   }
 });
 

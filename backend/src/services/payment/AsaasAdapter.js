@@ -7,7 +7,7 @@
  * Será preenchido após validação de requisitos da API Asaas.
  */
 
-import { pool } from '../../../db.js'; // Ajuste o caminho se o db.js estiver em outro lugar
+import { pool } from '../../db.js'; // Ajuste o caminho se o db.js estiver em outro lugar
 import { PaymentAdapter } from './PaymentAdapter.js';
 
 export class AsaasAdapter extends PaymentAdapter {

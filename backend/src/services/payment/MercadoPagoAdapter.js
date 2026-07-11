@@ -9,7 +9,7 @@
 
 import { MercadoPagoConfig, Preference, Payment } from 'mercadopago';
 import crypto from 'crypto';
-import { pool } from '../../../db.js'; // Ajuste este caminho se o seu db.js estiver em outro lugar
+import { pool } from '../../db.js'; // Ajuste este caminho se o seu db.js estiver em outro lugar
 import { isMercadoPagoHibernated } from '../../config/paymentProviderConfig.js';
 import { PaymentAdapter } from './PaymentAdapter.js';
 
