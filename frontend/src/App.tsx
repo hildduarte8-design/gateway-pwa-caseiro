@@ -1,3 +1,4 @@
+import AceitarConvitePage from './pages/AceitarConvitePage';
 import { useState } from 'react'
 import { Usuario } from './types/cobranca'
 import LoginPage from './pages/LoginPage'
