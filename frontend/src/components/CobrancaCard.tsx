@@ -60,7 +60,7 @@ export default function CobrancaCard({ cobranca, token }: CobrancaCardProps) {
     const doc = new jsPDF();
     doc.setFontSize(22);
     doc.setTextColor(79, 70, 229);
-    doc.text({THEME.appName}, 20, 30);
+    doc.text(THEME.appName, 20, 30);
     doc.setFontSize(12);
     doc.setTextColor(100, 100, 100);
     doc.text('Recibo de Pagamento de Serviços', 20, 40);
