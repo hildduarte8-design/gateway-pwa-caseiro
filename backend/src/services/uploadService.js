@@ -10,7 +10,7 @@ export function uploadFotoPerfil(bufferImagem, clienteId) {
   return new Promise((resolve, reject) => {
     const stream = cloudinary.uploader.upload_stream(
       {
-        folder: 'gateway-imperial/perfis',
+        folder: process.env.APP_NAME || 'sistema-cobrancas/perfis',
         public_id: `cliente_${clienteId}`,
         overwrite: true,
         transformation: [{ width: 400, height: 400, crop: 'fill', gravity: 'face' }],
