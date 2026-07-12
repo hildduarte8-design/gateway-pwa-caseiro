@@ -187,7 +187,7 @@ export default function CobrancaCard({ cobranca, token }: CobrancaCardProps) {
             </button>
           )}
 
-          {cobranca.status === 'PAGA' && (
+          {cobranca.status === 'PENDENTE' && (
             <button
               onClick={() => setModalReciboAberto(true)}
               className="w-full bg-green-600 hover:bg-green-700 dark:bg-green-700 dark:hover:bg-green-600 text-white font-bold py-3 px-4 rounded-lg transition-colors flex items-center justify-center gap-2 shadow-sm"
