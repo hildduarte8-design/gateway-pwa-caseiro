@@ -1,6 +1,6 @@
 {
-  "name": "Gateway Imperial PWA",
-  "short_name": "Gateway Imperial",
+ "name": "App de Faturamento",
+"short_name": "Faturamento",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#ffffff",
