@@ -1,4 +1,3 @@
-import { THEME } from '../config/theme';
 import { useState, useEffect, useMemo } from 'react'
 import { Cobranca, Usuario } from '../types/cobranca'
 import CobrancaCard from '../components/CobrancaCard'
