@@ -12,7 +12,7 @@ const ThemeContext = createContext<ThemeContextData>({} as ThemeContextData);
 export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [theme, setTheme] = useState<Theme>(() => {
     // Busca a preferência salva ou usa 'light' como padrão
-    const savedTheme = localStorage.getItem('@GatewayImperial:theme');
+    const savedTheme = localStorage.getItem('@SistemaCobrancas:theme');
     if (savedTheme === 'dark' || savedTheme === 'light') {
       return savedTheme;
     }
@@ -26,7 +26,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     root.classList.add(theme);
     
     // Salva a escolha no cache do navegador
-    localStorage.setItem('@GatewayImperial:theme', theme);
+    localStorage.setItem('@SistemaCobrancas:theme', theme);
   }, [theme]);
 
   const toggleTheme = () => {
