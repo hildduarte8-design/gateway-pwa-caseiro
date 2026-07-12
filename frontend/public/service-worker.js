@@ -20,7 +20,7 @@
    
    De resto, este arquivo está perfeito e pronto. Não mexa em mais nada.
    ========================================================================== */
-const CACHE_VERSION = 'gateway-imperial-20260707-1200';
+const ACHE_VERSION = 'app-cobrancas-20260707-1200';
 const CACHE_NAME = `cache-${CACHE_VERSION}`;
 
 const URLS_TO_CACHE = [
