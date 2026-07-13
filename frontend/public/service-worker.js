@@ -126,7 +126,7 @@ self.addEventListener('fetch', (event) => {
 // ============================================
 self.addEventListener('push', (event) => {
   let data = {
-    title: 'Aviso de Cobrança — Imperial',
+    title: 'Aviso de Cobrança',
     body: 'Sua fatura está próxima do vencimento.'
   };
 

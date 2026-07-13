@@ -60,7 +60,7 @@ export default function CobrancaCard({ cobranca, token }: CobrancaCardProps) {
     const doc = new jsPDF();
     doc.setFontSize(22);
     doc.setTextColor(79, 70, 229);
-    doc.text({THEME.appName}, 20, 30);
+    doc.text(THEME.appName, 20, 30);
     doc.setFontSize(12);
     doc.setTextColor(100, 100, 100);
     doc.text('Recibo de Pagamento de Serviços', 20, 40);
@@ -187,7 +187,7 @@ export default function CobrancaCard({ cobranca, token }: CobrancaCardProps) {
             </button>
           )}
 
-          {cobranca.status === 'PAGA' && (
+          {cobranca.status === 'PENDENTE' && (
             <button
               onClick={() => setModalReciboAberto(true)}
               className="w-full bg-green-600 hover:bg-green-700 dark:bg-green-700 dark:hover:bg-green-600 text-white font-bold py-3 px-4 rounded-lg transition-colors flex items-center justify-center gap-2 shadow-sm"
@@ -259,12 +259,11 @@ export default function CobrancaCard({ cobranca, token }: CobrancaCardProps) {
                 Fechar
               </button>
               <button
-                onClick={handleCompartilhar}
-                className="py-3 px-4 rounded-lg font-bold bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-200 transition-colors"
-                title="Compartilhar"
-              >
-                <span className="text-lg">📤</span>
-              </button>
+  onClick={handleCompartilhar}
+  className="flex-1 py-3 px-2 rounded-lg font-bold bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-200 transition-colors text-sm"
+>
+  Compartilhar
+</button>
               <button
                 onClick={gerarReciboPDF}
                 className="flex-1 py-3 px-4 rounded-lg font-bold bg-green-600 hover:bg-green-700 text-white transition-colors flex justify-center gap-2 items-center"
