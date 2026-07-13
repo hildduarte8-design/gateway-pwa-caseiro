@@ -176,11 +176,9 @@ app.get('/api/admin/logs', autenticar, exigirGestor, async (req, res) => {
 // ============================================
 app.post('/api/admin/clientes', autenticar, exigirGestor, async (req, res) => {
   try {
-    // O Zod assume o trabalho dos "ifs" manuais e já limpa os dados
     const dadosValidados = criarClienteSchema.parse(req.body);
     const { nome, telefone, servicoContratado, diaVencimento, email, senha } = dadosValidados;
 
-    // Verifica se email já existe ANTES de tentar criar
     const { rows: emailExistente } = await pool.query(
       `SELECT id FROM usuarios WHERE email = $1`,
       [email]
@@ -196,16 +194,18 @@ app.post('/api/admin/clientes', autenticar, exigirGestor, async (req, res) => {
       email, senha, subscription: 'ativa',
     });
 
-    // 👉 AUDITORIA
     await registrarLog(req.usuario.userId, 'CRIAR_CLIENTE', `Criou a conta do cliente "${nome}" (email: ${email}).`);
 
     res.status(201).json({ message: 'Conta criada com sucesso.', data: resultado });
   } catch (err) {
     console.error('[POST /api/admin/clientes]', err);
     
-    // Captura o erro do Zod e envia a mensagem limpa para o usuário
+    // 👈 NOVO: Resposta chique e segura (Flatten)
     if (err.name === 'ZodError') {
-      return res.status(400).json({ message: err.errors[0].message });
+      return res.status(400).json({ 
+        message: 'Dados inválidos.', 
+        erros: err.flatten().fieldErrors 
+      });
     }
 
     if (err.message && err.message.includes('unique')) {
@@ -273,31 +273,31 @@ app.put('/api/admin/clientes/:id', autenticar, exigirGestor, async (req, res) =>
   try {
     const { id } = req.params;
 
-    // Schema rápido exclusivo para edição
     const editarClienteSchema = z.object({
       nome: z.string().min(3, "O nome deve ter pelo menos 3 caracteres.").max(100, "O nome é muito longo.").optional(),
       telefone: z.string().max(20, "Telefone muito longo.").optional(),
       servicoContratado: z.string().max(100).optional(),
-      // Usamos coerce para garantir que mesmo se o front mandar "15" (texto), ele vire número
       diaVencimento: z.coerce.number().int().min(1).max(31).optional(),
       subscription: z.string().optional()
-    });
+    }).strict(); // 👈 NOVO: Bloqueio de Mass Assignment também na edição!
 
     const dadosValidados = editarClienteSchema.parse(req.body);
     const { nome, telefone, servicoContratado, diaVencimento, subscription } = dadosValidados;
 
     const cliente = await editarCliente(id, { nome, telefone, servicoContratado, diaVencimento, subscription });
 
-    // 👉 AUDITORIA
     await registrarLog(req.usuario.userId, 'EDITAR_CLIENTE', `Alterou os dados cadastrais do cliente ID #${id} para Nome: "${nome}"`);
 
     res.json({ message: 'Cliente atualizado com sucesso.', data: cliente });
   } catch (err) {
     console.error('[PUT /api/admin/clientes/:id]', err);
     
-    // Captura o erro do Zod na edição
+    // 👈 NOVO: Resposta chique e segura (Flatten)
     if (err.name === 'ZodError') {
-      return res.status(400).json({ message: err.errors[0].message });
+      return res.status(400).json({ 
+        message: 'Dados inválidos.', 
+        erros: err.flatten().fieldErrors 
+      });
     }
 
     res.status(500).json({ message: 'Erro ao editar cliente.' });
