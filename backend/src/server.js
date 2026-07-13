@@ -185,15 +185,6 @@ app.post('/api/admin/clientes', autenticar, exigirGestor, async (req, res) => {
     const dadosValidados = criarClienteSchema.parse(req.body);
     const { nome, telefone, servicoContratado, diaVencimento, email, senha } = dadosValidados;
 
-    const { rows: emailExistente } = await pool.query(
-      `SELECT id FROM usuarios WHERE email = $1`,
-      [email]
-    );
-
-    if (emailExistente.length > 0) {
-      return res.status(409).json({ message: 'Este email já está cadastrado. Use outro email.' });
-    }
-
     const resultado = await criarClienteComUsuario({
       nome, telefone, servicoContratado,
       diaVencimento: diaVencimento ? parseInt(diaVencimento) : null,
@@ -214,8 +205,8 @@ app.post('/api/admin/clientes', autenticar, exigirGestor, async (req, res) => {
       });
     }
 
-    if (err.message && err.message.includes('unique')) {
-      return res.status(409).json({ message: 'Email já cadastrado.' });
+   if (err.code === '23505') {
+      return res.status(409).json({ message: 'Este email já está cadastrado no sistema.' });
     }
     res.status(500).json({ message: 'Erro ao criar conta.' });
   }
