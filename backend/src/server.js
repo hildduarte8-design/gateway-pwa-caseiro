@@ -114,7 +114,13 @@ app.post('/api/auth/foto', autenticar, upload.single('foto'), async (req, res) =
     // --- FIM DA VALIDAÇÃO ---
 
     const clienteId = req.usuario.clienteId;
-    const fotoUrl = await uploadFotoPerfil(req.file.buffer, clienteId);
+    
+    // 👉 NOVO: Pegamos a extensão real e blindada (ex: 'png', 'jpg')
+    const extensaoSegura = tipoReal.ext;
+    
+    // 👉 NOVO: Passamos a extensão segura para a função de upload
+    const fotoUrl = await uploadFotoPerfil(req.file.buffer, clienteId, extensaoSegura);
+    
     await atualizarFotoPerfil(clienteId, fotoUrl);
     res.json({ fotoUrl });
   } catch (err) {
