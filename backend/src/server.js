@@ -583,8 +583,8 @@ app.post('/api/forcar-pagamento', autenticar, exigirGestor, async (req, res) => 
 // ============================================
 // AUTH — REGISTRAR USUÁRIO ( SISTEMA DE CONVITES )
 // ============================================
-const crypto = require('crypto');
-const { addDays } = require('date-fns');
+import crypto from 'crypto';
+import { addDays } from 'date-fns';
 
 // 1. GESTOR ENVIA CONVITE
 app.post('/api/admin/clientes/:clienteId/enviar-invite', autenticar, async (req, res) => {
