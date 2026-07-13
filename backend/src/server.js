@@ -1,3 +1,5 @@
+import { z } from 'zod';
+import { criarClienteSchema } from './validations/clienteSchema.js';
 import { fileTypeFromBuffer } from 'file-type';
 import { getPaymentAdapter } from './services/payment/paymentFactory.js';
 import helmet from 'helmet';
@@ -174,14 +176,9 @@ app.get('/api/admin/logs', autenticar, exigirGestor, async (req, res) => {
 // ============================================
 app.post('/api/admin/clientes', autenticar, exigirGestor, async (req, res) => {
   try {
-    const { nome, telefone, servicoContratado, diaVencimento, email, senha } = req.body;
-
-    if (!nome || !email || !senha) {
-      return res.status(400).json({ message: 'Nome, email e senha são obrigatórios.' });
-    }
-    if (senha.length < 6) {
-      return res.status(400).json({ message: 'A senha deve ter no mínimo 6 caracteres.' });
-    }
+    // O Zod assume o trabalho dos "ifs" manuais e já limpa os dados
+    const dadosValidados = criarClienteSchema.parse(req.body);
+    const { nome, telefone, servicoContratado, diaVencimento, email, senha } = dadosValidados;
 
     // Verifica se email já existe ANTES de tentar criar
     const { rows: emailExistente } = await pool.query(
@@ -205,6 +202,12 @@ app.post('/api/admin/clientes', autenticar, exigirGestor, async (req, res) => {
     res.status(201).json({ message: 'Conta criada com sucesso.', data: resultado });
   } catch (err) {
     console.error('[POST /api/admin/clientes]', err);
+    
+    // Captura o erro do Zod e envia a mensagem limpa para o usuário
+    if (err.name === 'ZodError') {
+      return res.status(400).json({ message: err.errors[0].message });
+    }
+
     if (err.message && err.message.includes('unique')) {
       return res.status(409).json({ message: 'Email já cadastrado.' });
     }
@@ -269,15 +272,34 @@ app.get('/api/admin/exportar-clientes', autenticar, exigirGestor, async (req, re
 app.put('/api/admin/clientes/:id', autenticar, exigirGestor, async (req, res) => {
   try {
     const { id } = req.params;
-    const { nome, telefone, servicoContratado, diaVencimento, subscription } = req.body;
+
+    // Schema rápido exclusivo para edição
+    const editarClienteSchema = z.object({
+      nome: z.string().min(3, "O nome deve ter pelo menos 3 caracteres.").max(100, "O nome é muito longo.").optional(),
+      telefone: z.string().max(20, "Telefone muito longo.").optional(),
+      servicoContratado: z.string().max(100).optional(),
+      // Usamos coerce para garantir que mesmo se o front mandar "15" (texto), ele vire número
+      diaVencimento: z.coerce.number().int().min(1).max(31).optional(),
+      subscription: z.string().optional()
+    });
+
+    const dadosValidados = editarClienteSchema.parse(req.body);
+    const { nome, telefone, servicoContratado, diaVencimento, subscription } = dadosValidados;
+
     const cliente = await editarCliente(id, { nome, telefone, servicoContratado, diaVencimento, subscription });
 
     // 👉 AUDITORIA
     await registrarLog(req.usuario.userId, 'EDITAR_CLIENTE', `Alterou os dados cadastrais do cliente ID #${id} para Nome: "${nome}"`);
 
-    res.json({ message: 'Cliente updated.', data: cliente });
+    res.json({ message: 'Cliente atualizado com sucesso.', data: cliente });
   } catch (err) {
     console.error('[PUT /api/admin/clientes/:id]', err);
+    
+    // Captura o erro do Zod na edição
+    if (err.name === 'ZodError') {
+      return res.status(400).json({ message: err.errors[0].message });
+    }
+
     res.status(500).json({ message: 'Erro ao editar cliente.' });
   }
 });
