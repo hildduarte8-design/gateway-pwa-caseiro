@@ -1,3 +1,4 @@
+import { fileTypeFromBuffer } from 'file-type';
 import { getPaymentAdapter } from './services/payment/paymentFactory.js';
 import helmet from 'helmet';
 import { registrarUsuario, loginUsuario, verificarToken, atualizarFotoPerfil, trocarSenha, criarClienteComUsuario, listarClientes, editarCliente, removerCliente, reativarCliente, gerarTokenRecuperacao, redefinirSenhaComToken } from './services/authService.js';
@@ -97,6 +98,19 @@ app.post('/api/auth/foto', autenticar, upload.single('foto'), async (req, res) =
     if (!req.file) {
       return res.status(400).json({ message: 'Nenhuma imagem enviada' });
     }
+
+    // --- INÍCIO DA VALIDAÇÃO DE SEGURANÇA (MAGIC BYTES) ---
+    // Lê os primeiros bytes do arquivo para descobrir o tipo verdadeiro
+    const tipoReal = await fileTypeFromBuffer(req.file.buffer);
+    
+    // Bloqueia se não conseguir ler ou se não for uma imagem (ex: scripts ocultos)
+    if (!tipoReal || !tipoReal.mime.startsWith('image/')) {
+      return res.status(400).json({ 
+        message: 'Formato inválido ou arquivo malicioso detectado. Envie apenas imagens reais.' 
+      });
+    }
+    // --- FIM DA VALIDAÇÃO ---
+
     const clienteId = req.usuario.clienteId;
     const fotoUrl = await uploadFotoPerfil(req.file.buffer, clienteId);
     await atualizarFotoPerfil(clienteId, fotoUrl);
