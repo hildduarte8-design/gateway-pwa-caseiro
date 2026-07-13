@@ -259,12 +259,11 @@ export default function CobrancaCard({ cobranca, token }: CobrancaCardProps) {
                 Fechar
               </button>
               <button
-                onClick={handleCompartilhar}
-                className="py-3 px-4 rounded-lg font-bold bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-200 transition-colors"
-                title="Compartilhar"
-              >
-                <span className="text-lg">📤</span>
-              </button>
+  onClick={handleCompartilhar}
+  className="flex-1 py-3 px-2 rounded-lg font-bold bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-200 transition-colors text-sm"
+>
+  Compartilhar
+</button>
               <button
                 onClick={gerarReciboPDF}
                 className="flex-1 py-3 px-4 rounded-lg font-bold bg-green-600 hover:bg-green-700 text-white transition-colors flex justify-center gap-2 items-center"
