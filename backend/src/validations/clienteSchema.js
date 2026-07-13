@@ -13,4 +13,4 @@ export const criarClienteSchema = z.object({
   telefone: z.string().max(20, "Telefone muito longo.").optional(),
   servicoContratado: z.string().max(100).optional(),
   diaVencimento: z.number().int().min(1).max(31).optional()
-});
+}).strict();
