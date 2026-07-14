@@ -1,3 +1,4 @@
+import { CookieConsent } from './components/CookieConsent';
 import AceitarConvitePage from './pages/AceitarConvitePage';
 import { useState } from 'react'
 import { Usuario } from './types/cobranca'
@@ -83,6 +84,7 @@ export default function App() {
           )
         })()}
       </ToastProvider>
+      <CookieConsent />
     </ThemeProvider>
   )
 }
