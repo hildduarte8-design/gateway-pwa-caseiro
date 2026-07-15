@@ -1,6 +1,6 @@
 import cron from 'node-cron';
 import { pool } from '../db.js';
-//import { verificarReguaCobranca } from './reguaCobranca.js';
+import { verificarReguaCobranca } from './reguaCobranca.js';
 
 async function buscarCobrancasVencendoHoje() {
   try {
@@ -45,7 +45,7 @@ export function iniciarCronCobrancas() {
       // ========================================
       console.log('[CRON] Executando: verificarReguaCobranca()');
       const resultadoRegua = await verificarReguaCobranca();
-      //console.log(`[CRON] ✅ Régua de cobrança: ${resultadoRegua.encontradas5dias} atrasos de 5 dias, ${resultadoRegua.encontradas10dias} atrasos de 10 dias`);
+      console.log(`[CRON] ✅ Régua de cobrança: ${resultadoRegua.encontradas5dias} atrasos de 5 dias, ${resultadoRegua.encontradas10dias} atrasos de 10 dias`);
 
       // ========================================
       // RESUMO FINAL DO CRON
