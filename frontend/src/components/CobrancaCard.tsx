@@ -7,9 +7,10 @@ import { useToast } from '../contexts/ToastContext';
 interface CobrancaCardProps {
   cobranca: Cobranca;
   token?: string;
+  telefoneCliente?: string; // Novo: número do cliente
 }
 
-export default function CobrancaCard({ cobranca, token }: CobrancaCardProps) {
+export default function CobrancaCard({ cobranca, token, telefoneCliente }: CobrancaCardProps) {
   const [gerandoLink, setGerandoLink] = useState(false);
   const { mostrarToast } = useToast();
   const [animarCheck, setAnimarCheck] = useState(false);
@@ -125,6 +126,69 @@ export default function CobrancaCard({ cobranca, token }: CobrancaCardProps) {
     }
   };
 
+  /**
+   * ============================================
+   * NOVO: Disparar cobranças via WhatsApp
+   * ============================================
+   */
+  const dispararWhatsApp = () => {
+    // 1. Validar se tem telefone
+    if (!telefoneCliente) {
+      mostrarToast('Número de telefone do cliente não encontrado.', 'erro');
+      return;
+    }
+
+    // 2. Sanitizar o número (remover espaços, parênteses, hífens)
+    let numero = telefoneCliente.replace(/[\s\(\)\-]/g, '');
+
+    // 3. Garantir que começa com código do Brasil (55)
+    if (!numero.startsWith('55')) {
+      if (numero.startsWith('0')) {
+        numero = numero.substring(1); // Remove o 0 do início se existir
+      }
+      numero = '55' + numero;
+    }
+
+    // 4. Validar se tem pelo menos 10 dígitos + código (55)
+    if (numero.length < 12) {
+      mostrarToast('Número de telefone inválido.', 'erro');
+      return;
+    }
+
+    // 5. Montar a mensagem
+    const valor = `R$ ${Number(cobranca.valor).toFixed(2).replace('.', ',')}`;
+    const vencimento = new Date(cobranca.vencimento).toLocaleDateString('pt-BR');
+    
+    const mensagem = `
+Olá! 👋
+
+Recebi sua solicitação de cobrança.
+
+📋 *Detalhes da Fatura:*
+• Descrição: ${cobranca.descricao}
+• Valor: ${valor}
+• Vencimento: ${vencimento}
+• Número da fatura: #${cobranca.id}
+
+🔗 *Clique para pagar:*
+${cobranca.checkoutUrl || 'Link disponível no painel'}
+
+Qualquer dúvida, estou à disposição!
+`.trim();
+
+    // 6. Codificar a mensagem para URL
+    const mensagemCodificada = encodeURIComponent(mensagem);
+
+    // 7. Montar URL do WhatsApp
+    // Usa wa.me para funcionar em desktop e mobile
+    const urlWhatsApp = `https://wa.me/${numero}?text=${mensagemCodificada}`;
+
+    // 8. Abrir o WhatsApp
+    window.open(urlWhatsApp, '_blank');
+
+    mostrarToast('WhatsApp aberto! Revise a mensagem antes de enviar.', 'sucesso');
+  };
+
   return (
     <>
       <div className={`relative rounded-xl p-6 border-2 ${config.bg} ${config.border} transition-all duration-300 hover:shadow-md flex flex-col h-full overflow-hidden`}>
@@ -187,10 +251,20 @@ export default function CobrancaCard({ cobranca, token }: CobrancaCardProps) {
             </button>
           )}
 
+          {/* NOVO: Botão de WhatsApp (aparece se não está paga e tem telefone) */}
+          {(cobranca.status === 'PENDENTE' || cobranca.status === 'ATRASADA') && telefoneCliente && (
+            <button
+              onClick={dispararWhatsApp}
+              className="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-4 rounded-lg transition-colors flex items-center justify-center gap-2"
+            >
+              💬 Cobrar via WhatsApp
+            </button>
+          )}
+
           {cobranca.status === 'PENDENTE' && (
             <button
               onClick={() => setModalReciboAberto(true)}
-              className="w-full bg-green-600 hover:bg-green-700 dark:bg-green-700 dark:hover:bg-green-600 text-white font-bold py-3 px-4 rounded-lg transition-colors flex items-center justify-center gap-2 shadow-sm"
+              className="w-full bg-gray-600 hover:bg-gray-700 dark:bg-gray-700 dark:hover:bg-gray-600 text-white font-bold py-3 px-4 rounded-lg transition-colors flex items-center justify-center gap-2 shadow-sm"
             >
               📄 Ver Recibo
             </button>
@@ -259,11 +333,11 @@ export default function CobrancaCard({ cobranca, token }: CobrancaCardProps) {
                 Fechar
               </button>
               <button
-  onClick={handleCompartilhar}
-  className="flex-1 py-3 px-2 rounded-lg font-bold bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-200 transition-colors text-sm"
->
-  Compartilhar
-</button>
+                onClick={handleCompartilhar}
+                className="flex-1 py-3 px-2 rounded-lg font-bold bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-200 transition-colors text-sm"
+              >
+                Compartilhar
+              </button>
               <button
                 onClick={gerarReciboPDF}
                 className="flex-1 py-3 px-4 rounded-lg font-bold bg-green-600 hover:bg-green-700 text-white transition-colors flex justify-center gap-2 items-center"
