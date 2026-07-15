@@ -23,6 +23,7 @@ CREATE TABLE IF NOT EXISTS cobrancas (
   valor DECIMAL(10,2) NOT NULL,
   descricao TEXT,
   status TEXT DEFAULT 'PENDENTE',
+  criado_em TIMESTAMP DEFAULT NOW(),
   checkout_url TEXT,
-  criado_em TIMESTAMP DEFAULT NOW()
+  pix_copia_cola TEXT
 );
