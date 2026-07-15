@@ -6,6 +6,14 @@ export interface Cobranca {
   vencimento: string
   status: 'PENDENTE' | 'PAGA' | 'ATRASADA' | 'CANCELADA'
   checkoutUrl?: string
+  
+  // Novos campos adicionados para não quebrar o TypeScript no WhatsApp:
+  telefone?: string
+  telefone_cliente?: string
+  nome?: string
+  nome_cliente?: string
+  pix_copia_cola?: string
+  checkout_url?: string
 }
 
 export interface Usuario {
