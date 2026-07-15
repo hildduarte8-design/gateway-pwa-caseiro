@@ -1,6 +1,6 @@
 import cron from 'node-cron';
 import { pool } from '../db.js';
-import { verificarReguaCobranca } from './reguaCobranca.js';
+import { verificarReguaCobranca } from '../jobs/reguaCobranca.js';
 
 async function buscarCobrancasVencendoHoje() {
   try {
