@@ -1,5 +1,6 @@
 import cron from 'node-cron';
 import { pool } from '../db.js';
+import { verificarReguaCobranca } from './reguaCobranca.js';
 
 async function buscarCobrancasVencendoHoje() {
   try {
@@ -29,12 +30,31 @@ export function iniciarCronCobrancas() {
   console.log('Cron de cobranças iniciado — roda às 09:00 diariamente.');
 
   cron.schedule('0 9 * * *', async () => {
-    console.log('CRON DISPARADO — aguardando integração WhatsApp Cloud API.');
+    console.log(`\n🔔 CRON DISPARADO às ${new Date().toISOString()}`);
+    
     try {
+      // ========================================
+      // JOB 1: Buscar cobranças vencendo hoje
+      // ========================================
+      console.log('[CRON] Executando: buscarCobrancasVencendoHoje()');
       const cobrancas = await buscarCobrancasVencendoHoje();
-      console.log(`Cobranças encontradas hoje: ${cobrancas.length}`);
+      console.log(`[CRON] ✅ Cobranças encontradas hoje: ${cobrancas.length}`);
+
+      // ========================================
+      // JOB 2: Verificar régua de cobrança (5/10 dias)
+      // ========================================
+      console.log('[CRON] Executando: verificarReguaCobranca()');
+      const resultadoRegua = await verificarReguaCobranca();
+      console.log(`[CRON] ✅ Régua de cobrança: ${resultadoRegua.encontradas5dias} atrasos de 5 dias, ${resultadoRegua.encontradas10dias} atrasos de 10 dias`);
+
+      // ========================================
+      // RESUMO FINAL DO CRON
+      // ========================================
+      console.log(`[CRON] Verificação completa. Próxima execução: amanhã às 09:00 UTC`);
+      console.log('');
     } catch (error) {
-      console.error('ERRO CRÍTICO no Cron:', error.message);
+      console.error('[CRON] ERRO CRÍTICO durante execução:', error.message);
+      console.error(error.stack);
     }
   });
 }
