@@ -2,51 +2,66 @@ import { pool } from '../db.js';
 
 /**
  * Controller para obter dados de uma cobrança e preparar para disparo via WhatsApp
- * GET /api/admin/cobranca/:cobrancaId/whatsapp
+ * GET /api/admin/cobranca/:clienteId/whatsapp
+ * 
+ * Busca a PRIMEIRA cobrança VENCIDA ou ATRASADA do cliente
+ * e gera o link formatado para WhatsApp
  */
 export async function obterDadosWhatsAppCobranca(req, res) {
   try {
-    const { cobrancaId } = req.params;
+    const { cobrancaId } = req.params; // Aqui é clienteId mas mantemos o param name por compatibilidade com route
 
     if (!cobrancaId || !/^\d+$/.test(cobrancaId)) {
-      return res.status(400).json({ message: 'ID de cobrança inválido.' });
+      return res.status(400).json({ success: false, message: 'ID inválido.' });
     }
 
-    // 👉 Buscar dados da cobrança + cliente
+    // 👉 Buscar a PRIMEIRA cobrança vencida/atrasada deste cliente
     const { rows } = await pool.query(
       `SELECT 
-        c.id,
+        c.id as "cobrancaId",
         c.cliente_id as "clienteId",
         c.descricao,
         c.valor,
         c.vencimento,
         c.status,
-        c.checkout_url as "checkoutUrl",
         cl.nome as "nomeCliente",
-        cl.telefone,
-        cl.email
+        cl.telefone
        FROM cobrancas c
        JOIN clientes cl ON c.cliente_id = cl.id
-       WHERE c.id = $1`,
+       WHERE cl.id = $1 
+         AND c.status IN ('PENDENTE', 'ATRASADA')
+       ORDER BY c.vencimento ASC
+       LIMIT 1`,
       [cobrancaId]
     );
 
     if (rows.length === 0) {
-      return res.status(404).json({ message: 'Cobrança não encontrada.' });
+      return res.status(404).json({ 
+        success: false, 
+        message: 'Nenhuma cobrança pendente/atrasada encontrada para este cliente.' 
+      });
     }
 
     const cobranca = rows[0];
 
-    // 👉 Validar permissão: apenas gestor (já validado no middleware exigirGestor)
-    // Montar mensagem de WhatsApp
+    // 👉 Validar telefone
+    if (!cobranca.telefone) {
+      return res.status(400).json({ 
+        success: false, 
+        message: 'Cliente não possui telefone cadastrado.' 
+      });
+    }
+
+    // 👉 Formatar data
     const dataVencimento = new Date(cobranca.vencimento).toLocaleDateString('pt-BR');
+    
+    // 👉 Montar mensagem de WhatsApp
     const statusTexto = cobranca.status === 'PAGA' ? '✅ PAGA' : 
                         cobranca.status === 'PENDENTE' ? '⏳ PENDENTE' :
                         cobranca.status === 'ATRASADA' ? '⚠️ ATRASADA' :
                         '❓ ' + cobranca.status;
 
-    const mensagemWhatsApp = `
-Olá ${cobranca.nomeCliente}! 👋
+    const mensagem = `Olá ${cobranca.nomeCliente}! 👋
 
 Informações da sua cobrança:
 
@@ -55,28 +70,37 @@ Informações da sua cobrança:
 📅 Vencimento: ${dataVencimento}
 📊 Status: ${statusTexto}
 
-${cobranca.checkoutUrl ? `💳 Pagar agora: ${cobranca.checkoutUrl}` : ''}
+Por favor, efetue o pagamento assim que possível.
 
-Qualquer dúvida, entre em contato!
-`.trim();
+Qualquer dúvida, entre em contato!`;
+
+    // 👉 Gerar link WhatsApp (encode do message)
+    const numeroWhatsApp = cobranca.telefone.replace(/\D/g, ''); // Remove tudo que não é número
+    const mensagemCodificada = encodeURIComponent(mensagem);
+    const linkWhatsApp = `https://wa.me/${numeroWhatsApp}?text=${mensagemCodificada}`;
 
     res.json({
-      message: 'Dados da cobrança obtidos com sucesso.',
+      success: true,
+      message: 'Dados de cobrança preparados com sucesso.',
       data: {
-        cobrancaId: cobranca.id,
+        cobrancaId: cobranca.cobrancaId,
         clienteId: cobranca.clienteId,
         nomeCliente: cobranca.nomeCliente,
         telefone: cobranca.telefone,
-        email: cobranca.email,
         valor: cobranca.valor,
         vencimento: dataVencimento,
         status: cobranca.status,
-        checkoutUrl: cobranca.checkoutUrl,
-        mensagemWhatsApp
+        descricao: cobranca.descricao,
+        mensagem,
+        linkWhatsApp
       }
     });
   } catch (err) {
     console.error('[cobrancaController] obterDadosWhatsAppCobranca:', err);
-    res.status(500).json({ message: 'Erro ao obter dados da cobrança.' });
+    res.status(500).json({ 
+      success: false, 
+      message: 'Erro ao obter dados da cobrança.',
+      erro: err.message 
+    });
   }
 }

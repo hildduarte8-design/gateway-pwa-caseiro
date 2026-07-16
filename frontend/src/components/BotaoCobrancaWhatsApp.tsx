@@ -2,21 +2,20 @@
  * ============================================
  * COMPONENTE: BotaoCobrancaWhatsApp
  * ============================================
- * Botão que dispara WhatsApp para cobrar cliente atrasado
+ * Botão que dispara WhatsApp para cobrar cliente
  * 
  * USO:
  * <BotaoCobrancaWhatsApp 
- *   cobrancaId={cliente.cobranca.id}
+ *   cobrancaId={cliente.id}  // ID do cliente (não cobrança)
  *   clienteNome={cliente.nome}
  *   token={token}
  * />
  */
-
 import { useState } from 'react'
 import { useToast } from '../contexts/ToastContext'
 
 interface BotaoCobrancaWhatsAppProps {
-  cobrancaId: number
+  cobrancaId: number  // Na verdade é clienteId, mas mantém compatibilidade
   clienteNome: string
   token: string
   onSucesso?: () => void
@@ -35,7 +34,6 @@ export default function BotaoCobrancaWhatsApp({
 
   const handleDisparar = async () => {
     setCarregando(true)
-
     try {
       // 1. Buscar dados formatados do backend
       const response = await fetch(
@@ -46,7 +44,8 @@ export default function BotaoCobrancaWhatsApp({
       )
 
       if (!response.ok) {
-        throw new Error('Falha ao obter dados de cobrança')
+        const errorData = await response.json()
+        throw new Error(errorData.message || 'Falha ao obter dados de cobrança')
       }
 
       const resultado = await response.json()
@@ -55,7 +54,7 @@ export default function BotaoCobrancaWhatsApp({
         throw new Error(resultado.message || 'Erro ao preparar WhatsApp')
       }
 
-      const { linkWhatsApp } = resultado.data
+      const { linkWhatsApp, descricao, valor } = resultado.data
 
       // 2. Abrir WhatsApp
       window.open(linkWhatsApp, '_blank')
@@ -83,7 +82,7 @@ export default function BotaoCobrancaWhatsApp({
     <button
       onClick={handleDisparar}
       disabled={carregando}
-      className="bg-green-500 hover:bg-green-600 disabled:bg-green-400 text-white text-sm font-bold px-3 py-2 rounded-lg transition-colors flex items-center gap-2"
+      className="bg-green-50 text-green-700 text-xs font-semibold px-3 py-2 rounded-lg hover:bg-green-100 transition-colors flex items-center gap-2"
     >
       {carregando ? (
         <>
@@ -91,7 +90,7 @@ export default function BotaoCobrancaWhatsApp({
         </>
       ) : (
         <>
-          <span>💬</span> Cobrar via WhatsApp
+          <span>💬</span> WhatsApp
         </>
       )}
     </button>
