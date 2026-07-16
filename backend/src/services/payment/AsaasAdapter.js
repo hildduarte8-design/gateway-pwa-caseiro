@@ -1,13 +1,13 @@
 /**
  * ============================================
- * ASAAS ADAPTER
- * Implementação do Payment Adapter para Asaas
+ * ASAAS ADAPTER - VERSÃO FUNCIONAL
+ * Implementação completa do Payment Adapter para Asaas
  * ============================================
- * Shell de integração pronto para desenvolvimento.
- * Será preenchido após validação de requisitos da API Asaas.
+ * Sandbox: https://sandbox.asaas.com/v3
+ * Produção: https://api.asaas.com/v3
  */
 
-import { pool } from '../../db.js'; // Ajuste o caminho se o db.js estiver em outro lugar
+import { pool } from '../../db.js';
 import { PaymentAdapter } from './PaymentAdapter.js';
 
 export class AsaasAdapter extends PaymentAdapter {
@@ -20,65 +20,213 @@ export class AsaasAdapter extends PaymentAdapter {
       );
     }
     this.apiKey = apiKey;
-    this.apiBaseUrl = 'https://api.asaas.com/v3'; // URL da API Asaas
+    // Detecta automaticamente se é Sandbox ou Produção pela key
+    this.apiBaseUrl = apiKey.includes('sandbox') 
+      ? 'https://sandbox.asaas.com/v3'
+      : 'https://api.asaas.com/v3';
+    
+    console.log(`[AsaasAdapter] Inicializado com URL: ${this.apiBaseUrl}`);
   }
 
   /**
-   * Criar checkout/pagamento via Asaas
+   * Criar cobrança via Asaas
+   * @param {Object} input - { customerId, cobrancaId, valor, descricao, vencimento, frontendUrl }
    */
   async createCheckout(input) {
     try {
-      console.warn(
-        '[AsaasAdapter.createCheckout] ⚠️ Em desenvolvimento. ' +
-        'Asaas ainda não está totalmente integrado.'
-      );
+      console.log('[AsaasAdapter.createCheckout] Iniciando criação de cobrança...', {
+        customerId: input.customerId,
+        cobrancaId: input.cobrancaId,
+        valor: input.valor,
+      });
 
-      throw new Error(
-        'Asaas adapter ainda está em desenvolvimento. ' +
-        'Use Mercado Pago por enquanto (desative a feature flag no .env).'
-      );
+      // 1. Criar ou obter customer no Asaas
+      const customerId = await this.getOrCreateCustomer(input.customerId);
 
-      /*
-      // Exemplo de como será no futuro:
-      const response = await fetch(`${this.apiBaseUrl}/payments`, {
+      // 2. Criar payment (cobrança)
+      const paymentResponse = await fetch(`${this.apiBaseUrl}/payments`, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${this.apiKey}`,
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          customer: { id: `customer-${input.customerId}` },
-          value: input.valor,
-          dueDate: new Date().toISOString().split('T')[0],
+          customer: customerId,
+          billingType: 'PIX', // Pix como padrão (menor taxa)
+          value: parseFloat(String(input.valor)),
+          dueDate: input.vencimento, // Formato: YYYY-MM-DD
           description: input.descricao || 'Cobrança',
           externalReference: `${input.customerId}-${input.cobrancaId}`,
-          notificationSettings: {
-            whatsapp: true, // Habilitar notificações WhatsApp nativas
-          },
+          notificationEnabled: true,
         }),
       });
 
+      if (!paymentResponse.ok) {
+        const errorData = await paymentResponse.json();
+        console.error('[AsaasAdapter] Erro ao criar payment:', errorData);
+        throw new Error(`Asaas retornou ${paymentResponse.status}: ${errorData.errors?.[0]?.description || 'Erro desconhecido'}`);
+      }
+
+      const payment = await paymentResponse.json();
+
+      console.log('[AsaasAdapter] Payment criado com sucesso:', {
+        paymentId: payment.id,
+        status: payment.status,
+      });
+
+      // 3. Se Pix, obter QR Code e Copia e Cola
+      let pixQrCode = null;
+      let pixPayload = null;
+
+      if (payment.billingType === 'PIX' && payment.status === 'PENDING') {
+        try {
+          const pixResponse = await fetch(`${this.apiBaseUrl}/payments/${payment.id}/pixQrCode`, {
+            method: 'GET',
+            headers: {
+              'Authorization': `Bearer ${this.apiKey}`,
+            },
+          });
+
+          if (pixResponse.ok) {
+            const pixData = await pixResponse.json();
+            pixQrCode = pixData.qrCode;
+            pixPayload = pixData.payload; // ← Copia e Cola
+            console.log('[AsaasAdapter] Pix Copia e Cola obtido');
+          }
+        } catch (pixErr) {
+          console.warn('[AsaasAdapter] Aviso ao obter Pix QR Code:', pixErr.message);
+        }
+      }
+
+      // 4. Salvar no banco de dados
+      const invoiceUrl = payment.invoiceUrl || `${this.apiBaseUrl.replace('/v3', '')}/i/${payment.id}`;
+      
+      await pool.query(
+        `UPDATE cobrancas 
+         SET checkout_url = $1, pix_copia_cola = $2 
+         WHERE id = $3`,
+        [invoiceUrl, pixPayload, input.cobrancaId]
+      );
+
+      console.log('[AsaasAdapter] Cobrança salva no banco');
+
+      return {
+        checkoutUrl: invoiceUrl,
+        paymentId: payment.id,
+        provider: 'asaas',
+        pixPayload: pixPayload,
+        status: payment.status,
+      };
+
+    } catch (err) {
+      console.error('[AsaasAdapter.createCheckout] Erro:', err);
+      throw new Error(`Erro ao criar pagamento Asaas: ${err.message}`);
+    }
+  }
+
+  /**
+   * Obter ou criar customer no Asaas
+   */
+  async getOrCreateCustomer(internalCustomerId) {
+    try {
+      // Tenta buscar customer existente
+      const buscarResponse = await fetch(
+        `${this.apiBaseUrl}/customers?externalReference=${internalCustomerId}`,
+        {
+          method: 'GET',
+          headers: {
+            'Authorization': `Bearer ${this.apiKey}`,
+          },
+        }
+      );
+
+      if (buscarResponse.ok) {
+        const data = await buscarResponse.json();
+        if (data.data && data.data.length > 0) {
+          console.log('[AsaasAdapter] Customer existente encontrado:', data.data[0].id);
+          return data.data[0].id;
+        }
+      }
+
+      // Se não existe, cria um novo
+      const criarResponse = await fetch(`${this.apiBaseUrl}/customers`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${this.apiKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          name: `Cliente ${internalCustomerId}`,
+          externalReference: String(internalCustomerId),
+          notificationByEmail: true,
+        }),
+      });
+
+      if (!criarResponse.ok) {
+        const errorData = await criarResponse.json();
+        throw new Error(`Falha ao criar customer: ${errorData.errors?.[0]?.description || 'Erro desconhecido'}`);
+      }
+
+      const customer = await criarResponse.json();
+      console.log('[AsaasAdapter] Customer criado:', customer.id);
+      return customer.id;
+
+    } catch (err) {
+      console.error('[AsaasAdapter.getOrCreateCustomer] Erro:', err);
+      throw err;
+    }
+  }
+
+  /**
+   * Consultar dados de pagamento (para obter Pix atualizado)
+   */
+  async getPaymentDetails(paymentId) {
+    try {
+      const response = await fetch(`${this.apiBaseUrl}/payments/${paymentId}`, {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${this.apiKey}`,
+        },
+      });
+
       if (!response.ok) {
-        throw new Error(`Asaas API retornou ${response.status}`);
+        throw new Error(`Asaas retornou ${response.status}`);
       }
 
       const payment = await response.json();
 
-      // Salvar URL de checkout no banco
-      await pool.query(
-        `UPDATE cobrancas SET checkout_url = $1 WHERE id = $2`,
-        [payment.invoiceUrl, input.cobrancaId]
-      );
+      // Se Pix, tentar obter o payload atualizado
+      let pixPayload = null;
+      if (payment.billingType === 'PIX') {
+        try {
+          const pixResponse = await fetch(`${this.apiBaseUrl}/payments/${paymentId}/pixQrCode`, {
+            method: 'GET',
+            headers: {
+              'Authorization': `Bearer ${this.apiKey}`,
+            },
+          });
+
+          if (pixResponse.ok) {
+            const pixData = await pixResponse.json();
+            pixPayload = pixData.payload;
+          }
+        } catch (pixErr) {
+          console.warn('[AsaasAdapter] Falha ao obter Pix atualizado');
+        }
+      }
 
       return {
-        checkoutUrl: payment.invoiceUrl,
-        preferenceId: payment.id,
-        provider: 'asaas',
+        id: payment.id,
+        status: payment.status,
+        value: payment.value,
+        invoiceUrl: payment.invoiceUrl,
+        billingType: payment.billingType,
+        pixPayload: pixPayload,
       };
-      */
+
     } catch (err) {
-      console.error('[AsaasAdapter.createCheckout]', err);
-      throw new Error(`Erro ao criar pagamento Asaas: ${err.message}`);
+      console.error('[AsaasAdapter.getPaymentDetails] Erro:', err);
+      throw err;
     }
   }
 
@@ -87,37 +235,62 @@ export class AsaasAdapter extends PaymentAdapter {
    */
   async processWebhook(payload, headers) {
     try {
-      console.warn(
-        '[AsaasAdapter.processWebhook] ⚠️ Em desenvolvimento. ' +
-        'Webhook handler ainda não implementado.'
-      );
-
-      return {
-        success: false,
-        message: 'Asaas adapter ainda está em desenvolvimento',
-        provider: 'asaas',
-      };
-
-      /*
-      // Exemplo de como será no futuro:
       const { event, payment } = payload;
 
-      // Validar assinatura HMAC
-      if (!this.validateWebhookSignature(payload, headers['x-webhook-signature'])) {
-        return { success: false, message: 'Assinatura inválida', provider: 'asaas' };
+      console.log('[AsaasAdapter.processWebhook] Webhook recebido:', {
+        event,
+        paymentId: payment?.id,
+        status: payment?.status,
+      });
+
+      if (!payment?.id || !payment?.externalReference) {
+        return {
+          success: false,
+          message: 'Payload inválido',
+          provider: 'asaas',
+        };
       }
 
-      if (event === 'payment_received') {
-        const cobrancaId = this.extractCobrancaIdFromReference(payment.externalReference);
+      // Extrair cobrancaId da referência externa
+      const partes = payment.externalReference.split('-');
+      const cobrancaId = parseInt(partes[partes.length - 1], 10);
+
+      if (isNaN(cobrancaId)) {
+        return {
+          success: false,
+          message: 'CobrancaId inválido',
+          provider: 'asaas',
+        };
+      }
+
+      // Processar por evento
+      if (event === 'payment_confirmed' || payment.status === 'CONFIRMED') {
         await pool.query(
           `UPDATE cobrancas SET status = 'PAGA' WHERE id = $1 AND status != 'PAGA'`,
           [cobrancaId]
         );
-        return { success: true, cobrancaId, status: 'PAGA', provider: 'asaas' };
+
+        console.log(`[AsaasAdapter] ✅ Cobrança ${cobrancaId} marcada como PAGA`);
+
+        return {
+          success: true,
+          cobrancaId,
+          status: 'PAGA',
+          message: 'Cobrança confirmada',
+          provider: 'asaas',
+        };
       }
-      */
+
+      return {
+        success: true,
+        cobrancaId,
+        status: payment.status,
+        message: `Event: ${event}`,
+        provider: 'asaas',
+      };
+
     } catch (err) {
-      console.error('[AsaasAdapter.processWebhook]', err);
+      console.error('[AsaasAdapter.processWebhook] Erro:', err);
       return {
         success: false,
         message: `Erro ao processar webhook: ${err.message}`,
@@ -127,17 +300,11 @@ export class AsaasAdapter extends PaymentAdapter {
   }
 
   /**
-   * Validar configuração do adapter
+   * Validar configuração
    */
   async validate() {
     try {
-      return {
-        valid: false,
-        message: 'Asaas adapter ainda está em desenvolvimento',
-      };
-
-      /*
-      const response = await fetch(`${this.apiBaseUrl}/customers`, {
+      const response = await fetch(`${this.apiBaseUrl}/accounts`, {
         method: 'GET',
         headers: {
           'Authorization': `Bearer ${this.apiKey}`,
@@ -145,13 +312,19 @@ export class AsaasAdapter extends PaymentAdapter {
       });
 
       if (response.ok) {
-        return { valid: true, message: 'Asaas conectado e funcional' };
+        const account = await response.json();
+        return {
+          valid: true,
+          message: `Asaas conectado (${account.name || 'Conta'})`,
+        };
       }
 
-      return { valid: false, message: `Asaas retornou ${response.status}` };
-      */
+      return {
+        valid: false,
+        message: `Asaas retornou ${response.status}`,
+      };
     } catch (err) {
-      console.error('[AsaasAdapter.validate]', err);
+      console.error('[AsaasAdapter.validate] Erro:', err);
       return {
         valid: false,
         message: `Erro ao validar: ${err.message}`,
@@ -162,16 +335,4 @@ export class AsaasAdapter extends PaymentAdapter {
   getProviderName() {
     return 'Asaas';
   }
-
-  /*
-  // Helpers futuros:
-  extractCobrancaIdFromReference(externalReference) {
-    const partes = externalReference.split('-');
-    return parseInt(partes[partes.length - 1], 10);
-  }
-
-  validateWebhookSignature(payload, signature) {
-    return true;
-  }
-  */
 }

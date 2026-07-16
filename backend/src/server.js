@@ -1,3 +1,4 @@
+import { obterDadosWhatsAppCobranca } from './controllers/cobrancaController.js';
 import { z } from 'zod';
 import { criarClienteSchema } from './validations/clienteSchema.js';
 import { fileTypeFromBuffer } from 'file-type';
@@ -157,6 +158,14 @@ app.get('/api/admin/analytics', autenticar, exigirGestor, async (req, res) => {
     return res.status(500).json({ message: 'Erro interno ao calcular métricas financeiras.' });
   }
 });
+
+
+// Montar a mensagem de disparo manual via WhatsApp.
+app.get('/api/admin/cobranca/:cobrancaId/whatsapp', 
+  autenticar, 
+  verificarGestor, 
+  obterDadosWhatsAppCobranca
+);
 
 // ============================================
 // ADMIN — LISTAR LOGS DE AUDITORIA
