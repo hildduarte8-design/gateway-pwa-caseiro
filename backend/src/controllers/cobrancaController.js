@@ -52,6 +52,9 @@ export async function obterDadosWhatsAppCobranca(req, res) {
       });
     }
 
+    // 👉 Converter valor para Number (pode vir como string do Postgres)
+    const valor = Number(cobranca.valor);
+
     // 👉 Formatar data
     const dataVencimento = new Date(cobranca.vencimento).toLocaleDateString('pt-BR');
     
@@ -66,7 +69,7 @@ export async function obterDadosWhatsAppCobranca(req, res) {
 Informações da sua cobrança:
 
 📋 Descrição: ${cobranca.descricao}
-💰 Valor: R$ ${cobranca.valor.toFixed(2).replace('.', ',')}
+💰 Valor: R$ ${valor.toFixed(2).replace('.', ',')}
 📅 Vencimento: ${dataVencimento}
 📊 Status: ${statusTexto}
 
@@ -87,7 +90,7 @@ Qualquer dúvida, entre em contato!`;
         clienteId: cobranca.clienteId,
         nomeCliente: cobranca.nomeCliente,
         telefone: cobranca.telefone,
-        valor: cobranca.valor,
+        valor: valor,
         vencimento: dataVencimento,
         status: cobranca.status,
         descricao: cobranca.descricao,
