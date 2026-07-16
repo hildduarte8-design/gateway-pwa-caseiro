@@ -568,33 +568,38 @@ export default function AdminPage() {
                           </div>
                         </div>
                         <div className="flex gap-2 flex-wrap">
-  {/* Botão de Notificação Push */}
-  <button onClick={() => enviarAlertaManual(cliente.id, cliente.nome)} disabled={notificandoId === cliente.id} className="bg-blue-50 text-blue-700 text-xs font-semibold px-3 py-2 rounded-lg hover:bg-blue-100 transition-colors">
-    {notificandoId === cliente.id ? 'Enviando...' : 'Notificar'}
-  </button>
+                          {/* Botão de Notificação Push */}
+                          <button onClick={() => enviarAlertaManual(cliente.id, cliente.nome)} disabled={notificandoId === cliente.id} className="bg-blue-50 text-blue-700 text-xs font-semibold px-3 py-2 rounded-lg hover:bg-blue-100 transition-colors">
+                            {notificandoId === cliente.id ? 'Enviando...' : 'Notificar'}
+                          </button>
 
-  {/* NOVO: Botão WhatsApp (aparece se tiver telefone) */}
-  {cliente.telefone && (
-    <BotaoCobrancaWhatsApp 
-      cobrancaId={cliente.id}
-      clienteNome={cliente.nome}
-      token={token || ''}
-      onSucesso={() => {
-        console.log(`WhatsApp disparado para ${cliente.nome}`);
-      }}
-    />
-  )}
+                          {/* NOVO: Botão WhatsApp (aparece se tiver telefone) */}
+                          {cliente.telefone && (
+                            <BotaoCobrancaWhatsApp 
+                              cobrancaId={cliente.id}
+                              clienteNome={cliente.nome}
+                              token={token || ''}
+                              onSucesso={() => {
+                                console.log(`WhatsApp disparado para ${cliente.nome}`);
+                              }}
+                            />
+                          )}
 
-  {/* Botão de Edição */}
-  <button onClick={() => iniciarEdicao(cliente)} className="bg-indigo-50 text-indigo-700 text-xs font-semibold px-3 py-2 rounded-lg hover:bg-indigo-100 transition-colors">
-    Editar
-  </button>
+                          {/* Botão de Edição */}
+                          <button onClick={() => iniciarEdicao(cliente)} className="bg-indigo-50 text-indigo-700 text-xs font-semibold px-3 py-2 rounded-lg hover:bg-indigo-100 transition-colors">
+                            Editar
+                          </button>
 
-  {/* Botão de Remoção */}
-  <button onClick={() => removerCliente(cliente.id, cliente.nome)} className="bg-red-50 text-red-700 text-xs font-semibold px-3 py-2 rounded-lg hover:bg-red-100 transition-colors">
-    Remover
-  </button>
-</div>
+                          {/* Botão de Remoção */}
+                          <button onClick={() => removerCliente(cliente.id, cliente.nome)} className="bg-red-50 text-red-700 text-xs font-semibold px-3 py-2 rounded-lg hover:bg-red-100 transition-colors">
+                            Remover
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
 
               {totalPaginas > 1 && (
                 <div className="flex justify-center gap-3 mt-8">

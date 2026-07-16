@@ -159,11 +159,10 @@ app.get('/api/admin/analytics', autenticar, exigirGestor, async (req, res) => {
   }
 });
 
-
 // Montar a mensagem de disparo manual via WhatsApp.
 app.get('/api/admin/cobranca/:cobrancaId/whatsapp', 
   autenticar, 
-  verificarGestor, 
+  exigirGestor,
   obterDadosWhatsAppCobranca
 );
 
