@@ -54,7 +54,7 @@ export default function BotaoCobrancaWhatsApp({
         throw new Error(resultado.message || 'Erro ao preparar WhatsApp')
       }
 
-      const { linkWhatsApp, descricao, valor } = resultado.data
+      const { linkWhatsApp } = resultado.data
 
       // 2. Abrir WhatsApp
       window.open(linkWhatsApp, '_blank')
