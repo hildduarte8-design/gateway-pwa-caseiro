@@ -64,14 +64,14 @@ export async function obterDadosWhatsAppCobranca(req, res) {
                         cobranca.status === 'ATRASADA' ? '⚠️ ATRASADA' :
                         '❓ ' + cobranca.status;
 
-    const mensagem = `Olá ${cobranca.nomeCliente}! 👋
+    const mensagem = `Olá ${cobranca.nomeCliente}!
 
-Informações da sua cobrança:
+INFORMAÇÕES DA COBRANÇA:
 
-📋 Descrição: ${cobranca.descricao}
-💰 Valor: R$ ${valor.toFixed(2).replace('.', ',')}
-📅 Vencimento: ${dataVencimento}
-📊 Status: ${statusTexto}
+Descrição: ${cobranca.descricao}
+Valor: R$ ${valor.toFixed(2).replace('.', ',')}
+Vencimento: ${dataVencimento}
+Status: ${statusTexto.replace('✅ ', '').replace('⏳ ', '').replace('⚠️ ', '').replace('❓ ', '')}
 
 Por favor, efetue o pagamento assim que possível.
 
