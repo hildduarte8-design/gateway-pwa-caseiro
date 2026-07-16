@@ -24,6 +24,7 @@ export async function obterDadosWhatsAppCobranca(req, res) {
         c.valor,
         c.vencimento,
         c.status,
+        c.checkout_url as "checkoutUrl",
         cl.nome as "nomeCliente",
         cl.telefone
        FROM cobrancas c
@@ -64,18 +65,22 @@ export async function obterDadosWhatsAppCobranca(req, res) {
                         cobranca.status === 'ATRASADA' ? '⚠️ ATRASADA' :
                         '❓ ' + cobranca.status;
 
-    const mensagem = `Olá ${cobranca.nomeCliente}!
+    const mensagem = `Olá ${cobranca.nomeCliente}! 😊
 
-INFORMAÇÕES DA COBRANÇA:
+Espero que esteja tudo bem! 
 
-Descrição: ${cobranca.descricao}
-Valor: R$ ${valor.toFixed(2).replace('.', ',')}
-Vencimento: ${dataVencimento}
-Status: ${statusTexto.replace('✅ ', '').replace('⏳ ', '').replace('⚠️ ', '').replace('❓ ', '')}
+Vou te enviar os detalhes da sua cobrança:
 
-Por favor, efetue o pagamento assim que possível.
+*Serviço:* ${cobranca.descricao}
+*Valor:* R$ ${valor.toFixed(2).replace('.', ',')}
+*Vencimento:* ${dataVencimento}
 
-Qualquer dúvida, entre em contato!`;
+Clique no link abaixo para realizar o pagamento de forma rápida e segura:
+${cobranca.checkoutUrl || 'Link de pagamento será enviado em breve'}
+
+Qualquer dúvida ou dificuldade, estamos à disposição para ajudar! 
+
+Obrigado pela confiança! 🙏`;
 
     // 👉 Gerar link WhatsApp (encode do message)
     const numeroWhatsApp = cobranca.telefone.replace(/\D/g, ''); // Remove tudo que não é número
@@ -94,6 +99,7 @@ Qualquer dúvida, entre em contato!`;
         vencimento: dataVencimento,
         status: cobranca.status,
         descricao: cobranca.descricao,
+        checkoutUrl: cobranca.checkoutUrl,
         mensagem,
         linkWhatsApp
       }
