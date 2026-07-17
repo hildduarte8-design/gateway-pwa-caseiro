@@ -570,7 +570,7 @@ app.post('/api/webhook/mercado-pago', async (req, res) => {
 // Configure esta URL no painel do Asaas: /api/webhook/asaas
 // Eventos a marcar: PAYMENT_CREATED, PAYMENT_CONFIRMED, PAYMENT_RECEIVED
 // ============================================
-aapp.post('/api/webhook/asaas', async (req, res) => {
+app.post('/api/webhook/asaas', async (req, res) => {
   try {
     // 👉 Valida que a requisição realmente veio do Asaas
     const tokenRecebido = req.headers['asaas-access-token'];
