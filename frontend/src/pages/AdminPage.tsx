@@ -1,4 +1,5 @@
 import BotaoCobrancaWhatsApp from '../components/BotaoCobrancaWhatsApp'
+import HistoricoCobrancasModal from '../components/HistoricoCobrancasModal'
 import { useState, useEffect } from 'react'
 import type { FormEvent } from 'react'
 import EmptyState from '../components/EmptyState'
@@ -63,6 +64,7 @@ export default function AdminPage() {
     cpfCnpj: '', valorMensalidade: '', // 👈 NOVOS CAMPOS — usados para criar assinatura recorrente no Asaas
   })
   const [criandoConta, setCriandoConta] = useState(false)
+  const [historicoCliente, setHistoricoCliente] = useState<{ id: number; nome: string } | null>(null)
 
   const token = localStorage.getItem('token')
 
@@ -610,6 +612,14 @@ export default function AdminPage() {
                           </div>
                         </div>
                         <div className="flex gap-2 flex-wrap">
+                          {/* Botão de Histórico de Cobranças */}
+                          <button
+                            onClick={() => setHistoricoCliente({ id: cliente.id, nome: cliente.nome })}
+                            className="bg-amber-50 text-amber-700 text-xs font-semibold px-3 py-2 rounded-lg hover:bg-amber-100 transition-colors"
+                          >
+                            📄 Cobranças
+                          </button>
+
                           {/* Botão de Notificação Push */}
                           <button onClick={() => enviarAlertaManual(cliente.id, cliente.nome)} disabled={notificandoId === cliente.id} className="bg-blue-50 text-blue-700 text-xs font-semibold px-3 py-2 rounded-lg hover:bg-blue-100 transition-colors">
                             {notificandoId === cliente.id ? 'Enviando...' : 'Notificar'}
@@ -764,6 +774,16 @@ export default function AdminPage() {
             </div>
           )}
         </div>
+      )}
+
+      {/* ============ MODAL: HISTÓRICO DE COBRANÇAS ============ */}
+      {historicoCliente && (
+        <HistoricoCobrancasModal
+          clienteId={historicoCliente.id}
+          clienteNome={historicoCliente.nome}
+          token={token || ''}
+          onClose={() => setHistoricoCliente(null)}
+        />
       )}
     </div>
   )
