@@ -2,11 +2,10 @@ import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
 import { pool } from '../db.js';
+import { AsaasAdapter } from './payment/AsaasAdapter.js';
 
 // ============================================
 // SECRET DO JWT — SEM FALLBACK FRACO
-// Se a variável de ambiente não existir, o servidor recusa subir
-// em vez de usar silenciosamente uma chave fixa e pública no código.
 // ============================================
 const JWT_SECRET = process.env.JWT_SECRET;
 if (!JWT_SECRET) {
@@ -18,9 +17,6 @@ if (!JWT_SECRET) {
 
 const SALT_ROUNDS = 10;
 
-// ============================================
-// Utilitário: hash de tokens de recuperação (não guardamos o token cru no banco)
-// ============================================
 function hashToken(token) {
   return crypto.createHash('sha256').update(token).digest('hex');
 }
@@ -88,10 +84,6 @@ export async function loginUsuario({ email, senha }) {
   };
 }
 
-// ============================================
-// VERIFICAR TOKEN — agora checa também a versão no banco
-// Lança erro se o token foi revogado (troca de senha, logout forçado, etc.)
-// ============================================
 export async function verificarToken(token) {
   const payload = jwt.verify(token, JWT_SECRET);
 
@@ -111,12 +103,6 @@ export async function verificarToken(token) {
   return payload;
 }
 
-// ============================================
-// LOGOUT FORÇADO / REVOGAR TODOS OS TOKENS DE UM USUÁRIO
-// Incrementa a versão — todo token emitido antes deixa de ser válido.
-// Use isso: ao trocar senha, ao redefinir senha via link, ou manualmente
-// (ex: botão "Sair de todos os dispositivos" ou ação de um gestor).
-// ============================================
 export async function revogarTokens(usuarioId) {
   await pool.query(
     `UPDATE usuarios SET token_version = token_version + 1 WHERE id = $1`,
@@ -129,7 +115,7 @@ export async function revogarTokens(usuarioId) {
 // ============================================
 export async function listarClientes(incluirDesativados = false) {
   const filtro = incluirDesativados ? '' : 'WHERE c.deletado_em IS NULL';
-  
+
   const { rows } = await pool.query(`
     SELECT c.id, c.nome, c.telefone, c.servico_contratado as "servicoContratado",
            c.dia_vencimento as "diaVencimento", c.foto_url as "fotoUrl", c.subscription,
@@ -144,10 +130,9 @@ export async function listarClientes(incluirDesativados = false) {
 }
 
 // ============================================
-// ADMIN — EDITAR CLIENTE (Com Patch #2: JSONB Fix)
+// ADMIN — EDITAR CLIENTE
 // ============================================
 export async function editarCliente(clienteId, { nome, telefone, servicoContratado, diaVencimento, subscription }) {
-  // ✅ Transforma o objeto em uma string JSON válida antes de mandar pro banco
   const subscriptionSerialized = subscription ? JSON.stringify(subscription) : null;
 
   const { rows } = await pool.query(
@@ -168,7 +153,7 @@ export async function editarCliente(clienteId, { nome, telefone, servicoContrata
 }
 
 // ============================================
-// ADMIN — REMOVER CLIENTE (e usuário/cobranças em cascata)
+// ADMIN — REMOVER CLIENTE (soft delete)
 // ============================================
 export async function removerCliente(clienteId) {
   const { rowCount } = await pool.query(
@@ -198,31 +183,26 @@ export async function reativarCliente(clienteId) {
 
 // ============================================
 // RECUPERAÇÃO DE SENHA — GERAR TOKEN
-// Agora salva apenas o HASH do token no banco. O token cru só existe
-// no e-mail enviado ao usuário — se o banco vazar, o token não serve pra nada.
 // ============================================
 export async function gerarTokenRecuperacao(email) {
   const { rows } = await pool.query(`SELECT id, email FROM usuarios WHERE email = $1`, [email]);
   if (rows.length === 0) {
-    return null; // Não revela se o email existe ou não (proteção contra enumeração)
+    return null;
   }
   const token = crypto.randomBytes(32).toString('hex');
   const tokenHash = hashToken(token);
-  const expira = new Date(Date.now() + 60 * 60 * 1000); // válido por 1 hora
+  const expira = new Date(Date.now() + 60 * 60 * 1000);
 
   await pool.query(
     `UPDATE usuarios SET reset_token = $1, reset_token_expira = $2 WHERE id = $3`,
     [tokenHash, expira, rows[0].id]
   );
 
-  // O token CRU (não o hash) é o que vai no link do e-mail.
   return { token, email: rows[0].email };
 }
 
 // ============================================
 // RECUPERAÇÃO DE SENHA — REDEFINIR COM O TOKEN
-// Compara o hash do token recebido com o hash salvo.
-// Ao redefinir, revoga todos os tokens JWT antigos desse usuário.
 // ============================================
 export async function redefinirSenhaComToken(token, novaSenha) {
   const tokenHash = hashToken(token);
@@ -250,8 +230,6 @@ export async function redefinirSenhaComToken(token, novaSenha) {
 
 // ============================================
 // TROCAR SENHA
-// Ao trocar, revoga todos os tokens JWT antigos — se alguém tinha
-// roubado um token antes da troca, ele para de funcionar imediatamente.
 // ============================================
 export async function trocarSenha(usuarioId, senhaAtual, novaSenha) {
   const { rows } = await pool.query(
@@ -275,14 +253,16 @@ export async function trocarSenha(usuarioId, senhaAtual, novaSenha) {
 
 // ============================================
 // ADMIN — CRIAR CLIENTE + USUÁRIO (CONTA COMPLETA)
+// Agora também cria customer + assinatura recorrente no Asaas,
+// se vierem cpfCnpj + valorMensalidade + diaVencimento.
 // ============================================
-export async function criarClienteComUsuario({ nome, telefone, servicoContratado, diaVencimento, email, senha, subscription }) {
+export async function criarClienteComUsuario({ nome, telefone, servicoContratado, diaVencimento, email, senha, subscription, cpfCnpj, valorMensalidade }) {
   const subscriptionJson = JSON.stringify(subscription || 'ativa');
 
   const clienteResult = await pool.query(
-    `INSERT INTO clientes (nome, telefone, servico_contratado, dia_vencimento, subscription)
-     VALUES ($1, $2, $3, $4, $5) RETURNING id`,
-    [nome, telefone || '', servicoContratado || null, diaVencimento || null, subscriptionJson]
+    `INSERT INTO clientes (nome, telefone, servico_contratado, dia_vencimento, subscription, cpf_cnpj, valor_mensalidade)
+     VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
+    [nome, telefone || '', servicoContratado || null, diaVencimento || null, subscriptionJson, cpfCnpj || null, valorMensalidade || null]
   );
   const clienteId = clienteResult.rows[0].id;
 
@@ -293,5 +273,25 @@ export async function criarClienteComUsuario({ nome, telefone, servicoContratado
     [clienteId, email, senhaHash]
   );
 
-  return { cliente: { id: clienteId, nome }, usuario: usuarioResult.rows[0] };
+  // 👉 Integração Asaas — só roda se veio CPF/CNPJ + valor da mensalidade + dia de vencimento
+  let asaasInfo = null;
+  if (cpfCnpj && valorMensalidade && diaVencimento) {
+    try {
+      const adapter = new AsaasAdapter(process.env.ASAAS_API_KEY);
+      asaasInfo = await adapter.createCustomerAndSubscription({
+        clienteId, nome, telefone, cpfCnpj, valorMensalidade, diaVencimento,
+        descricao: servicoContratado || 'Mensalidade - Rastreamento Veicular',
+      });
+      await pool.query(
+        `UPDATE clientes SET asaas_customer_id = $1, asaas_subscription_id = $2 WHERE id = $3`,
+        [asaasInfo.asaasCustomerId, asaasInfo.asaasSubscriptionId, clienteId]
+      );
+    } catch (err) {
+      // Não derruba o cadastro do cliente se o Asaas falhar — mas avisa claramente na resposta.
+      console.error('[criarClienteComUsuario] Cliente criado, mas Asaas falhou:', err.message);
+      asaasInfo = { erro: err.message };
+    }
+  }
+
+  return { cliente: { id: clienteId, nome }, usuario: usuarioResult.rows[0], asaas: asaasInfo };
 }
