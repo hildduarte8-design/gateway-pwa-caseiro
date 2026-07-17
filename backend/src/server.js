@@ -570,8 +570,15 @@ app.post('/api/webhook/mercado-pago', async (req, res) => {
 // Configure esta URL no painel do Asaas: /api/webhook/asaas
 // Eventos a marcar: PAYMENT_CREATED, PAYMENT_CONFIRMED, PAYMENT_RECEIVED
 // ============================================
-app.post('/api/webhook/asaas', async (req, res) => {
+aapp.post('/api/webhook/asaas', async (req, res) => {
   try {
+    // 👉 Valida que a requisição realmente veio do Asaas
+    const tokenRecebido = req.headers['asaas-access-token'];
+    if (tokenRecebido !== process.env.ASAAS_WEBHOOK_TOKEN) {
+      console.warn('[Webhook Asaas] Token inválido ou ausente.');
+      return res.status(401).json({ erro: 'Token de webhook inválido.' });
+    }
+
     const adapter = new AsaasAdapter(process.env.ASAAS_API_KEY);
     const result = await adapter.processSubscriptionWebhook(req.body);
     res.status(200).json({ received: true, ...result });

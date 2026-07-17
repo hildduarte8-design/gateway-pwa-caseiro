@@ -1,3 +1,4 @@
+// Substitui: backend/src/services/payment/AsaasAdapter.js
 /**
  * ============================================
  * ASAAS ADAPTER - VERSÃO COM ASSINATURA RECORRENTE
@@ -272,9 +273,30 @@ export class AsaasAdapter extends PaymentAdapter {
    * → replicamos essa cobrança na nossa tabela local `cobrancas`.
    */
   async processSubscriptionWebhook(payload) {
-    const { event, payment } = payload;
+    const { event, payment, subscription } = payload;
+
+    // 👉 Evento de assinatura inativada (cliente cancelou, ou Asaas suspendeu por outro motivo)
+    if (event === 'SUBSCRIPTION_INACTIVATED') {
+      if (!subscription?.id) {
+        return { success: false, message: 'Payload sem subscription.id' };
+      }
+
+      const { rows } = await pool.query(
+        `UPDATE clientes SET subscription = $1 WHERE asaas_subscription_id = $2 RETURNING id, nome`,
+        [JSON.stringify('inativa'), subscription.id]
+      );
+
+      if (rows.length === 0) {
+        console.warn('[Asaas Webhook] Nenhum cliente local encontrado para subscription', subscription.id);
+        return { success: false, message: 'Cliente não encontrado para esta assinatura.' };
+      }
+
+      console.warn(`[Asaas Webhook] ⚠️ Assinatura inativada: cliente "${rows[0].nome}" (ID #${rows[0].id}). Verifique manualmente.`);
+      return { success: true, message: `Assinatura do cliente "${rows[0].nome}" marcada como inativa.` };
+    }
+
     if (!payment?.id) {
-      return { success: false, message: 'Payload sem payment.id' };
+      return { success: false, message: `Evento ${event} ignorado (sem payment.id, não tratado).` };
     }
 
     if (event === 'PAYMENT_CREATED') {
