@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { criarClienteSchema } from './validations/clienteSchema.js';
 import { fileTypeFromBuffer } from 'file-type';
 import { getPaymentAdapter } from './services/payment/paymentFactory.js';
+import { AsaasAdapter } from './services/payment/AsaasAdapter.js';
 import helmet from 'helmet';
 import { registrarUsuario, loginUsuario, verificarToken, atualizarFotoPerfil, trocarSenha, criarClienteComUsuario, listarClientes, editarCliente, removerCliente, reativarCliente, gerarTokenRecuperacao, redefinirSenhaComToken } from './services/authService.js';
 import { Resend } from 'resend';
@@ -17,6 +18,8 @@ import { iniciarCronCobrancas } from './services/cronService.js';
 import multer from 'multer';
 import rateLimit from 'express-rate-limit';
 import pg from 'pg';
+import crypto from 'crypto';
+import { addDays } from 'date-fns';
 
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -102,26 +105,18 @@ app.post('/api/auth/foto', autenticar, upload.single('foto'), async (req, res) =
       return res.status(400).json({ message: 'Nenhuma imagem enviada' });
     }
 
-    // --- INÍCIO DA VALIDAÇÃO DE SEGURANÇA (MAGIC BYTES) ---
-    // Lê os primeiros bytes do arquivo para descobrir o tipo verdadeiro
     const tipoReal = await fileTypeFromBuffer(req.file.buffer);
-    
-    // Bloqueia se não conseguir ler ou se não for uma imagem (ex: scripts ocultos)
+
     if (!tipoReal || !tipoReal.mime.startsWith('image/')) {
-      return res.status(400).json({ 
-        message: 'Formato inválido ou arquivo malicioso detectado. Envie apenas imagens reais.' 
+      return res.status(400).json({
+        message: 'Formato inválido ou arquivo malicioso detectado. Envie apenas imagens reais.'
       });
     }
-    // --- FIM DA VALIDAÇÃO ---
 
     const clienteId = req.usuario.clienteId;
-    
-    // 👉 NOVO: Pegamos a extensão real e blindada (ex: 'png', 'jpg')
     const extensaoSegura = tipoReal.ext;
-    
-    // 👉 NOVO: Passamos a extensão segura para a função de upload
     const fotoUrl = await uploadFotoPerfil(req.file.buffer, clienteId, extensaoSegura);
-    
+
     await atualizarFotoPerfil(clienteId, fotoUrl);
     res.json({ fotoUrl });
   } catch (err) {
@@ -160,8 +155,8 @@ app.get('/api/admin/analytics', autenticar, exigirGestor, async (req, res) => {
 });
 
 // Montar a mensagem de disparo manual via WhatsApp.
-app.get('/api/admin/cobranca/:cobrancaId/whatsapp', 
-  autenticar, 
+app.get('/api/admin/cobranca/:cobrancaId/whatsapp',
+  autenticar,
   exigirGestor,
   obterDadosWhatsAppCobranca
 );
@@ -187,16 +182,16 @@ app.get('/api/admin/logs', autenticar, exigirGestor, async (req, res) => {
 
 // ============================================
 // ADMIN — CRIAR NOVA CONTA (autenticado, via painel) — COM AUDITORIA
+// Agora aceita cpfCnpj + valorMensalidade para criar assinatura no Asaas.
 // ============================================
 app.post('/api/admin/clientes', autenticar, exigirGestor, async (req, res) => {
   try {
     const dadosValidados = criarClienteSchema.parse(req.body);
-    const { nome, telefone, servicoContratado, diaVencimento, email, senha } = dadosValidados;
+    const { nome, telefone, servicoContratado, diaVencimento, email, senha, cpfCnpj, valorMensalidade } = dadosValidados;
 
     const resultado = await criarClienteComUsuario({
-      nome, telefone, servicoContratado,
-      diaVencimento: diaVencimento ? parseInt(diaVencimento) : null,
-      email, senha, subscription: 'ativa',
+      nome, telefone, servicoContratado, diaVencimento,
+      email, senha, subscription: 'ativa', cpfCnpj, valorMensalidade,
     });
 
     await registrarLog(req.usuario.userId, 'CRIAR_CLIENTE', `Criou a conta do cliente "${nome}" (email: ${email}).`);
@@ -204,12 +199,11 @@ app.post('/api/admin/clientes', autenticar, exigirGestor, async (req, res) => {
     res.status(201).json({ message: 'Conta criada com sucesso.', data: resultado });
   } catch (err) {
     console.error('[POST /api/admin/clientes]', err);
-    
-    // 👈 NOVO: Resposta chique e segura (Flatten)
+
     if (err.name === 'ZodError') {
-      return res.status(400).json({ 
-        message: 'Dados inválidos.', 
-        erros: err.flatten().fieldErrors 
+      return res.status(400).json({
+        message: 'Dados inválidos.',
+        erros: err.flatten().fieldErrors
       });
     }
 
@@ -263,7 +257,6 @@ app.get('/api/admin/exportar-clientes', autenticar, exigirGestor, async (req, re
     res.attachment('clientes-gateway.csv');
     res.send(csv);
 
-    // 👉 AUDITORIA
     await registrarLog(req.usuario.userId, 'EXPORTAR_DADOS', 'Gerou um relatório CSV com a lista de clientes.');
   } catch (err) {
     console.error('[GET /api/admin/exportar-clientes]', err);
@@ -284,7 +277,7 @@ app.put('/api/admin/clientes/:id', autenticar, exigirGestor, async (req, res) =>
       servicoContratado: z.string().max(100).optional(),
       diaVencimento: z.coerce.number().int().min(1).max(31).optional(),
       subscription: z.string().optional()
-    }).strict(); // 👈 NOVO: Bloqueio de Mass Assignment também na edição!
+    }).strict();
 
     const dadosValidados = editarClienteSchema.parse(req.body);
     const { nome, telefone, servicoContratado, diaVencimento, subscription } = dadosValidados;
@@ -296,12 +289,11 @@ app.put('/api/admin/clientes/:id', autenticar, exigirGestor, async (req, res) =>
     res.json({ message: 'Cliente atualizado com sucesso.', data: cliente });
   } catch (err) {
     console.error('[PUT /api/admin/clientes/:id]', err);
-    
-    // 👈 NOVO: Resposta chique e segura (Flatten)
+
     if (err.name === 'ZodError') {
-      return res.status(400).json({ 
-        message: 'Dados inválidos.', 
-        erros: err.flatten().fieldErrors 
+      return res.status(400).json({
+        message: 'Dados inválidos.',
+        erros: err.flatten().fieldErrors
       });
     }
 
@@ -317,7 +309,6 @@ app.delete('/api/admin/clientes/:id', autenticar, exigirGestor, async (req, res)
     const { id } = req.params;
     await removerCliente(id);
 
-    // 👉 AUDITORIA
     await registrarLog(req.usuario.userId, 'REMOVER_CLIENTE', `Removeu definitivamente o cliente ID #${id} do sistema.`);
 
     res.json({ message: 'Cliente removido com sucesso.' });
@@ -335,7 +326,6 @@ app.put('/api/admin/clientes/:id/reativar', autenticar, exigirGestor, async (req
     const { id } = req.params;
     const cliente = await reativarCliente(id);
 
-    // 👉 AUDITORIA
     await registrarLog(req.usuario.userId, 'REATIVAR_CLIENTE', `Reativou o cliente "${cliente.nome}" (ID #${id}).`);
 
     res.json({ message: 'Cliente reativado com sucesso.', data: cliente });
@@ -353,7 +343,6 @@ app.post('/api/admin/notificar/:clienteId', autenticar, exigirGestor, async (req
     const { clienteId } = req.params;
     const result = await simulateDueNotifications({ customerId: clienteId, modo: 'lote' });
 
-    // 👉 AUDITORIA
     await registrarLog(req.usuario.userId, 'NOTIFICAR_WHATSAPP', `Disparou um alerta manual de cobrança para o cliente ID #${clienteId}`);
 
     res.json({ message: 'Notificação enviada.', data: result });
@@ -501,14 +490,14 @@ app.get('/api/cobrancas/:customerId', autenticar, async (req, res) => {
 app.post('/api/gerar-pagamento', autenticar, async (req, res) => {
   try {
     const { customerId, cobrancaId } = req.body;
-    
+
     if (!customerId || !cobrancaId) {
       return res.status(400).json({ message: 'customerId e cobrancaId são obrigatórios.' });
     }
 
     const ehDonoDaConta = String(req.usuario.clienteId) === String(customerId);
     const ehGestor = req.usuario.role === 'gestor';
-    
+
     if (!ehDonoDaConta && !ehGestor) {
       return res.status(403).json({ message: 'Você não tem permissão para gerar pagamento para esse cliente.' });
     }
@@ -547,7 +536,7 @@ app.post('/api/gerar-pagamento', autenticar, async (req, res) => {
 });
 
 // ============================================
-// 5. WEBHOOK (NOVA FÁBRICA DE PAGAMENTOS E ESCUDO)
+// 5. WEBHOOK MERCADO PAGO (fábrica de pagamentos genérica)
 // ============================================
 app.post('/api/webhook/mercado-pago', async (req, res) => {
   try {
@@ -562,17 +551,33 @@ app.post('/api/webhook/mercado-pago', async (req, res) => {
 
     if (result.status === 'PAGA' && result.cobrancaId) {
       await registrarLog(
-        null, 
-        'LIQUIDACAO_PIX', 
+        null,
+        'LIQUIDACAO_PIX',
         `Fatura ID #${result.cobrancaId} liquidada automaticamente via webhook (${result.provider}).`
       );
     }
-    
+
   } catch (error) {
     console.error('[ERRO NO WEBHOOK]', error);
     if (!res.headersSent) {
       res.status(500).json({ erro: 'Erro interno no webhook.' });
     }
+  }
+});
+
+// ============================================
+// 5B. WEBHOOK ASAAS — eventos de ASSINATURA (novas cobranças recorrentes)
+// Configure esta URL no painel do Asaas: /api/webhook/asaas
+// Eventos a marcar: PAYMENT_CREATED, PAYMENT_CONFIRMED, PAYMENT_RECEIVED
+// ============================================
+app.post('/api/webhook/asaas', async (req, res) => {
+  try {
+    const adapter = new AsaasAdapter(process.env.ASAAS_API_KEY);
+    const result = await adapter.processSubscriptionWebhook(req.body);
+    res.status(200).json({ received: true, ...result });
+  } catch (err) {
+    console.error('[POST /api/webhook/asaas]', err);
+    res.status(500).json({ erro: 'Erro ao processar webhook do Asaas.' });
   }
 });
 
@@ -610,8 +615,6 @@ app.post('/api/forcar-pagamento', autenticar, exigirGestor, async (req, res) => 
 // ============================================
 // AUTH — REGISTRAR USUÁRIO ( SISTEMA DE CONVITES )
 // ============================================
-import crypto from 'crypto';
-import { addDays } from 'date-fns';
 
 // 1. GESTOR ENVIA CONVITE
 app.post('/api/admin/clientes/:clienteId/enviar-invite', autenticar, async (req, res) => {
@@ -640,13 +643,13 @@ app.post('/api/admin/clientes/:clienteId/enviar-invite', autenticar, async (req,
     );
 
     const inviteLink = `${process.env.FRONTEND_URL}/aceitar-convite?token=${inviteToken}`;
-    
-    // 👑 WHITE-LABEL: Template de e-mail usando o nome dinâmico do negócio
-    await enviarEmailComNodemailer(
-      email,
-      `Você foi convidado para usar o ${NOMINAL_APP_NAME}`,
-      `Clique no link abaixo para criar sua conta:\n\n${inviteLink}\n\nEste link expira em 7 dias.`
-    );
+
+    await resend.emails.send({
+      from: SENDER_EMAIL_DISPLAY,
+      to: email,
+      subject: `Você foi convidado para usar o ${NOMINAL_APP_NAME}`,
+      html: `<p>Clique no link abaixo para criar sua conta:</p><p><a href="${inviteLink}">${inviteLink}</a></p><p>Este link expira em 7 dias.</p>`,
+    });
 
     res.json({ mensagem: 'Invite enviado com sucesso' });
   } catch (err) {
@@ -667,7 +670,7 @@ app.post('/api/auth/registrar-com-invite', async (req, res) => {
     );
 
     if (inviteResult.rows.length === 0) return res.status(400).json({ erro: 'Token inválido' });
-    
+
     const invite = inviteResult.rows[0];
     if (invite.usado) return res.status(400).json({ erro: 'Invite já utilizado' });
     if (new Date() > new Date(invite.expira_em)) return res.status(400).json({ erro: 'Invite expirado' });
@@ -742,7 +745,6 @@ app.post('/api/auth/esqueci-senha', loginLimiter, async (req, res) => {
     if (resultado) {
       const linkReset = `${FRONTEND_URL}?resetToken=${resultado.token}`;
       try {
-        // 👑 WHITE-LABEL: Assunto e cabeçalho HTML injetando a variável dinâmica do app
         await resend.emails.send({
           from: SENDER_EMAIL_DISPLAY,
           to: resultado.email,

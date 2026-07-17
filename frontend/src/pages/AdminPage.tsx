@@ -1,5 +1,6 @@
 import BotaoCobrancaWhatsApp from '../components/BotaoCobrancaWhatsApp'
 import { useState, useEffect } from 'react'
+import type { FormEvent } from 'react'
 import EmptyState from '../components/EmptyState'
 
 interface ClienteAdmin {
@@ -59,6 +60,7 @@ export default function AdminPage() {
   const [mostrarFormNovaConta, setMostrarFormNovaConta] = useState(false)
   const [novaContaForm, setNovaContaForm] = useState({
     nome: '', telefone: '', servicoContratado: '', diaVencimento: '', email: '', senha: '',
+    cpfCnpj: '', valorMensalidade: '', // 👈 NOVOS CAMPOS — usados para criar assinatura recorrente no Asaas
   })
   const [criandoConta, setCriandoConta] = useState(false)
 
@@ -279,7 +281,7 @@ export default function AdminPage() {
     }
   }
 
-  const handleCriarConta = async (e: React.FormEvent) => {
+  const handleCriarConta = async (e: FormEvent) => {
     e.preventDefault()
     setCriandoConta(true)
     setMensagem(null)
@@ -300,8 +302,20 @@ export default function AdminPage() {
         }
         throw new Error(mensagem)
       }
-      setMensagem({ tipo: 'sucesso', texto: `Conta de "${novaContaForm.nome}" criada com sucesso!` })
-      setNovaContaForm({ nome: '', telefone: '', servicoContratado: '', diaVencimento: '', email: '', senha: '' })
+
+      // 👇 Avisa o gestor se o cliente foi criado mas a assinatura Asaas falhou
+      if (data.data?.asaas?.erro) {
+        setMensagem({
+          tipo: 'erro',
+          texto: `Cliente "${novaContaForm.nome}" criado, mas a assinatura no Asaas falhou: ${data.data.asaas.erro}`
+        })
+      } else if (data.data?.asaas) {
+        setMensagem({ tipo: 'sucesso', texto: `Conta de "${novaContaForm.nome}" criada com assinatura recorrente no Asaas!` })
+      } else {
+        setMensagem({ tipo: 'sucesso', texto: `Conta de "${novaContaForm.nome}" criada com sucesso!` })
+      }
+
+      setNovaContaForm({ nome: '', telefone: '', servicoContratado: '', diaVencimento: '', email: '', senha: '', cpfCnpj: '', valorMensalidade: '' })
       setMostrarFormNovaConta(false)
       buscarClientes()
       buscarAnalytics()
@@ -458,12 +472,37 @@ export default function AdminPage() {
                   <input
                     type="number"
                     min={1}
-                    max={31}
+                    max={28}
                     value={novaContaForm.diaVencimento}
                     onChange={(e) => setNovaContaForm({ ...novaContaForm, diaVencimento: e.target.value })}
                     className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-sm focus:border-indigo-500 focus:outline-none"
                   />
                 </div>
+
+                {/* 👇 NOVO: CPF/CNPJ — necessário para o Asaas criar o customer */}
+                <div>
+                  <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1">CPF/CNPJ</label>
+                  <input
+                    value={novaContaForm.cpfCnpj}
+                    onChange={(e) => setNovaContaForm({ ...novaContaForm, cpfCnpj: e.target.value })}
+                    placeholder="Somente números"
+                    className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-sm focus:border-indigo-500 focus:outline-none"
+                  />
+                </div>
+
+                {/* 👇 NOVO: Valor da mensalidade — necessário para criar a assinatura recorrente */}
+                <div>
+                  <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1">Valor Mensalidade (R$)</label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    value={novaContaForm.valorMensalidade}
+                    onChange={(e) => setNovaContaForm({ ...novaContaForm, valorMensalidade: e.target.value })}
+                    className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-sm focus:border-indigo-500 focus:outline-none"
+                  />
+                </div>
+
                 <div>
                   <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1">Email</label>
                   <input
@@ -486,6 +525,9 @@ export default function AdminPage() {
                   />
                 </div>
               </div>
+              <p className="text-xs text-gray-500 dark:text-gray-400">
+                Preenchendo CPF/CNPJ, Valor Mensalidade e Dia de Vencimento, o sistema cria automaticamente uma assinatura recorrente no Asaas para este cliente.
+              </p>
               <button type="submit" disabled={criandoConta} className="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold px-4 py-2 rounded-lg transition disabled:opacity-50">
                 {criandoConta ? 'Criando...' : 'Criar Conta'}
               </button>
@@ -573,9 +615,9 @@ export default function AdminPage() {
                             {notificandoId === cliente.id ? 'Enviando...' : 'Notificar'}
                           </button>
 
-                          {/* NOVO: Botão WhatsApp (aparece se tiver telefone) */}
+                          {/* Botão WhatsApp (aparece se tiver telefone) */}
                           {cliente.telefone && (
-                            <BotaoCobrancaWhatsApp 
+                            <BotaoCobrancaWhatsApp
                               cobrancaId={cliente.id}
                               clienteNome={cliente.nome}
                               token={token || ''}
