@@ -130,39 +130,92 @@ export async function listarClientes(incluirDesativados = false) {
 }
 
 // ============================================
-// ADMIN — EDITAR CLIENTE
+// ADMIN — EDITAR CLIENTE (Com Sincronização Segura Asaas)
 // ============================================
-export async function editarCliente(clienteId, { nome, telefone, servicoContratado, diaVencimento, subscription }) {
+export async function editarCliente(clienteId, { nome, telefone, servicoContratado, diaVencimento, subscription, cpfCnpj, valorMensalidade }) {
   const subscriptionSerialized = subscription ? JSON.stringify(subscription) : null;
 
+  // 1. Segurança: Busca os IDs do Asaas para saber o que precisa ser atualizado lá
+  const busca = await pool.query(
+    `SELECT asaas_customer_id, asaas_subscription_id FROM clientes WHERE id = $1 AND deletado_em IS NULL`,
+    [clienteId]
+  );
+
+  if (busca.rows.length === 0) {
+    throw new Error('Cliente não encontrado ou está desativado.');
+  }
+
+  const { asaas_customer_id, asaas_subscription_id } = busca.rows[0];
+
+  // 2. Segurança de Sincronismo: Atualiza Asaas PRIMEIRO. Se falhar, aborta tudo.
+  try {
+    const adapter = new AsaasAdapter(process.env.ASAAS_API_KEY);
+
+    // Se o cliente existe no Asaas e estamos mudando dados pessoais
+    if (asaas_customer_id && (nome || telefone || cpfCnpj)) {
+      await adapter.atualizarCustomer(asaas_customer_id, { nome, telefone, cpfCnpj });
+    }
+
+    // Se o cliente tem assinatura no Asaas e estamos mudando valores de cobrança
+    if (asaas_subscription_id && (valorMensalidade || diaVencimento)) {
+      await adapter.atualizarSubscription(asaas_subscription_id, { valorMensalidade, diaVencimento });
+    }
+  } catch (error) {
+    console.error('[editarCliente] Erro de sincronização Asaas:', error.message);
+    throw new Error('Falha de segurança/comunicação com o Asaas. Nenhuma alteração foi salva para evitar que seu painel mostre um valor e o Asaas cobre outro.');
+  }
+
+  // 3. Se o Asaas deu OK, atualizamos o banco de dados local com proteção contra SQL Injection
   const { rows } = await pool.query(
     `UPDATE clientes
      SET nome = COALESCE($1, nome),
          telefone = COALESCE($2, telefone),
          servico_contratado = COALESCE($3, servico_contratado),
          dia_vencimento = COALESCE($4, dia_vencimento),
-         subscription = COALESCE($5, subscription)
-     WHERE id = $6
-     RETURNING id, nome, telefone, servico_contratado as "servicoContratado", dia_vencimento as "diaVencimento", subscription`,
-    [nome, telefone, servicoContratado, diaVencimento, subscriptionSerialized, clienteId]
+         subscription = COALESCE($5, subscription),
+         cpf_cnpj = COALESCE($6, cpf_cnpj),
+         valor_mensalidade = COALESCE($7, valor_mensalidade)
+     WHERE id = $8
+     RETURNING id, nome, telefone, servico_contratado as "servicoContratado", dia_vencimento as "diaVencimento", valor_mensalidade as "valorMensalidade"`,
+    [nome, telefone, servicoContratado, diaVencimento, subscriptionSerialized, cpfCnpj, valorMensalidade, clienteId]
   );
-  if (rows.length === 0) {
-    throw new Error('Cliente não encontrado.');
-  }
+
   return rows[0];
 }
 
 // ============================================
-// ADMIN — REMOVER CLIENTE (soft delete)
+// ADMIN — REMOVER CLIENTE - SOFT DELETE (e usuário/cobranças em cascata)
 // ============================================
 export async function removerCliente(clienteId) {
-  const { rowCount } = await pool.query(
-    `UPDATE clientes SET deletado_em = NOW() WHERE id = $1 AND deletado_em IS NULL`,
+  // 1. Busca os dados do cliente para pegar o ID da assinatura no Asaas
+  const { rows } = await pool.query(
+    `SELECT asaas_subscription_id FROM clientes WHERE id = $1 AND deletado_em IS NULL`,
     [clienteId]
   );
-  if (rowCount === 0) {
+
+  if (rows.length === 0) {
     throw new Error('Cliente não encontrado ou já está desativado.');
   }
+
+  const asaasSubscriptionId = rows[0].asaas_subscription_id;
+
+ // 2. Se o cliente tiver uma assinatura ativa no Asaas, cancela ela PRIMEIRO
+  if (asaasSubscriptionId) {
+    try {
+      const adapter = new AsaasAdapter(process.env.ASAAS_API_KEY);
+      await adapter.cancelarSubscription(asaasSubscriptionId);
+    } catch (error) {
+      console.error('Erro ao cancelar assinatura no Asaas:', error);
+      throw new Error('Falha ao cancelar assinatura no Asaas. O cliente não foi removido localmente para evitar dessincronização.');
+    }
+  }
+
+  // 3. Só faz o soft delete no banco local se o Asaas deu OK (ou se não tinha assinatura)
+  await pool.query(
+    `UPDATE clientes SET deletado_em = NOW() WHERE id = $1`,
+    [clienteId]
+  );
+
   return true;
 }
 
