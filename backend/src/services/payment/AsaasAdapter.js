@@ -1,7 +1,6 @@
-// Substitui: backend/src/services/payment/AsaasAdapter.js
 /**
  * ============================================
- * ASAAS ADAPTER - VERSÃO COM ASSINATURA RECORRENTE
+ * ASAAS ADAPTER - VERSÃO COM ASSINATURA RECORRENTE E SEGURANÇA
  * ============================================
  * Sandbox: https://sandbox.asaas.com/v3
  * Produção: https://api.asaas.com/v3
@@ -200,9 +199,6 @@ export class AsaasAdapter extends PaymentAdapter {
 
   /**
    * Cria (ou reaproveita) um customer no Asaas e uma ASSINATURA recorrente.
-   * Diferente de createCheckout() (1 cobrança avulsa), este método cria uma
-   * subscription: o Asaas passa a gerar cobranças sozinho todo mês, e nos
-   * avisa via webhook (evento PAYMENT_CREATED) para sincronizarmos.
    */
   async createCustomerAndSubscription({ clienteId, nome, telefone, cpfCnpj, valorMensalidade, diaVencimento, descricao }) {
     try {
@@ -269,8 +265,6 @@ export class AsaasAdapter extends PaymentAdapter {
 
   /**
    * Processa eventos de SUBSCRIPTION vindos do webhook do Asaas.
-   * PAYMENT_CREATED = Asaas gerou uma nova cobrança dentro da assinatura
-   * → replicamos essa cobrança na nossa tabela local `cobrancas`.
    */
   async processSubscriptionWebhook(payload) {
     const { event, payment, subscription } = payload;
@@ -440,6 +434,114 @@ export class AsaasAdapter extends PaymentAdapter {
         message: `Erro ao processar webhook: ${err.message}`,
         provider: 'asaas',
       };
+    }
+  }
+
+  /**
+   * ==========================================
+   * MÉTODOS DE SEGURANÇA E SINCRONIZAÇÃO
+   * ==========================================
+   */
+
+  /**
+   * Cancela uma assinatura recorrente no Asaas.
+   */
+  async cancelarSubscription(subscriptionId) {
+    try {
+      console.log('[AsaasAdapter] Cancelando assinatura:', subscriptionId);
+      const response = await fetch(`${this.apiBaseUrl}/subscriptions/${subscriptionId}`, {
+        method: 'DELETE',
+        headers: {
+          'Authorization': `Bearer ${this.apiKey}`
+        }
+      });
+
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data.errors?.[0]?.description || 'Erro ao cancelar assinatura no Asaas');
+      }
+      console.log('[AsaasAdapter] ✅ Assinatura cancelada com sucesso.');
+      return true;
+    } catch (err) {
+      console.error('[AsaasAdapter.cancelarSubscription] Erro:', err);
+      throw err;
+    }
+  }
+
+  /**
+   * Atualiza os dados pessoais do customer no Asaas.
+   */
+  async atualizarCustomer(customerId, { nome, telefone, cpfCnpj }) {
+    try {
+      console.log('[AsaasAdapter] Atualizando customer:', customerId);
+      const body = {};
+      if (nome) body.name = nome;
+      if (telefone) body.mobilePhone = telefone.replace(/\D/g, ''); // Garante só números
+      if (cpfCnpj) body.cpfCnpj = cpfCnpj.replace(/\D/g, ''); // Garante só números
+
+      if (Object.keys(body).length === 0) return; // Nada a atualizar
+
+      // Asaas utiliza POST para atualizar entidades já existentes
+      const response = await fetch(`${this.apiBaseUrl}/customers/${customerId}`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${this.apiKey}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(body)
+      });
+
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data.errors?.[0]?.description || 'Erro ao atualizar customer no Asaas');
+      }
+      console.log('[AsaasAdapter] ✅ Customer atualizado com sucesso.');
+      return true;
+    } catch (err) {
+      console.error('[AsaasAdapter.atualizarCustomer] Erro:', err);
+      throw err;
+    }
+  }
+
+  /**
+   * Atualiza valor ou vencimento da assinatura recorrente no Asaas.
+   */
+  async atualizarSubscription(subscriptionId, { valorMensalidade, diaVencimento }) {
+    try {
+      console.log('[AsaasAdapter] Atualizando assinatura:', subscriptionId);
+      const body = {};
+      if (valorMensalidade) body.value = parseFloat(valorMensalidade);
+
+      if (diaVencimento) {
+        const hoje = new Date();
+        const diaSeguro = Math.min(diaVencimento, 28);
+        let proximoVencimento = new Date(hoje.getFullYear(), hoje.getMonth(), diaSeguro);
+        if (proximoVencimento <= hoje) {
+          proximoVencimento = new Date(hoje.getFullYear(), hoje.getMonth() + 1, diaSeguro);
+        }
+        body.nextDueDate = proximoVencimento.toISOString().split('T')[0];
+      }
+
+      if (Object.keys(body).length === 0) return;
+
+      const response = await fetch(`${this.apiBaseUrl}/subscriptions/${subscriptionId}`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${this.apiKey}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(body)
+      });
+
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data.errors?.[0]?.description || 'Erro ao atualizar assinatura no Asaas');
+      }
+      console.log('[AsaasAdapter] ✅ Assinatura atualizada com sucesso.');
+      return true;
+    } catch (err) {
+      console.error('[AsaasAdapter.atualizarSubscription] Erro:', err);
+      throw err;
     }
   }
 
