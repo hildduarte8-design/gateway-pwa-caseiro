@@ -1,5 +1,5 @@
-import BotaoCobrancaWhatsApp from '../components/BotaoCobrancaWhatsApp'
 import HistoricoCobrancasModal from '../components/HistoricoCobrancasModal'
+import MenuAcoesCliente from '../components/MenuAcoesCliente'
 import { useState, useEffect } from 'react'
 import type { FormEvent } from 'react'
 import EmptyState from '../components/EmptyState'
@@ -14,6 +14,10 @@ interface ClienteAdmin {
   email: string | null
   usuarioId: number | null
   deletadoEm?: string | null
+  asaasCustomerId?: string | null
+  cpfCnpj?: string | null
+  valorMensalidade?: number | null
+  temCobrancaAtrasada?: boolean
 }
 
 interface AnalyticsStats {
@@ -212,6 +216,8 @@ export default function AdminPage() {
       telefone: cliente.telefone,
       servicoContratado: cliente.servicoContratado || '',
       diaVencimento: cliente.diaVencimento || undefined,
+      cpfCnpj: cliente.cpfCnpj || '',
+      valorMensalidade: cliente.valorMensalidade || undefined,
     })
     setMensagem(null)
   }
@@ -585,12 +591,30 @@ export default function AdminPage() {
                           <input
                             type="number"
                             min={1}
-                            max={31}
+                            max={28}
                             value={formEdicao.diaVencimento ?? ''}
                             onChange={(e) => setFormEdicao({ ...formEdicao, diaVencimento: e.target.value ? parseInt(e.target.value) : undefined })}
                             className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-sm"
                           />
+                          <input
+                            value={formEdicao.cpfCnpj || ''}
+                            onChange={(e) => setFormEdicao({ ...formEdicao, cpfCnpj: e.target.value })}
+                            placeholder="CPF/CNPJ"
+                            className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-sm"
+                          />
+                          <input
+                            type="number"
+                            step="0.01"
+                            min="0"
+                            value={formEdicao.valorMensalidade ?? ''}
+                            onChange={(e) => setFormEdicao({ ...formEdicao, valorMensalidade: e.target.value ? parseFloat(e.target.value) : undefined })}
+                            placeholder="Valor Mensalidade (R$)"
+                            className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-sm"
+                          />
                         </div>
+                        <p className="text-xs text-gray-500 dark:text-gray-400">
+                          Alterar CPF/CNPJ, valor ou dia de vencimento atualiza automaticamente a assinatura no Asaas.
+                        </p>
                         <div className="flex gap-2">
                           <button onClick={() => salvarEdicao(cliente.id)} disabled={salvando} className="bg-indigo-600 text-white text-sm font-semibold px-4 py-2 rounded-lg">
                             {salvando ? 'Salvando...' : 'Salvar'}
@@ -603,7 +627,15 @@ export default function AdminPage() {
                     ) : (
                       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                         <div>
-                          <p className="font-bold text-gray-800 dark:text-white">{cliente.nome}</p>
+                          <div className="flex items-center gap-2">
+                            <p className="font-bold text-gray-800 dark:text-white">{cliente.nome}</p>
+                            {!cliente.asaasCustomerId && (
+                              <span title="Sem assinatura configurada no Asaas" className="text-xs">🧾⚠️</span>
+                            )}
+                            {cliente.temCobrancaAtrasada && (
+                              <span title="Cliente com cobrança atrasada" className="text-xs">🔴</span>
+                            )}
+                          </div>
                           <p className="text-sm text-gray-500">{cliente.email}</p>
                           <div className="text-xs text-gray-600 dark:text-gray-400 mt-1">
                             <span>{cliente.telefone || '—'}</span>
@@ -620,32 +652,17 @@ export default function AdminPage() {
                             📄 Cobranças
                           </button>
 
-                          {/* Botão de Notificação Push */}
-                          <button onClick={() => enviarAlertaManual(cliente.id, cliente.nome)} disabled={notificandoId === cliente.id} className="bg-blue-50 text-blue-700 text-xs font-semibold px-3 py-2 rounded-lg hover:bg-blue-100 transition-colors">
-                            {notificandoId === cliente.id ? 'Enviando...' : 'Notificar'}
-                          </button>
-
-                          {/* Botão WhatsApp (aparece se tiver telefone) */}
-                          {cliente.telefone && (
-                            <BotaoCobrancaWhatsApp
-                              cobrancaId={cliente.id}
-                              clienteNome={cliente.nome}
-                              token={token || ''}
-                              onSucesso={() => {
-                                console.log(`WhatsApp disparado para ${cliente.nome}`);
-                              }}
-                            />
-                          )}
-
-                          {/* Botão de Edição */}
-                          <button onClick={() => iniciarEdicao(cliente)} className="bg-indigo-50 text-indigo-700 text-xs font-semibold px-3 py-2 rounded-lg hover:bg-indigo-100 transition-colors">
-                            Editar
-                          </button>
-
-                          {/* Botão de Remoção */}
-                          <button onClick={() => removerCliente(cliente.id, cliente.nome)} className="bg-red-50 text-red-700 text-xs font-semibold px-3 py-2 rounded-lg hover:bg-red-100 transition-colors">
-                            Remover
-                          </button>
+                          {{/* Menu de 3 pontinhos: Notificar, WhatsApp, Editar, Remover */}
+                          <MenuAcoesCliente
+                            clienteId={cliente.id}
+                            clienteNome={cliente.nome}
+                            telefone={cliente.telefone}
+                            token={token || ''}
+                            notificando={notificandoId === cliente.id}
+                            onNotificar={() => enviarAlertaManual(cliente.id, cliente.nome)}
+                            onEditar={() => iniciarEdicao(cliente)}
+                            onRemover={() => removerCliente(cliente.id, cliente.nome)}
+                          />
                         </div>
                       </div>
                     )}
