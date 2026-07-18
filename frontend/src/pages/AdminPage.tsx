@@ -209,21 +209,7 @@ export default function AdminPage() {
     }
   }, [abaAtiva])
 
-  // ============ EDIÇÃO DE CLIENTE ============
-  const iniciarEdicao = (cliente: ClienteAdmin) => {
-    setEditandoId(cliente.id)
-    setFormEdicao({
-      nome: cliente.nome,
-      telefone: cliente.telefone,
-      servicoContratado: cliente.servicoContratado || '',
-      diaVencimento: cliente.diaVencimento || undefined,
-      cpfCnpj: cliente.cpfCnpj || '',
-      valorMensalidade: cliente.valorMensalidade || undefined,
-    })
-    setMensagem(null)
-  }
-
-  const cancelarEdicao = () => {
+    const cancelarEdicao = () => {
     setEditandoId(null)
     setFormEdicao({})
   }
@@ -662,7 +648,7 @@ export default function AdminPage() {
   clienteId={cliente.id}
   clienteNome={cliente.nome}
   telefone={cliente.telefone}
-  token={token}
+  token={token || ''}
   notificando={notificandoId === cliente.id}
   subscription={cliente.subscription}
   diaVencimento={cliente.diaVencimento}
