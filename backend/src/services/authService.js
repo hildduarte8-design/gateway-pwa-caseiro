@@ -226,18 +226,44 @@ export async function removerCliente(clienteId) {
 }
 
 // ============================================
-// ADMIN — REATIVAR CLIENTE (desfaz soft-delete)
+// ADMIN — REATIVAR CLIENTE (desfaz soft-delete E reativa assinatura Asaas)
 // ============================================
 export async function reativarCliente(clienteId) {
+  // 1. Busca o cliente desativado e seus dados Asaas
   const { rows } = await pool.query(
-    `UPDATE clientes SET deletado_em = NULL WHERE id = $1 AND deletado_em IS NOT NULL
-     RETURNING id, nome`,
+    `SELECT id, nome, asaas_subscription_id, cpf_cnpj, valor_mensalidade, dia_vencimento
+     FROM clientes WHERE id = $1 AND deletado_em IS NOT NULL`,
     [clienteId]
   );
+
   if (rows.length === 0) {
     throw new Error('Cliente não encontrado ou já está ativo.');
   }
-  return rows[0];
+
+  const cliente = rows[0];
+
+  // 2. Se o cliente tinha uma assinatura, tenta reativá-la no Asaas
+  if (cliente.asaas_subscription_id) {
+    try {
+      const adapter = new AsaasAdapter(process.env.ASAAS_API_KEY);
+      await adapter.reativarSubscription(cliente.asaas_subscription_id);
+      console.log(`[reativarCliente] ✅ Assinatura reativada no Asaas para cliente ${cliente.nome}`);
+    } catch (error) {
+      console.error('[reativarCliente] Erro ao reativar assinatura:', error.message);
+      // ⚠️ Nota: não bloqueamos a reativação local se Asaas falhar
+      // Pois pode ser que a subscription foi deletada e precisa ser recriada (missão futura #3)
+      console.warn(`[reativarCliente] ⚠️ Assinatura pode precisar de ação manual no Asaas para ${cliente.nome}`);
+    }
+  }
+
+  // 3. Reativa o cliente localmente
+  const { rows: reativatedRows } = await pool.query(
+    `UPDATE clientes SET deletado_em = NULL WHERE id = $1
+     RETURNING id, nome, subscription`,
+    [clienteId]
+  );
+
+  return reativatedRows[0];
 }
 
 // ============================================
@@ -353,4 +379,54 @@ export async function criarClienteComUsuario({ nome, telefone, servicoContratado
   }
 
   return { cliente: { id: clienteId, nome }, usuario: usuarioResult.rows[0], asaas: asaasInfo };
+}
+
+// ============================================
+// ADMIN — REATIVAR ASSINATURA COM NOVO DIA DE VENCIMENTO
+// Cole isto no FINAL do seu authService.js (após criarClienteComUsuario)
+// ============================================
+export async function reativarComNovaData(clienteId, diaVencimento) {
+  // 1. Busca o cliente e seus dados Asaas
+  const { rows } = await pool.query(
+    `SELECT id, nome, asaas_subscription_id, subscription
+     FROM clientes WHERE id = $1`,
+    [clienteId]
+  );
+
+  if (rows.length === 0) {
+    throw new Error('Cliente não encontrado.');
+  }
+
+  const cliente = rows[0];
+
+  // 2. Se o cliente tem assinatura no Asaas, reativa com nova data
+  if (cliente.asaas_subscription_id) {
+    try {
+      const adapter = new AsaasAdapter(process.env.ASAAS_API_KEY);
+      
+      // Reativa a assinatura (status = ACTIVE)
+      await adapter.reativarSubscription(cliente.asaas_subscription_id);
+      
+      // Atualiza o dia de vencimento
+      await adapter.atualizarSubscription(cliente.asaas_subscription_id, { diaVencimento });
+      
+      console.log(`[reativarComNovaData] ✅ Assinatura reativada e data atualizada para cliente ${cliente.nome}`);
+    } catch (error) {
+      console.error('[reativarComNovaData] Erro ao reativar/atualizar assinatura:', error.message);
+      throw new Error(`Erro ao reativar assinatura no Asaas: ${error.message}`);
+    }
+  } else {
+    throw new Error('Este cliente não possui assinatura Asaas configurada.');
+  }
+
+  // 3. Atualiza o banco local: marca como 'ativa' e atualiza dia de vencimento
+  const { rows: reativatedRows } = await pool.query(
+    `UPDATE clientes 
+     SET subscription = $1, dia_vencimento = $2
+     WHERE id = $3
+     RETURNING id, nome, subscription, dia_vencimento`,
+    [JSON.stringify('ativa'), diaVencimento, clienteId]
+  );
+
+  return reativatedRows[0];
 }

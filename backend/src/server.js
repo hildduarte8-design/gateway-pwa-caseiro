@@ -341,6 +341,36 @@ app.put('/api/admin/clientes/:id/reativar', autenticar, exigirGestor, async (req
 });
 
 // ============================================
+// ADMIN — REATIVAR ASSINATURA ASAAS (COM NOVO DIA) — COM AUDITORIA
+// Cole isto após a rota /api/admin/clientes/:id/reativar (linha ~372 do seu server.js)
+// ============================================
+app.put('/api/admin/clientes/:id/reativar-assinatura', autenticar, exigirGestor, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { diaVencimento } = req.body;
+
+    // Validação básica
+    if (!diaVencimento || typeof diaVencimento !== 'number') {
+      return res.status(400).json({ message: 'diaVencimento (1-28) é obrigatório.' });
+    }
+
+    if (diaVencimento < 1 || diaVencimento > 28) {
+      return res.status(400).json({ message: 'Use um dia entre 1 e 28.' });
+    }
+
+    // Chama o novo método do authService
+    const cliente = await reativarComNovaData(id, diaVencimento);
+
+    await registrarLog(req.usuario.userId, 'REATIVAR_ASSINATURA', `Reativou a assinatura do cliente "${cliente.nome}" (ID #${id}) com vencimento dia ${diaVencimento}.`);
+
+    res.json({ message: 'Assinatura reativada com sucesso.', data: cliente });
+  } catch (err) {
+    console.error('[PUT /api/admin/clientes/:id/reativar-assinatura]', err);
+    res.status(500).json({ message: err.message || 'Erro ao reativar assinatura.' });
+  }
+});
+
+// ============================================
 // ADMIN — ENVIAR ALERTA MANUAL DE VENCIMENTO — COM AUDITORIA
 // ============================================
 app.post('/api/admin/notificar/:clienteId', autenticar, exigirGestor, async (req, res) => {

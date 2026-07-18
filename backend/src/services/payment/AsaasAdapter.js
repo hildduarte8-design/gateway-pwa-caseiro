@@ -469,7 +469,38 @@ export class AsaasAdapter extends PaymentAdapter {
   }
 
   /**
+   * Reativa uma assinatura recorrente que foi cancelada no Asaas.
+   * 🔄 Usa PUT com status='ACTIVE' para reativar.
+   */
+  async reativarSubscription(subscriptionId) {
+    try {
+      console.log('[AsaasAdapter] Reativando assinatura:', subscriptionId);
+      const response = await fetch(`${this.apiBaseUrl}/subscriptions/${subscriptionId}`, {
+        method: 'PUT',
+        headers: {
+          'Authorization': `Bearer ${this.apiKey}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          status: 'ACTIVE'
+        })
+      });
+
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data.errors?.[0]?.description || 'Erro ao reativar assinatura no Asaas');
+      }
+      console.log('[AsaasAdapter] ✅ Assinatura reativada com sucesso.');
+      return true;
+    } catch (err) {
+      console.error('[AsaasAdapter.reativarSubscription] Erro:', err);
+      throw err;
+    }
+  }
+
+  /**
    * Atualiza os dados pessoais do customer no Asaas.
+   * 📝 Usa POST para atualizar dados (nome, telefone, cpf)
    */
   async atualizarCustomer(customerId, { nome, telefone, cpfCnpj }) {
     try {
@@ -481,7 +512,7 @@ export class AsaasAdapter extends PaymentAdapter {
 
       if (Object.keys(body).length === 0) return; // Nada a atualizar
 
-      // Asaas utiliza POST para atualizar entidades já existentes
+      // Asaas utiliza POST para atualizar dados de customer
       const response = await fetch(`${this.apiBaseUrl}/customers/${customerId}`, {
         method: 'POST',
         headers: {
@@ -505,6 +536,7 @@ export class AsaasAdapter extends PaymentAdapter {
 
   /**
    * Atualiza valor ou vencimento da assinatura recorrente no Asaas.
+   * 📝 Usa POST para atualizar dados (valor, data)
    */
   async atualizarSubscription(subscriptionId, { valorMensalidade, diaVencimento }) {
     try {
@@ -524,6 +556,7 @@ export class AsaasAdapter extends PaymentAdapter {
 
       if (Object.keys(body).length === 0) return;
 
+      // Asaas utiliza POST para atualizar dados de subscription
       const response = await fetch(`${this.apiBaseUrl}/subscriptions/${subscriptionId}`, {
         method: 'POST',
         headers: {

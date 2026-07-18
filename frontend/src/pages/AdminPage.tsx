@@ -1,3 +1,4 @@
+import ModalReativarAssinatura from '../components/ModalReativarAssinatura'
 import HistoricoCobrancasModal from '../components/HistoricoCobrancasModal'
 import MenuAcoesCliente from '../components/MenuAcoesCliente'
 import { useState, useEffect } from 'react'
@@ -227,7 +228,7 @@ export default function AdminPage() {
     setFormEdicao({})
   }
 
-  const salvarEdicao = async (clienteId: number) => {
+ const salvarEdicao = async (clienteId: number) => {
     setSalvando(true)
     setMensagem(null)
     try {
@@ -243,8 +244,12 @@ export default function AdminPage() {
       if (!response.ok) throw new Error(data.message || 'Erro ao salvar')
       setMensagem({ tipo: 'sucesso', texto: 'Cliente atualizado com sucesso!' })
       setEditandoId(null)
-      buscarClientes()
-      buscarAnalytics()
+      
+      // 👇 ADICIONE ISTO:
+      await buscarClientes()
+      // Isso recarrega a lista inteira, e o asaasCustomerId fica atualizado no state
+      
+      await buscarAnalytics()
     } catch (err: any) {
       setMensagem({ tipo: 'erro', texto: err.message || 'Erro ao salvar alterações.' })
     } finally {
@@ -654,15 +659,21 @@ export default function AdminPage() {
 
                           {/* Menu de 3 pontinhos: Notificar, WhatsApp, Editar, Remover */}
                           <MenuAcoesCliente
-                            clienteId={cliente.id}
-                            clienteNome={cliente.nome}
-                            telefone={cliente.telefone}
-                            token={token || ''}
-                            notificando={notificandoId === cliente.id}
-                            onNotificar={() => enviarAlertaManual(cliente.id, cliente.nome)}
-                            onEditar={() => iniciarEdicao(cliente)}
-                            onRemover={() => removerCliente(cliente.id, cliente.nome)}
-                          />
+  clienteId={cliente.id}
+  clienteNome={cliente.nome}
+  telefone={cliente.telefone}
+  token={token}
+  notificando={notificando === cliente.id}
+  subscription={cliente.subscription}
+  diaVencimento={cliente.diaVencimento}
+  onNotificar={() => notificarCliente(cliente.id)}
+  onEditar={() => {
+    setEditandoId(cliente.id)
+    setFormEdicao(cliente)
+  }}
+  onRemover={() => confirmarRemocao(cliente.id)}
+  onReativarAssinatura={buscarClientes}  // 👈 Recarrega lista após reativar
+/>
                         </div>
                       </div>
                     )}

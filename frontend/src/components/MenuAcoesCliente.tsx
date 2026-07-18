@@ -1,13 +1,6 @@
-/**
- * ============================================
- * COMPONENTE: MenuAcoesCliente
- * ============================================
- * Menu de 3 pontinhos (kebab) com as ações secundárias
- * do cliente: Notificar, WhatsApp, Editar, Remover.
- * Fecha automaticamente ao clicar fora dele.
- */
 import { useState, useRef, useEffect } from 'react'
 import BotaoCobrancaWhatsApp from './BotaoCobrancaWhatsApp'
+import ModalReativarAssinatura from './ModalReativarAssinatura'
 
 interface MenuAcoesClienteProps {
   clienteId: number
@@ -15,9 +8,12 @@ interface MenuAcoesClienteProps {
   telefone: string
   token: string
   notificando: boolean
+  subscription?: string | null // 'ativa' ou 'inativa'
+  diaVencimento?: number | null
   onNotificar: () => void
   onEditar: () => void
   onRemover: () => void
+  onReativarAssinatura: () => void // Callback pra recarregar após reativar
 }
 
 export default function MenuAcoesCliente({
@@ -26,12 +22,20 @@ export default function MenuAcoesCliente({
   telefone,
   token,
   notificando,
+  subscription,
+  diaVencimento,
   onNotificar,
   onEditar,
   onRemover,
+  onReativarAssinatura,
 }: MenuAcoesClienteProps) {
   const [aberto, setAberto] = useState(false)
+  const [modalAberto, setModalAberto] = useState(false)
+  const [carregandoModal, setCarregandoModal] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
+
+  // Verifica se assinatura está inativa
+  const assinaturaInativa = subscription === 'inativa' || (typeof subscription === 'string' && JSON.parse(subscription) === 'inativa')
 
   useEffect(() => {
     function fecharAoClicarFora(event: MouseEvent) {
@@ -45,51 +49,88 @@ export default function MenuAcoesCliente({
     return () => document.removeEventListener('mousedown', fecharAoClicarFora)
   }, [aberto])
 
+  const handleReativarClick = () => {
+    setAberto(false)
+    setModalAberto(true)
+  }
+
+  const handleModalReativar = () => {
+    setCarregandoModal(true)
+    setTimeout(() => {
+      setCarregandoModal(false)
+      onReativarAssinatura() // Callback pra recarregar dados
+    }, 1000) // Simula delay da API
+  }
+
   return (
-    <div className="relative" ref={menuRef}>
-      <button
-        onClick={() => setAberto(!aberto)}
-        className="w-9 h-9 flex items-center justify-center rounded-lg bg-gray-50 dark:bg-slate-800 text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-slate-700 transition-colors text-lg font-bold"
-        aria-label="Mais ações"
-      >
-        ⋮
-      </button>
+    <>
+      <div className="relative" ref={menuRef}>
+        <button
+          onClick={() => setAberto(!aberto)}
+          className="w-9 h-9 flex items-center justify-center rounded-lg bg-gray-50 dark:bg-slate-800 text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-slate-700 transition-colors text-lg font-bold"
+          aria-label="Mais ações"
+        >
+          ⋮
+        </button>
 
-      {aberto && (
-        <div className="absolute right-0 mt-2 w-48 bg-white dark:bg-slate-800 border border-gray-100 dark:border-slate-700 rounded-lg shadow-lg z-20 py-1 flex flex-col">
-          <button
-            onClick={() => { onNotificar(); setAberto(false) }}
-            disabled={notificando}
-            className="text-left px-4 py-2 text-sm text-blue-700 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-slate-700 transition-colors"
-          >
-            {notificando ? 'Enviando...' : '🔔 Notificar'}
-          </button>
+        {aberto && (
+          <div className="absolute right-0 mt-2 w-48 bg-white dark:bg-slate-800 border border-gray-100 dark:border-slate-700 rounded-lg shadow-lg z-20 py-1 flex flex-col">
+            <button
+              onClick={() => { onNotificar(); setAberto(false) }}
+              disabled={notificando}
+              className="text-left px-4 py-2 text-sm text-blue-700 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-slate-700 transition-colors disabled:opacity-50"
+            >
+              {notificando ? 'Enviando...' : '🔔 Notificar'}
+            </button>
 
-          {telefone && (
-            <div className="px-2 py-1" onClick={() => setAberto(false)}>
-              <BotaoCobrancaWhatsApp
-                cobrancaId={clienteId}
-                clienteNome={clienteNome}
-                token={token}
-              />
-            </div>
-          )}
+            {telefone && (
+              <div className="px-2 py-1" onClick={() => setAberto(false)}>
+                <BotaoCobrancaWhatsApp
+                  cobrancaId={clienteId}
+                  clienteNome={clienteNome}
+                  token={token}
+                />
+              </div>
+            )}
 
-          <button
-            onClick={() => { onEditar(); setAberto(false) }}
-            className="text-left px-4 py-2 text-sm text-indigo-700 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-slate-700 transition-colors"
-          >
-            ✏️ Editar
-          </button>
+            {assinaturaInativa && (
+              <button
+                onClick={handleReativarClick}
+                className="text-left px-4 py-2 text-sm text-green-700 dark:text-green-400 hover:bg-green-50 dark:hover:bg-slate-700 transition-colors font-medium border-t border-gray-100 dark:border-slate-700"
+              >
+                🔄 Reativar Cobrança
+              </button>
+            )}
 
-          <button
-            onClick={() => { onRemover(); setAberto(false) }}
-            className="text-left px-4 py-2 text-sm text-red-700 dark:text-red-400 hover:bg-red-50 dark:hover:bg-slate-700 transition-colors"
-          >
-            🗑️ Remover
-          </button>
-        </div>
+            <button
+              onClick={() => { onEditar(); setAberto(false) }}
+              className="text-left px-4 py-2 text-sm text-indigo-700 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-slate-700 transition-colors"
+            >
+              ✏️ Editar
+            </button>
+
+            <button
+              onClick={() => { onRemover(); setAberto(false) }}
+              className="text-left px-4 py-2 text-sm text-red-700 dark:text-red-400 hover:bg-red-50 dark:hover:bg-slate-700 transition-colors"
+            >
+              🗑️ Remover
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* Modal de Reativação */}
+      {modalAberto && (
+        <ModalReativarAssinatura
+          clienteId={clienteId}
+          clienteNome={clienteNome}
+          diaAtual={diaVencimento || 28}
+          token={token}
+          onReativar={handleModalReativar}
+          onFechar={() => setModalAberto(false)}
+          loading={carregandoModal}
+        />
       )}
-    </div>
+    </>
   )
 }
