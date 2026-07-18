@@ -275,14 +275,19 @@ app.put('/api/admin/clientes/:id', autenticar, exigirGestor, async (req, res) =>
       nome: z.string().min(3, "O nome deve ter pelo menos 3 caracteres.").max(100, "O nome é muito longo.").optional(),
       telefone: z.string().max(20, "Telefone muito longo.").optional(),
       servicoContratado: z.string().max(100).optional(),
-      diaVencimento: z.coerce.number().int().min(1).max(31).optional(),
-      subscription: z.string().optional()
+      diaVencimento: z.coerce.number().int().min(1).max(28, "Use um dia entre 1 e 28.").optional(),
+      subscription: z.string().optional(),
+      cpfCnpj: z.string()
+                .transform((v) => v.replace(/\D/g, ''))
+                .refine((v) => v.length === 11 || v.length === 14, "CPF deve ter 11 dígitos ou CNPJ 14 dígitos.")
+                .optional(),
+      valorMensalidade: z.coerce.number().positive("O valor deve ser maior que zero.").max(100000).optional(),
     }).strict();
 
     const dadosValidados = editarClienteSchema.parse(req.body);
-    const { nome, telefone, servicoContratado, diaVencimento, subscription } = dadosValidados;
+    const { nome, telefone, servicoContratado, diaVencimento, subscription, cpfCnpj, valorMensalidade } = dadosValidados;
 
-    const cliente = await editarCliente(id, { nome, telefone, servicoContratado, diaVencimento, subscription });
+    const cliente = await editarCliente(id, { nome, telefone, servicoContratado, diaVencimento, subscription, cpfCnpj, valorMensalidade });
 
     await registrarLog(req.usuario.userId, 'EDITAR_CLIENTE', `Alterou os dados cadastrais do cliente ID #${id} para Nome: "${nome}"`);
 

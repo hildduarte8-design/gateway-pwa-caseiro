@@ -120,7 +120,13 @@ export async function listarClientes(incluirDesativados = false) {
     SELECT c.id, c.nome, c.telefone, c.servico_contratado as "servicoContratado",
            c.dia_vencimento as "diaVencimento", c.foto_url as "fotoUrl", c.subscription,
            c.deletado_em as "deletadoEm",
-           u.email, u.id as "usuarioId"
+           c.asaas_customer_id as "asaasCustomerId",
+           c.cpf_cnpj as "cpfCnpj",
+           c.valor_mensalidade as "valorMensalidade",
+           u.email, u.id as "usuarioId",
+           EXISTS (
+             SELECT 1 FROM cobrancas cb WHERE cb.cliente_id = c.id AND cb.status = 'ATRASADA'
+           ) as "temCobrancaAtrasada"
     FROM clientes c
     LEFT JOIN usuarios u ON u.cliente_id = c.id
     ${filtro}
