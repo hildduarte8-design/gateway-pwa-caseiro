@@ -1,4 +1,4 @@
-import ModalReativarAssinatura from '../components/ModalReativarAssinatura'
+
 import HistoricoCobrancasModal from '../components/HistoricoCobrancasModal'
 import MenuAcoesCliente from '../components/MenuAcoesCliente'
 import { useState, useEffect } from 'react'
@@ -663,16 +663,16 @@ export default function AdminPage() {
   clienteNome={cliente.nome}
   telefone={cliente.telefone}
   token={token}
-  notificando={notificando === cliente.id}
+  notificando={notificandoId === cliente.id}
   subscription={cliente.subscription}
   diaVencimento={cliente.diaVencimento}
-  onNotificar={() => notificarCliente(cliente.id)}
+  onNotificar={() => enviarAlertaManual(cliente.id, cliente.nome)}
   onEditar={() => {
     setEditandoId(cliente.id)
     setFormEdicao(cliente)
   }}
-  onRemover={() => confirmarRemocao(cliente.id)}
-  onReativarAssinatura={buscarClientes}  // 👈 Recarrega lista após reativar
+  onRemover={() => removerCliente(cliente.id, cliente.nome)}
+  onReativarAssinatura={buscarClientes}
 />
                         </div>
                       </div>
