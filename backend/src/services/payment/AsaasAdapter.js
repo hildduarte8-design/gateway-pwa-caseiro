@@ -20,8 +20,8 @@ export class AsaasAdapter extends PaymentAdapter {
     }
     this.apiKey = apiKey;
 
-    // Se a chave contem "sandbox", usa URL sandbox. Senão, usa produção.
-    this.isSandbox = apiKey.toLowerCase().includes('sandbox');
+    // Detecta sandbox pelo prefixo da chave ($aact_ = sandbox, sk_live_ = produção)
+this.isSandbox = apiKey.startsWith('$aact_') || apiKey.toLowerCase().includes('sandbox');
     this.apiBaseUrl = this.isSandbox
       ? 'https://sandbox.asaas.com/v3'
       : 'https://api.asaas.com/v3';
