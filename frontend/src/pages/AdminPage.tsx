@@ -652,7 +652,7 @@ export default function AdminPage() {
                             📄 Cobranças
                           </button>
 
-                          {{/* Menu de 3 pontinhos: Notificar, WhatsApp, Editar, Remover */}
+                          {/* Menu de 3 pontinhos: Notificar, WhatsApp, Editar, Remover */}
                           <MenuAcoesCliente
                             clienteId={cliente.id}
                             clienteNome={cliente.nome}
