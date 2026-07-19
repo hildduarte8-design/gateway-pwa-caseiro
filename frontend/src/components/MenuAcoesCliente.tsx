@@ -35,7 +35,17 @@ export default function MenuAcoesCliente({
   const menuRef = useRef<HTMLDivElement>(null)
 
   // Verifica se assinatura está inativa
-  const assinaturaInativa = subscription === 'inativa' || (typeof subscription === 'string' && JSON.parse(subscription) === 'inativa')
+  const assinaturaInativa = (() => {
+  try {
+    // Se vier como JSON string: '{"subscription":"inativa"}' ou '"inativa"'
+    const parsed = typeof subscription === 'string' ? JSON.parse(subscription) : subscription
+    return parsed === 'inativa' || parsed?.subscription === 'inativa'
+  } catch {
+    // Se vier como string pura: 'inativa'
+    return subscription === 'inativa'
+  }
+})()
+
 
   useEffect(() => {
     function fecharAoClicarFora(event: MouseEvent) {
