@@ -166,7 +166,7 @@ export default function AdminPage() {
         throw new Error(errorText || 'Erro ao reativar')
       }
 
-      const data = await response.json()
+      await response.json()
       setMensagem({ tipo: 'sucesso', texto: `Cliente "${nome}" reativado com sucesso!` })
       await buscarClientesDesativados()
       await buscarClientes()
@@ -238,7 +238,7 @@ export default function AdminPage() {
         throw new Error(errorText || 'Erro ao salvar')
       }
 
-      const data = await response.json()
+      await response.json()
       setMensagem({ tipo: 'sucesso', texto: 'Cliente atualizado com sucesso!' })
       setEditandoId(null)
 
@@ -268,7 +268,7 @@ export default function AdminPage() {
         throw new Error(errorText || 'Erro ao remover')
       }
 
-      const data = await response.json()
+      await response.json()
       setMensagem({ tipo: 'sucesso', texto: `Cliente "${nome}" removido.` })
       await buscarClientes()
       await buscarAnalytics()
@@ -292,7 +292,7 @@ export default function AdminPage() {
         throw new Error(errorText || 'Erro ao notificar')
       }
 
-      const data = await response.json()
+      await response.json()
       setMensagem({ tipo: 'sucesso', texto: `Alerta enviado para ${nome}.` })
     } catch (err: any) {
       setMensagem({ tipo: 'erro', texto: err.message || 'Erro ao enviar alerta.' })
