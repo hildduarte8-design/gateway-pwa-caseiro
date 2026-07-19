@@ -2,7 +2,7 @@
  * ============================================
  * ASAAS ADAPTER - VERSÃO COM ASSINATURA RECORRENTE E SEGURANÇA
  * ============================================
- * Sandbox: https://sandbox.asaas.com/v3
+ * Sandbox: https://api-sandbox.asaas.com/v3
  * Produção: https://api.asaas.com/v3
  */
 
@@ -20,10 +20,12 @@ export class AsaasAdapter extends PaymentAdapter {
     }
     this.apiKey = apiKey;
 
-    // Se a chave contem "sandbox", usa URL sandbox. Senão, usa produção.
-    this.isSandbox = apiKey.toLowerCase().includes('sandbox');
+    // 🔧 Detecta sandbox pelo prefixo correto da chave Asaas
+    this.isSandbox = apiKey.startsWith('$aact_hmlg_') || apiKey.toLowerCase().includes('sandbox');
+
+    // 🔧 URL CORRIGIDA: api-sandbox (o domínio "sandbox.asaas.com" é o painel/login, não a API)
     this.apiBaseUrl = this.isSandbox
-      ? 'https://sandbox.asaas.com/v3'
+      ? 'https://api-sandbox.asaas.com/v3'
       : 'https://api.asaas.com/v3';
 
     console.log(`[AsaasAdapter] Inicializado - Ambiente: ${this.isSandbox ? 'SANDBOX' : 'PRODUÇÃO'}`);
@@ -61,7 +63,7 @@ export class AsaasAdapter extends PaymentAdapter {
       const paymentResponse = await fetch(`${this.apiBaseUrl}/payments`, {
         method: 'POST',
         headers: {
-          'Authorization': `Bearer ${this.apiKey}`,
+          'access_token': this.apiKey,
           'Content-Type': 'application/json',
         },
         body: JSON.stringify(paymentPayload),
@@ -95,7 +97,7 @@ export class AsaasAdapter extends PaymentAdapter {
             `${this.apiBaseUrl}/payments/${payment.id}/pixQrCode`,
             {
               method: 'GET',
-              headers: { 'Authorization': `Bearer ${this.apiKey}` },
+              headers: { 'access_token': this.apiKey },
             }
           );
 
@@ -149,7 +151,7 @@ export class AsaasAdapter extends PaymentAdapter {
         `${this.apiBaseUrl}/customers?externalReference=${internalCustomerId}`,
         {
           method: 'GET',
-          headers: { 'Authorization': `Bearer ${this.apiKey}` },
+          headers: { 'access_token': this.apiKey },
         }
       );
 
@@ -166,7 +168,7 @@ export class AsaasAdapter extends PaymentAdapter {
       const criarResponse = await fetch(`${this.apiBaseUrl}/customers`, {
         method: 'POST',
         headers: {
-          'Authorization': `Bearer ${this.apiKey}`,
+          'access_token': this.apiKey,
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
@@ -206,7 +208,7 @@ export class AsaasAdapter extends PaymentAdapter {
       const customerResp = await fetch(`${this.apiBaseUrl}/customers`, {
         method: 'POST',
         headers: {
-          'Authorization': `Bearer ${this.apiKey}`,
+          'access_token': this.apiKey,
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
@@ -234,7 +236,7 @@ export class AsaasAdapter extends PaymentAdapter {
       const subResp = await fetch(`${this.apiBaseUrl}/subscriptions`, {
         method: 'POST',
         headers: {
-          'Authorization': `Bearer ${this.apiKey}`,
+          'access_token': this.apiKey,
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
@@ -334,7 +336,7 @@ export class AsaasAdapter extends PaymentAdapter {
 
       const response = await fetch(`${this.apiBaseUrl}/payments/${paymentId}`, {
         method: 'GET',
-        headers: { 'Authorization': `Bearer ${this.apiKey}` },
+        headers: { 'access_token': this.apiKey },
       });
 
       if (!response.ok) {
@@ -350,7 +352,7 @@ export class AsaasAdapter extends PaymentAdapter {
             `${this.apiBaseUrl}/payments/${paymentId}/pixQrCode`,
             {
               method: 'GET',
-              headers: { 'Authorization': `Bearer ${this.apiKey}` },
+              headers: { 'access_token': this.apiKey },
             }
           );
 
@@ -452,7 +454,7 @@ export class AsaasAdapter extends PaymentAdapter {
       const response = await fetch(`${this.apiBaseUrl}/subscriptions/${subscriptionId}`, {
         method: 'DELETE',
         headers: {
-          'Authorization': `Bearer ${this.apiKey}`
+          'access_token': this.apiKey
         }
       });
 
@@ -478,7 +480,7 @@ export class AsaasAdapter extends PaymentAdapter {
       const response = await fetch(`${this.apiBaseUrl}/subscriptions/${subscriptionId}`, {
         method: 'PUT',
         headers: {
-          'Authorization': `Bearer ${this.apiKey}`,
+          'access_token': this.apiKey,
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({
@@ -516,7 +518,7 @@ export class AsaasAdapter extends PaymentAdapter {
       const response = await fetch(`${this.apiBaseUrl}/customers/${customerId}`, {
         method: 'POST',
         headers: {
-          'Authorization': `Bearer ${this.apiKey}`,
+          'access_token': this.apiKey,
           'Content-Type': 'application/json'
         },
         body: JSON.stringify(body)
@@ -560,7 +562,7 @@ export class AsaasAdapter extends PaymentAdapter {
       const response = await fetch(`${this.apiBaseUrl}/subscriptions/${subscriptionId}`, {
         method: 'POST',
         headers: {
-          'Authorization': `Bearer ${this.apiKey}`,
+          'access_token': this.apiKey,
           'Content-Type': 'application/json'
         },
         body: JSON.stringify(body)
@@ -585,7 +587,7 @@ export class AsaasAdapter extends PaymentAdapter {
     try {
       const response = await fetch(`${this.apiBaseUrl}/accounts`, {
         method: 'GET',
-        headers: { 'Authorization': `Bearer ${this.apiKey}` },
+        headers: { 'access_token': this.apiKey },
       });
 
       if (response.ok) {
