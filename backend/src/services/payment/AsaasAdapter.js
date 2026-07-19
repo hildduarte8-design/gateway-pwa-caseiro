@@ -1,3 +1,11 @@
+/**
+ * ============================================
+ * ASAAS ADAPTER - VERSÃO COM ASSINATURA RECORRENTE E SEGURANÇA
+ * ============================================
+ * Sandbox: https://api-sandbox.asaas.com/v3
+ * Produção: https://api.asaas.com/v3
+ */
+
 import { pool } from '../../db.js';
 import { PaymentAdapter } from './PaymentAdapter.js';
 
@@ -55,7 +63,7 @@ export class AsaasAdapter extends PaymentAdapter {
       const paymentResponse = await fetch(`${this.apiBaseUrl}/payments`, {
         method: 'POST',
         headers: {
-          'access-token': this.apiKey,
+          'access_token': this.apiKey,
           'Content-Type': 'application/json',
         },
         body: JSON.stringify(paymentPayload),
@@ -89,7 +97,7 @@ export class AsaasAdapter extends PaymentAdapter {
             `${this.apiBaseUrl}/payments/${payment.id}/pixQrCode`,
             {
               method: 'GET',
-              headers: { 'access-token': this.apiKey },
+              headers: { 'access_token': this.apiKey },
             }
           );
 
@@ -143,7 +151,7 @@ export class AsaasAdapter extends PaymentAdapter {
         `${this.apiBaseUrl}/customers?externalReference=${internalCustomerId}`,
         {
           method: 'GET',
-          headers: { 'access-token': this.apiKey },
+          headers: { 'access_token': this.apiKey },
         }
       );
 
@@ -160,7 +168,7 @@ export class AsaasAdapter extends PaymentAdapter {
       const criarResponse = await fetch(`${this.apiBaseUrl}/customers`, {
         method: 'POST',
         headers: {
-          'access-token': this.apiKey,
+          'access_token': this.apiKey,
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
@@ -200,7 +208,7 @@ export class AsaasAdapter extends PaymentAdapter {
       const customerResp = await fetch(`${this.apiBaseUrl}/customers`, {
         method: 'POST',
         headers: {
-          'access-token': this.apiKey,
+          'access_token': this.apiKey,
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
@@ -228,7 +236,7 @@ export class AsaasAdapter extends PaymentAdapter {
       const subResp = await fetch(`${this.apiBaseUrl}/subscriptions`, {
         method: 'POST',
         headers: {
-          'access-token': this.apiKey,
+          'access_token': this.apiKey,
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
@@ -328,7 +336,7 @@ export class AsaasAdapter extends PaymentAdapter {
 
       const response = await fetch(`${this.apiBaseUrl}/payments/${paymentId}`, {
         method: 'GET',
-        headers: { 'access-token': this.apiKey },
+        headers: { 'access_token': this.apiKey },
       });
 
       if (!response.ok) {
@@ -344,7 +352,7 @@ export class AsaasAdapter extends PaymentAdapter {
             `${this.apiBaseUrl}/payments/${paymentId}/pixQrCode`,
             {
               method: 'GET',
-              headers: { 'access-token': this.apiKey },
+              headers: { 'access_token': this.apiKey },
             }
           );
 
@@ -446,7 +454,7 @@ export class AsaasAdapter extends PaymentAdapter {
       const response = await fetch(`${this.apiBaseUrl}/subscriptions/${subscriptionId}`, {
         method: 'DELETE',
         headers: {
-          'access-token': this.apiKey
+          'access_token': this.apiKey
         }
       });
 
@@ -472,7 +480,7 @@ export class AsaasAdapter extends PaymentAdapter {
       const response = await fetch(`${this.apiBaseUrl}/subscriptions/${subscriptionId}`, {
         method: 'PUT',
         headers: {
-          'access-token': this.apiKey,
+          'access_token': this.apiKey,
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({
@@ -510,7 +518,7 @@ export class AsaasAdapter extends PaymentAdapter {
       const response = await fetch(`${this.apiBaseUrl}/customers/${customerId}`, {
         method: 'POST',
         headers: {
-          'access-token': this.apiKey,
+          'access_token': this.apiKey,
           'Content-Type': 'application/json'
         },
         body: JSON.stringify(body)
@@ -554,7 +562,7 @@ export class AsaasAdapter extends PaymentAdapter {
       const response = await fetch(`${this.apiBaseUrl}/subscriptions/${subscriptionId}`, {
         method: 'POST',
         headers: {
-          'access-token': this.apiKey,
+          'access_token': this.apiKey,
           'Content-Type': 'application/json'
         },
         body: JSON.stringify(body)
@@ -579,7 +587,7 @@ export class AsaasAdapter extends PaymentAdapter {
     try {
       const response = await fetch(`${this.apiBaseUrl}/accounts`, {
         method: 'GET',
-        headers: { 'access-token': this.apiKey },
+        headers: { 'access_token': this.apiKey },
       });
 
       if (response.ok) {
