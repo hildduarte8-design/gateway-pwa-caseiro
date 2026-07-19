@@ -1,4 +1,3 @@
-
 import HistoricoCobrancasModal from '../components/HistoricoCobrancasModal'
 import MenuAcoesCliente from '../components/MenuAcoesCliente'
 import { useState, useEffect } from 'react'
@@ -160,11 +159,17 @@ export default function AdminPage() {
         method: 'PUT',
         headers: { Authorization: `Bearer ${token}` },
       })
+
+      // 🔧 Verifica status ANTES de fazer .json()
+      if (!response.ok) {
+        const errorText = await response.text()
+        throw new Error(errorText || 'Erro ao reativar')
+      }
+
       const data = await response.json()
-      if (!response.ok) throw new Error(data.message || 'Erro ao reativar')
       setMensagem({ tipo: 'sucesso', texto: `Cliente "${nome}" reativado com sucesso!` })
-      buscarClientesDesativados()
-      buscarClientes()
+      await buscarClientesDesativados()
+      await buscarClientes()
     } catch (err: any) {
       setMensagem({ tipo: 'erro', texto: err.message || 'Erro ao reativar cliente.' })
     } finally {
@@ -209,12 +214,12 @@ export default function AdminPage() {
     }
   }, [abaAtiva])
 
-    const cancelarEdicao = () => {
+  const cancelarEdicao = () => {
     setEditandoId(null)
     setFormEdicao({})
   }
 
- const salvarEdicao = async (clienteId: number) => {
+  const salvarEdicao = async (clienteId: number) => {
     setSalvando(true)
     setMensagem(null)
     try {
@@ -226,15 +231,19 @@ export default function AdminPage() {
         },
         body: JSON.stringify(formEdicao),
       })
+
+      // 🔧 Verifica status ANTES de fazer .json()
+      if (!response.ok) {
+        const errorText = await response.text()
+        throw new Error(errorText || 'Erro ao salvar')
+      }
+
       const data = await response.json()
-      if (!response.ok) throw new Error(data.message || 'Erro ao salvar')
       setMensagem({ tipo: 'sucesso', texto: 'Cliente atualizado com sucesso!' })
       setEditandoId(null)
-      
-      // 👇 ADICIONE ISTO:
+
+      // 👇 Recarrega a lista inteira, e o asaasCustomerId fica atualizado no state
       await buscarClientes()
-      // Isso recarrega a lista inteira, e o asaasCustomerId fica atualizado no state
-      
       await buscarAnalytics()
     } catch (err: any) {
       setMensagem({ tipo: 'erro', texto: err.message || 'Erro ao salvar alterações.' })
@@ -252,11 +261,17 @@ export default function AdminPage() {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${token}` },
       })
+
+      // 🔧 Verifica status ANTES de fazer .json()
+      if (!response.ok) {
+        const errorText = await response.text()
+        throw new Error(errorText || 'Erro ao remover')
+      }
+
       const data = await response.json()
-      if (!response.ok) throw new Error(data.message || 'Erro ao remover')
       setMensagem({ tipo: 'sucesso', texto: `Cliente "${nome}" removido.` })
-      buscarClientes()
-      buscarAnalytics()
+      await buscarClientes()
+      await buscarAnalytics()
     } catch (err: any) {
       setMensagem({ tipo: 'erro', texto: err.message || 'Erro ao remover cliente.' })
     }
@@ -270,8 +285,14 @@ export default function AdminPage() {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}` },
       })
+
+      // 🔧 Verifica status ANTES de fazer .json()
+      if (!response.ok) {
+        const errorText = await response.text()
+        throw new Error(errorText || 'Erro ao notificar')
+      }
+
       const data = await response.json()
-      if (!response.ok) throw new Error(data.message || 'Erro ao notificar')
       setMensagem({ tipo: 'sucesso', texto: `Alerta enviado para ${nome}.` })
     } catch (err: any) {
       setMensagem({ tipo: 'erro', texto: err.message || 'Erro ao enviar alerta.' })
@@ -293,14 +314,15 @@ export default function AdminPage() {
         },
         body: JSON.stringify(novaContaForm),
       })
-      const data = await response.json()
+
+      // 🔧 Verifica status ANTES de fazer .json()
+      // Isso evita "Unexpected end of JSON input" quando o backend retorna erro/HTML
       if (!response.ok) {
-        const mensagem = data.message || 'Erro ao criar conta'
-        if (data.message?.includes('unique') || data.message?.includes('email')) {
-          throw new Error('Este email já está cadastrado. Use outro.')
-        }
-        throw new Error(mensagem)
+        const errorText = await response.text()
+        throw new Error(`Erro ao criar cliente (${response.status}): ${errorText}`)
       }
+
+      const data = await response.json()
 
       // 👇 Avisa o gestor se o cliente foi criado mas a assinatura Asaas falhou
       if (data.data?.asaas?.erro) {
@@ -316,8 +338,8 @@ export default function AdminPage() {
 
       setNovaContaForm({ nome: '', telefone: '', servicoContratado: '', diaVencimento: '', email: '', senha: '', cpfCnpj: '', valorMensalidade: '' })
       setMostrarFormNovaConta(false)
-      buscarClientes()
-      buscarAnalytics()
+      await buscarClientes()
+      await buscarAnalytics()
     } catch (err: any) {
       setMensagem({ tipo: 'erro', texto: err.message || 'Erro ao criar conta.' })
     } finally {
@@ -645,21 +667,21 @@ export default function AdminPage() {
 
                           {/* Menu de 3 pontinhos: Notificar, WhatsApp, Editar, Remover */}
                           <MenuAcoesCliente
-  clienteId={cliente.id}
-  clienteNome={cliente.nome}
-  telefone={cliente.telefone}
-  token={token || ''}
-  notificando={notificandoId === cliente.id}
-  subscription={cliente.subscription}
-  diaVencimento={cliente.diaVencimento}
-  onNotificar={() => enviarAlertaManual(cliente.id, cliente.nome)}
-  onEditar={() => {
-    setEditandoId(cliente.id)
-    setFormEdicao(cliente)
-  }}
-  onRemover={() => removerCliente(cliente.id, cliente.nome)}
-  onReativarAssinatura={buscarClientes}
-/>
+                            clienteId={cliente.id}
+                            clienteNome={cliente.nome}
+                            telefone={cliente.telefone}
+                            token={token || ''}
+                            notificando={notificandoId === cliente.id}
+                            subscription={cliente.subscription}
+                            diaVencimento={cliente.diaVencimento}
+                            onNotificar={() => enviarAlertaManual(cliente.id, cliente.nome)}
+                            onEditar={() => {
+                              setEditandoId(cliente.id)
+                              setFormEdicao(cliente)
+                            }}
+                            onRemover={() => removerCliente(cliente.id, cliente.nome)}
+                            onReativarAssinatura={buscarClientes}
+                          />
                         </div>
                       </div>
                     )}
