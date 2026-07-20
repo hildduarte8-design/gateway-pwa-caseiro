@@ -17,7 +17,7 @@ interface ClienteAdmin {
   deletadoEm?: string | null
   asaasCustomerId?: string | null
   cpfCnpj?: string | null
-  valorMensalidade?: number | null
+  valorMensalidade?: number | string | null
   temCobrancaAtrasada?: boolean
 }
 
