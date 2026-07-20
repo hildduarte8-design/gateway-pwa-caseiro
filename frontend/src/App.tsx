@@ -7,6 +7,7 @@ import DashboardPage from './pages/DashboardPage'
 import ResetPasswordPage from './pages/ResetPasswordPage'
 import { ToastProvider } from './contexts/ToastContext'
 import { ThemeProvider } from './contexts/ThemeContext'
+import Sidebar from './components/Sidebar'
 
 export default function App() {
   const [usuario, setUsuario] = useState<Usuario | null>(() => {
