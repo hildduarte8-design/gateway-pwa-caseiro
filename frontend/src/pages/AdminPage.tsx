@@ -229,7 +229,9 @@ const salvarEdicao = async (clienteId: number) => {
       ...formEdicao,
       cpfCnpj: formEdicao.cpfCnpj ? limparFormato(formEdicao.cpfCnpj) : undefined,
       telefone: formEdicao.telefone ? limparFormato(formEdicao.telefone) : undefined,
-      valorMensalidade: formEdicao.valorMensalidade ? converterValorParaBackend(formEdicao.valorMensalidade) : undefined,
+     valorMensalidade: formEdicao.valorMensalidade 
+  ? converterValorParaBackend(String(formEdicao.valorMensalidade)) 
+  : undefined,
     };
 
     const response = await fetch(`${BACKEND_URL}/api/admin/clientes/${clienteId}`, {
