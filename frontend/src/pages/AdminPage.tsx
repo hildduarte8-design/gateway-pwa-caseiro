@@ -309,18 +309,28 @@ const salvarEdicao = async (clienteId: number) => {
   }
 
   const handleCriarConta = async (e: FormEvent) => {
-    e.preventDefault()
-    setCriandoConta(true)
-    setMensagem(null)
-    try {
-      const response = await fetch(`${BACKEND_URL}/api/admin/clientes`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify(novaContaForm),
-      })
+  e.preventDefault()
+  setCriandoConta(true)
+  setMensagem(null)
+  try {
+    // 🔧 Limpa os valores formatados antes de enviar pro backend
+    const payload = {
+      ...novaContaForm,
+      cpfCnpj: novaContaForm.cpfCnpj ? limparFormato(novaContaForm.cpfCnpj) : '',
+      telefone: novaContaForm.telefone ? limparFormato(novaContaForm.telefone) : '',
+      valorMensalidade: novaContaForm.valorMensalidade 
+        ? converterValorParaBackend(novaContaForm.valorMensalidade) 
+        : '',
+    };
+
+    const response = await fetch(`${BACKEND_URL}/api/admin/clientes`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify(payload), // 👈 usa payload, não novaContaForm
+    })
 
       // 🔧 Verifica status ANTES de fazer .json()
       // Isso evita "Unexpected end of JSON input" quando o backend retorna erro/HTML
@@ -478,34 +488,36 @@ const salvarEdicao = async (clienteId: number) => {
                     className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-sm focus:border-indigo-500 focus:outline-none"
                   />
                 </div>
-                <div>
-                  <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1">Telefone</label>
-                  <input
-                    value={novaContaForm.telefone}
-                    onChange={(e) => setNovaContaForm({ ...novaContaForm, telefone: e.target.value })}
-                    placeholder="5511999999999"
-                    className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-sm focus:border-indigo-500 focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1">Serviço</label>
-                  <input
-                    value={novaContaForm.servicoContratado}
-                    onChange={(e) => setNovaContaForm({ ...novaContaForm, servicoContratado: e.target.value })}
-                    className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-sm focus:border-indigo-500 focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1">Dia Vencimento</label>
-                  <input
-                    type="number"
-                    min={1}
-                    max={28}
-                    value={novaContaForm.diaVencimento}
-                    onChange={(e) => setNovaContaForm({ ...novaContaForm, diaVencimento: e.target.value })}
-                    className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-sm focus:border-indigo-500 focus:outline-none"
-                  />
-                </div>
+              <div>
+  <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1">Telefone</label>
+  <input
+    value={novaContaForm.telefone}
+    onChange={(e) => setNovaContaForm({ ...novaContaForm, telefone: formatarTelefone(e.target.value) })}
+    placeholder="(55) 00000-0000"
+    className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-sm focus:border-indigo-500 focus:outline-none"
+  />
+</div>
+
+<div>
+  <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1">CPF/CNPJ</label>
+  <input
+    value={novaContaForm.cpfCnpj}
+    onChange={(e) => setNovaContaForm({ ...novaContaForm, cpfCnpj: formatarCPFouCNPJ(e.target.value) })}
+    placeholder="000.000.000-00 ou 00.000.000/0000-00"
+    className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-sm focus:border-indigo-500 focus:outline-none"
+  />
+</div>
+
+<div>
+  <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1">Valor Mensalidade (R$)</label>
+  <input
+    type="text"
+    value={novaContaForm.valorMensalidade}
+    onChange={(e) => setNovaContaForm({ ...novaContaForm, valorMensalidade: formatarValor(e.target.value) })}
+    placeholder="0,00"
+    className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-sm focus:border-indigo-500 focus:outline-none"
+  />
+</div>
 
                 {/* 👇 NOVO: CPF/CNPJ — necessário para o Asaas criar o customer */}
                 <div>
