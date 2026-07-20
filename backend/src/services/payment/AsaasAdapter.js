@@ -438,7 +438,60 @@ export class AsaasAdapter extends PaymentAdapter {
       };
     }
   }
+/**
+ * NOVO MÉTODO PARA ADICIONAR NO AsaasAdapter.js
+ * Cole isto logo APÓS o método createCustomerAndSubscription()
+ */
 
+  /**
+   * Cria APENAS uma nova assinatura para um customer que JÁ EXISTE no Asaas.
+   * Usado quando a assinatura anterior foi cancelada/deletada e precisa recriar do zero.
+   */
+  async criarNovaSubscription({ customerId, valorMensalidade, diaVencimento, descricao }) {
+    try {
+      console.log('[AsaasAdapter] Criando nova assinatura para customer existente:', customerId);
+
+      // Calcula a próxima data de vencimento (dia fixo até 28, evita bug em fevereiro)
+      const hoje = new Date();
+      const diaSeguro = Math.min(diaVencimento, 28);
+      let proximoVencimento = new Date(hoje.getFullYear(), hoje.getMonth(), diaSeguro);
+      if (proximoVencimento <= hoje) {
+        proximoVencimento = new Date(hoje.getFullYear(), hoje.getMonth() + 1, diaSeguro);
+      }
+      const nextDueDate = proximoVencimento.toISOString().split('T')[0];
+
+      const subResp = await fetch(`${this.apiBaseUrl}/subscriptions`, {
+        method: 'POST',
+        headers: {
+          'access_token': this.apiKey,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          customer: customerId,
+          billingType: 'UNDEFINED',
+          value: valorMensalidade,
+          nextDueDate,
+          cycle: 'MONTHLY',
+          description: descricao || 'Mensalidade - Reativação',
+        }),
+      });
+
+      const subData = await subResp.json();
+      if (!subResp.ok) {
+        throw new Error(subData.errors?.[0]?.description || 'Falha ao criar nova assinatura no Asaas.');
+      }
+
+      console.log('[AsaasAdapter] ✅ Nova assinatura criada:', subData.id);
+
+      return {
+        asaasSubscriptionId: subData.id,
+        proximoVencimento: nextDueDate,
+      };
+    } catch (err) {
+      console.error('[AsaasAdapter.criarNovaSubscription] Erro:', err);
+      throw err;
+    }
+  }
   /**
    * ==========================================
    * MÉTODOS DE SEGURANÇA E SINCRONIZAÇÃO
