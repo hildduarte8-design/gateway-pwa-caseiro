@@ -230,7 +230,7 @@ export async function removerCliente(clienteId) {
 export async function reativarCliente(clienteId) {
   // 1. Busca o cliente desativado e seus dados Asaas
   const { rows } = await pool.query(
-    `SELECT id, nome, asaas_subscription_id, cpf_cnpj, valor_mensalidade, dia_vencimento
+    `SELECT id, nome, asaas_subscription_id, asaas_customer_id, cpf_cnpj, valor_mensalidade, dia_vencimento, servico_contratado
      FROM clientes WHERE id = $1 AND deletado_em IS NOT NULL`,
     [clienteId]
   );
@@ -240,31 +240,53 @@ export async function reativarCliente(clienteId) {
   }
 
   const cliente = rows[0];
+  let novoSubscriptionId = cliente.asaas_subscription_id;
 
   // 2. Se o cliente tinha uma assinatura, tenta reativá-la no Asaas
   if (cliente.asaas_subscription_id) {
+    const adapter = new AsaasAdapter(process.env.ASAAS_API_KEY);
+
     try {
-      const adapter = new AsaasAdapter(process.env.ASAAS_API_KEY);
+      // Primeiro tenta REATIVAR a assinatura existente (caso ainda exista, apenas inativa)
       await adapter.reativarSubscription(cliente.asaas_subscription_id);
       console.log(`[reativarCliente] ✅ Assinatura reativada no Asaas para cliente ${cliente.nome}`);
     } catch (error) {
-      console.error('[reativarCliente] Erro ao reativar assinatura:', error.message);
-      // ⚠️ Nota: não bloqueamos a reativação local se Asaas falhar
-      // Pois pode ser que a subscription foi deletada e precisa ser recriada (missão futura #3)
-      console.warn(`[reativarCliente] ⚠️ Assinatura pode precisar de ação manual no Asaas para ${cliente.nome}`);
+      console.warn(`[reativarCliente] ⚠️ Não foi possível reativar assinatura antiga: ${error.message}`);
+      console.log(`[reativarCliente] 🔄 Tentando criar NOVA assinatura (a antiga foi cancelada/deletada)...`);
+
+      // 🔧 Se falhar (porque a assinatura foi CANCELADA/DELETADA), cria uma NOVA
+      if (cliente.asaas_customer_id && cliente.valor_mensalidade && cliente.dia_vencimento) {
+        try {
+          const novaSubscription = await adapter.criarNovaSubscription({
+            customerId: cliente.asaas_customer_id,
+            valorMensalidade: cliente.valor_mensalidade,
+            diaVencimento: cliente.dia_vencimento,
+            descricao: cliente.servico_contratado || 'Mensalidade - Reativação',
+          });
+
+          novoSubscriptionId = novaSubscription.asaasSubscriptionId;
+          console.log(`[reativarCliente] ✅ Nova assinatura criada: ${novoSubscriptionId}`);
+        } catch (criarError) {
+          console.error(`[reativarCliente] ❌ Falha ao criar nova assinatura:`, criarError.message);
+          console.warn(`[reativarCliente] ⚠️ Cliente será reativado localmente, mas SEM assinatura no Asaas. Ação manual necessária.`);
+        }
+      } else {
+        console.warn(`[reativarCliente] ⚠️ Faltam dados (customerId/valor/dia) para recriar assinatura de ${cliente.nome}`);
+      }
     }
   }
 
-  // 3. Reativa o cliente localmente
+  // 3. Reativa o cliente localmente, atualizando o subscription_id se foi recriado
   const { rows: reativatedRows } = await pool.query(
-    `UPDATE clientes SET deletado_em = NULL WHERE id = $1
-     RETURNING id, nome, subscription`,
-    [clienteId]
+    `UPDATE clientes 
+     SET deletado_em = NULL, asaas_subscription_id = $1
+     WHERE id = $2
+     RETURNING id, nome, subscription, asaas_subscription_id`,
+    [novoSubscriptionId, clienteId]
   );
 
   return reativatedRows[0];
 }
-
 // ============================================
 // RECUPERAÇÃO DE SENHA — GERAR TOKEN
 // ============================================
