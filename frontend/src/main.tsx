@@ -1,11 +1,14 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
+import { BrowserRouter } from 'react-router-dom'
 import App from './App'
 import './index.css'
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    <App />
+    <BrowserRouter>
+      <App />
+    </BrowserRouter>
   </React.StrictMode>,
 )
 
@@ -22,7 +25,6 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('/service-worker.js').then((registration) => {
-
       // Checa por versão nova a cada 30 minutos, enquanto o app
       // estiver aberto — não depende do usuário fechar e abrir de novo.
       setInterval(() => {
@@ -30,12 +32,10 @@ if ('serviceWorker' in navigator) {
           console.warn('Falha ao checar atualização do Service Worker:', err)
         })
       }, 30 * 60 * 1000)
-
       // Dispara quando um Service Worker novo termina de instalar.
       registration.addEventListener('updatefound', () => {
         const workerNovo = registration.installing
         if (!workerNovo) return
-
         workerNovo.addEventListener('statechange', () => {
           // "installed" + já existe um controller ativo = isto é uma
           // ATUALIZAÇÃO de uma versão anterior, não a primeira instalação
@@ -48,7 +48,6 @@ if ('serviceWorker' in navigator) {
           }
         })
       })
-
     }).catch((err) => {
       console.error('Erro ao registrar Service Worker:', err)
     })
