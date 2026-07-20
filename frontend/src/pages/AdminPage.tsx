@@ -319,8 +319,9 @@ const salvarEdicao = async (clienteId: number) => {
       cpfCnpj: novaContaForm.cpfCnpj ? limparFormato(novaContaForm.cpfCnpj) : '',
       telefone: novaContaForm.telefone ? limparFormato(novaContaForm.telefone) : '',
       valorMensalidade: novaContaForm.valorMensalidade 
-        ? converterValorParaBackend(novaContaForm.valorMensalidade) 
+        ? converterValorParaBackend(String(novaContaForm.valorMensalidade)) 
         : '',
+      diaVencimento: novaContaForm.diaVencimento ? Number(novaContaForm.diaVencimento) : undefined,
     };
 
     const response = await fetch(`${BACKEND_URL}/api/admin/clientes`, {
@@ -515,6 +516,18 @@ const salvarEdicao = async (clienteId: number) => {
     value={novaContaForm.valorMensalidade}
     onChange={(e) => setNovaContaForm({ ...novaContaForm, valorMensalidade: formatarValor(e.target.value) })}
     placeholder="0,00"
+    className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-sm focus:border-indigo-500 focus:outline-none"
+  />
+</div>
+                <div>
+  <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1">Dia de Vencimento</label>
+  <input
+    type="number"
+    min="1"
+    max="28"
+    value={novaContaForm.diaVencimento}
+    onChange={(e) => setNovaContaForm({ ...novaContaForm, diaVencimento: e.target.value })}
+    placeholder="Ex: 5"
     className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-sm focus:border-indigo-500 focus:outline-none"
   />
 </div>
