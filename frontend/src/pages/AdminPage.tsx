@@ -3,6 +3,7 @@ import MenuAcoesCliente from '../components/MenuAcoesCliente'
 import { useState, useEffect } from 'react'
 import type { FormEvent } from 'react'
 import EmptyState from '../components/EmptyState'
+import { formatarCPF, formatarValor, formatarTelefone, limparFormato, converterValorParaBackend } from '../utils/formatters.js';
 
 interface ClienteAdmin {
   id: number
