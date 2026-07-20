@@ -5,7 +5,7 @@ import { fileTypeFromBuffer } from 'file-type';
 import { getPaymentAdapter } from './services/payment/paymentFactory.js';
 import { AsaasAdapter } from './services/payment/AsaasAdapter.js';
 import helmet from 'helmet';
-import { registrarUsuario, loginUsuario, verificarToken, atualizarFotoPerfil, trocarSenha, criarClienteComUsuario, listarClientes, editarCliente, removerCliente, reativarCliente, gerarTokenRecuperacao, redefinirSenhaComToken } from './services/authService.js';
+import { registrarUsuario, loginUsuario, verificarToken, atualizarFotoPerfil, trocarSenha, criarClienteComUsuario, listarClientes, editarCliente, removerCliente, reativarCliente, reativarComNovaData, gerarTokenRecuperacao, redefinirSenhaComToken } from './services/authService.js';
 import { Resend } from 'resend';
 import { uploadFotoPerfil } from './services/uploadService.js';
 import express from 'express';
