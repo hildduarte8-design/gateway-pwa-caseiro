@@ -519,30 +519,6 @@ const salvarEdicao = async (clienteId: number) => {
   />
 </div>
 
-                {/* 👇 NOVO: CPF/CNPJ — necessário para o Asaas criar o customer */}
-                <div>
-                  <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1">CPF/CNPJ</label>
-                  <input
-                    value={novaContaForm.cpfCnpj}
-                    onChange={(e) => setNovaContaForm({ ...novaContaForm, cpfCnpj: e.target.value })}
-                    placeholder="Somente números"
-                    className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-sm focus:border-indigo-500 focus:outline-none"
-                  />
-                </div>
-
-                {/* 👇 NOVO: Valor da mensalidade — necessário para criar a assinatura recorrente */}
-                <div>
-                  <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1">Valor Mensalidade (R$)</label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    value={novaContaForm.valorMensalidade}
-                    onChange={(e) => setNovaContaForm({ ...novaContaForm, valorMensalidade: e.target.value })}
-                    className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-sm focus:border-indigo-500 focus:outline-none"
-                  />
-                </div>
-
                 <div>
                   <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1">Email</label>
                   <input
