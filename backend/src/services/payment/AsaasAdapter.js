@@ -449,26 +449,39 @@ export class AsaasAdapter extends PaymentAdapter {
    * Cancela uma assinatura recorrente no Asaas.
    */
   async cancelarSubscription(subscriptionId) {
-    try {
-      console.log('[AsaasAdapter] Cancelando assinatura:', subscriptionId);
-      const response = await fetch(`${this.apiBaseUrl}/subscriptions/${subscriptionId}`, {
-        method: 'DELETE',
-        headers: {
-          'access_token': this.apiKey
-        }
-      });
-
-      if (!response.ok) {
-        const data = await response.json().catch(() => ({}));
-        throw new Error(data.errors?.[0]?.description || 'Erro ao cancelar assinatura no Asaas');
+  try {
+    console.log('[AsaasAdapter] Cancelando assinatura:', subscriptionId);
+    const response = await fetch(`${this.apiBaseUrl}/subscriptions/${subscriptionId}`, {
+      method: 'DELETE',
+      headers: {
+        'access_token': this.apiKey
       }
-      console.log('[AsaasAdapter] ✅ Assinatura cancelada com sucesso.');
-      return true;
-    } catch (err) {
-      console.error('[AsaasAdapter.cancelarSubscription] Erro:', err);
-      throw err;
+    });
+
+    if (!response.ok) {
+      let errorMessage = 'Erro ao cancelar assinatura no Asaas';
+      try {
+        const data = await response.json();
+        errorMessage = data.errors?.[0]?.description || data.message || errorMessage;
+      } catch {
+        errorMessage = `Erro HTTP ${response.status}`;
+      }
+      throw new Error(errorMessage);
     }
+
+    try {
+      await response.json();
+    } catch {
+      console.log('[AsaasAdapter] ℹ️ Resposta vazia (esperado para DELETE)');
+    }
+
+    console.log('[AsaasAdapter] ✅ Assinatura cancelada com sucesso.');
+    return true;
+  } catch (err) {
+    console.error('[AsaasAdapter.cancelarSubscription] Erro:', err);
+    throw err;
   }
+}
 
   /**
    * Reativa uma assinatura recorrente que foi cancelada no Asaas.
