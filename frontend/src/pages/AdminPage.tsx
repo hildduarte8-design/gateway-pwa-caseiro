@@ -1,4 +1,4 @@
-import { formatarCPFouCNPJ, formatarValor, formatarTelefone, limparFormato, converterValorParaBackend } from '../utils/formatters.js';
+import { formatarCPFouCNPJ, formatarValor, formatarTelefone, limparFormato, converterValorParaBackend } from '../utils/formatters';
 import HistoricoCobrancasModal from '../components/HistoricoCobrancasModal'
 import MenuAcoesCliente from '../components/MenuAcoesCliente'
 import { useState, useEffect } from 'react'
