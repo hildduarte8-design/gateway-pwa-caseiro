@@ -4,11 +4,11 @@ import { Link, useLocation } from 'react-router-dom'
 interface SidebarProps {
   usuarioNome?: string
   usuarioEmail?: string
-  isAdmin?: boolean // true = admin panel, false = cliente comum
+  isAdmin?: boolean
 }
 
 export default function Sidebar({ usuarioNome = 'Usuário', usuarioEmail = 'user@email.com', isAdmin = false }: SidebarProps) {
-  const [expandido, setExpandido] = useState(true)
+  const [expandido, setExpandido] = useState(false) // 👈 COMEÇA RETRAÍDO
   const [menuClienteAberto, setMenuClienteAberto] = useState(false)
   const [drawerAberto, setDrawerAberto] = useState(false)
   const location = useLocation()
@@ -75,7 +75,7 @@ export default function Sidebar({ usuarioNome = 'Usuário', usuarioEmail = 'user
         {/* ============ HAMBURGER MENU (MOBILE ONLY) ============ */}
         <button
           onClick={() => setDrawerAberto(!drawerAberto)}
-          className="lg:hidden fixed top-4 left-4 z-50 p-2 rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition-colors"
+          className="md:hidden fixed top-4 left-4 z-50 p-2 rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition-colors"
           title="Abrir menu"
         >
           <span className="text-2xl">{drawerAberto ? '✕' : '☰'}</span>
@@ -85,17 +85,17 @@ export default function Sidebar({ usuarioNome = 'Usuário', usuarioEmail = 'user
         {drawerAberto && (
           <>
             <div
-              className="lg:hidden fixed inset-0 bg-black/40 z-30"
+              className="md:hidden fixed inset-0 bg-black/40 z-30"
               onClick={() => setDrawerAberto(false)}
             />
-            <div className="lg:hidden fixed left-0 top-0 h-full w-64 bg-white dark:bg-slate-900 border-r border-gray-200 dark:border-slate-800 z-40 overflow-y-auto shadow-lg">
+            <div className="md:hidden fixed left-0 top-0 h-full w-64 bg-white dark:bg-slate-900 border-r border-gray-200 dark:border-slate-800 z-40 overflow-y-auto shadow-lg">
               {conteudoClienteSimples}
             </div>
           </>
         )}
 
         {/* ============ SIDEBAR DESKTOP (SEMPRE EXPANDIDO PARA CLIENTE) ============ */}
-        <aside className="hidden lg:flex flex-col w-64 border-r border-gray-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+        <aside className="hidden md:flex flex-col w-64 border-r border-gray-200 dark:border-slate-800 bg-white dark:bg-slate-900">
           {conteudoClienteSimples}
         </aside>
       </>
@@ -105,38 +105,37 @@ export default function Sidebar({ usuarioNome = 'Usuário', usuarioEmail = 'user
   // ============ VERSÃO: ADMIN (COM PAINEL + MENU RECOLHÍVEL) ============
   const conteudoAdmin = (
     <div className="flex flex-col h-full">
-      {/* ============ SEÇÃO: USUÁRIO ============ */}
-      <div className={`p-4 border-b border-gray-200 dark:border-slate-700 transition-all ${
-        expandido ? 'space-y-2' : 'text-center'
-      }`}>
-        <div className="w-10 h-10 rounded-full bg-indigo-600 flex items-center justify-center text-white font-bold text-lg mx-auto">
-          {usuarioNome.charAt(0).toUpperCase()}
+      {/* ============ SEÇÃO: USUÁRIO (SÓ APARECE SE EXPANDIDO) ============ */}
+      {expandido && (
+        <div className="p-4 border-b border-gray-200 dark:border-slate-700 space-y-2">
+          <div className="w-10 h-10 rounded-full bg-indigo-600 flex items-center justify-center text-white font-bold text-lg mx-auto">
+            {usuarioNome.charAt(0).toUpperCase()}
+          </div>
+          <p className="text-sm font-semibold text-gray-900 dark:text-white text-center">{usuarioNome}</p>
+          <p className="text-xs text-gray-500 dark:text-gray-400 text-center truncate">{usuarioEmail}</p>
         </div>
-        {expandido && (
-          <>
-            <p className="text-sm font-semibold text-gray-900 dark:text-white text-center">{usuarioNome}</p>
-            <p className="text-xs text-gray-500 dark:text-gray-400 text-center truncate">{usuarioEmail}</p>
-          </>
-        )}
-      </div>
+      )}
 
-      {/* ============ SEÇÃO: ADMIN PANEL (TOPO) ============ */}
-      <Link
-        to="/admin"
-        className={`flex items-center gap-3 px-4 py-3 mx-2 mt-4 rounded-lg transition-all ${
+      {/* ============ SEÇÃO: ADMIN PANEL (TOPO, SEMPRE VISÍVEL) ============ */}
+      <button
+        onClick={() => setExpandido(true)}
+        className={`flex items-center gap-3 px-4 py-3 mx-2 mt-2 rounded-lg transition-all ${
           isAtivo('/admin')
-            ? 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300'
+            ? 'bg-orange-100 dark:bg-orange-900/40 text-orange-700 dark:text-orange-300 border-l-4 border-orange-600'
             : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
         }`}
       >
         <span className="text-xl">👑</span>
-        {expandido && <span className="font-semibold text-sm">Admin Panel</span>}
-      </Link>
+        {expandido && <span className="font-semibold text-sm">Painel Admin</span>}
+      </button>
 
       {/* ============ SEÇÃO: CLIENTE (RECOLHÍVEL) ============ */}
       <div className="mt-2">
         <button
-          onClick={() => setMenuClienteAberto(!menuClienteAberto)}
+          onClick={() => {
+            setMenuClienteAberto(!menuClienteAberto)
+            setExpandido(true) // 👈 EXPANDE AO CLICAR
+          }}
           className={`w-full flex items-center gap-3 px-4 py-3 mx-2 rounded-lg transition-all ${
             menuCliente.some(item => isAtivo(item.rota))
               ? 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300'
@@ -219,7 +218,7 @@ export default function Sidebar({ usuarioNome = 'Usuário', usuarioEmail = 'user
       {/* ============ HAMBURGER MENU (MOBILE ONLY) ============ */}
       <button
         onClick={() => setDrawerAberto(!drawerAberto)}
-        className="lg:hidden fixed top-4 left-4 z-50 p-2 rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition-colors"
+        className="md:hidden fixed top-4 left-4 z-50 p-2 rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition-colors"
         title="Abrir menu"
       >
         <span className="text-2xl">{drawerAberto ? '✕' : '☰'}</span>
@@ -229,32 +228,30 @@ export default function Sidebar({ usuarioNome = 'Usuário', usuarioEmail = 'user
       {drawerAberto && (
         <>
           <div
-            className="lg:hidden fixed inset-0 bg-black/40 z-30"
+            className="md:hidden fixed inset-0 bg-black/40 z-30"
             onClick={() => setDrawerAberto(false)}
           />
-          <div className="lg:hidden fixed left-0 top-0 h-full w-64 bg-white dark:bg-slate-900 border-r border-gray-200 dark:border-slate-800 z-40 overflow-y-auto shadow-lg">
+          <div className="md:hidden fixed left-0 top-0 h-full w-64 bg-white dark:bg-slate-900 border-r border-gray-200 dark:border-slate-800 z-40 overflow-y-auto shadow-lg">
             {conteudoAdmin}
           </div>
         </>
       )}
 
-      {/* ============ SIDEBAR DESKTOP (RESPONSIVO) ============ */}
-      <aside className={`hidden lg:flex flex-col transition-all duration-300 border-r border-gray-200 dark:border-slate-800 bg-white dark:bg-slate-900 ${
+      {/* ============ SIDEBAR DESKTOP (COMEÇA RETRAÍDO) ============ */}
+      <aside className={`hidden md:flex flex-col transition-all duration-300 border-r border-gray-200 dark:border-slate-800 bg-white dark:bg-slate-900 ${
         expandido ? 'w-64' : 'w-20'
       }`}>
         {conteudoAdmin}
       </aside>
 
-      {/* ============ BOTÃO TOGGLE (DESKTOP ONLY) ============ */}
-      <button
-        onClick={() => setExpandido(!expandido)}
-        className="hidden lg:flex fixed bottom-4 left-4 p-2 rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition-colors z-20"
-        title={expandido ? 'Recolher' : 'Expandir'}
-      >
-        <span className={`text-xl transition-transform ${expandido ? 'rotate-180' : ''}`}>
-          ◀
-        </span>
-      </button>
+      {/* ============ OVERLAY CLICK PARA RETRAIR (DESKTOP) ============ */}
+      {expandido && (
+        <div
+          className="hidden md:block fixed inset-0 z-10"
+          onClick={() => setExpandido(false)}
+          style={{ pointerEvents: 'auto' }}
+        />
+      )}
     </>
   )
 }
