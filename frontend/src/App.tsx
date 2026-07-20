@@ -80,7 +80,7 @@ export default function App() {
               <Sidebar 
                 usuarioNome={usuario?.nome || 'Usuário'}
                 usuarioEmail={usuario?.email || 'user@email.com'}
-                isAdmin={(usuario as any)?.isGestor === true}
+               isAdmin={usuario?.role === 'gestor'}
               />
               
               {/* ============ CONTEÚDO PRINCIPAL ============ */}
