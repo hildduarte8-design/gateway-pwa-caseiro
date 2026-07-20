@@ -20,7 +20,6 @@ export default function App() {
     const params = new URLSearchParams(window.location.search)
     return params.get('resetToken')
   })
-
   // 👉 Detecta se o link veio do email de CONVITE VIP (?token=xxx)
   const [inviteToken, setInviteToken] = useState<string | null>(() => {
     const params = new URLSearchParams(window.location.search)
@@ -52,40 +51,51 @@ export default function App() {
     setResetToken(null)
     window.history.replaceState({}, '', window.location.pathname)
   }
-
   // Limpa a URL após o cliente aceitar o convite
   const limparInviteToken = () => {
     setInviteToken(null)
     window.history.replaceState({}, '', window.location.pathname)
   }
-
+  
   return (
     <ThemeProvider>
       <ToastProvider>
         {(() => {
-          // 1. Link de recuperação de senha
+          // 1. Link de recuperação de senha (sem Sidebar)
           if (resetToken) {
             return <ResetPasswordPage token={resetToken} onConcluido={limparResetToken} />
           }
-          // 2. Link de convite VIP (Patch #3)
+          // 2. Link de convite VIP (sem Sidebar)
           if (inviteToken) {
             return <AceitarConvitePage token={inviteToken} onConcluido={limparInviteToken} />
           }
-          // 3. Tela de Login (se não estiver logado)
+          // 3. Tela de Login (sem Sidebar)
           if (!usuario) {
             return <LoginPage onLogin={handleLogin} />
           }
-          // 4. Dashboard (logado)
+          // 4. Dashboard (COM SIDEBAR) — usuário logado
           return (
-            <DashboardPage
-              usuario={usuario}
-              onLogout={handleLogout}
-              onAtualizarUsuario={handleAtualizarUsuario}
-            />
+            <div className="flex min-h-screen bg-white dark:bg-slate-900">
+              {/* ============ SIDEBAR ============ */}
+              <Sidebar 
+                usuarioNome={usuario?.nome || 'Usuário'}
+                usuarioEmail={usuario?.email || 'user@email.com'}
+                isAdmin={usuario?.role === 'admin' || (usuario as any)?.isAdmin === true}
+              />
+              
+              {/* ============ CONTEÚDO PRINCIPAL ============ */}
+              <main className="flex-1">
+                <DashboardPage
+                  usuario={usuario}
+                  onLogout={handleLogout}
+                  onAtualizarUsuario={handleAtualizarUsuario}
+                />
+              </main>
+            </div>
           )
         })()}
+        <CookieConsent />
       </ToastProvider>
-      <CookieConsent />
     </ThemeProvider>
   )
 }
