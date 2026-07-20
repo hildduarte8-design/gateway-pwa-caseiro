@@ -1,9 +1,9 @@
+import { formatarCPFouCNPJ, formatarValor, formatarTelefone, limparFormato, converterValorParaBackend } from '../utils/formatters.js';
 import HistoricoCobrancasModal from '../components/HistoricoCobrancasModal'
 import MenuAcoesCliente from '../components/MenuAcoesCliente'
 import { useState, useEffect } from 'react'
 import type { FormEvent } from 'react'
 import EmptyState from '../components/EmptyState'
-import { formatarCPF, formatarValor, formatarTelefone, limparFormato, converterValorParaBackend } from '../utils/formatters.js';
 
 interface ClienteAdmin {
   id: number
@@ -220,39 +220,43 @@ export default function AdminPage() {
     setFormEdicao({})
   }
 
-  const salvarEdicao = async (clienteId: number) => {
-    setSalvando(true)
-    setMensagem(null)
-    try {
-      const response = await fetch(`${BACKEND_URL}/api/admin/clientes/${clienteId}`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify(formEdicao),
-      })
+const salvarEdicao = async (clienteId: number) => {
+  setSalvando(true)
+  setMensagem(null)
+  try {
+    // 🔧 Limpa os valores formatados antes de enviar pro backend
+    const payload = {
+      ...formEdicao,
+      cpfCnpj: formEdicao.cpfCnpj ? limparFormato(formEdicao.cpfCnpj) : undefined,
+      telefone: formEdicao.telefone ? limparFormato(formEdicao.telefone) : undefined,
+      valorMensalidade: formEdicao.valorMensalidade ? converterValorParaBackend(formEdicao.valorMensalidade) : undefined,
+    };
 
-      // 🔧 Verifica status ANTES de fazer .json()
-      if (!response.ok) {
-        const errorText = await response.text()
-        throw new Error(errorText || 'Erro ao salvar')
-      }
+    const response = await fetch(`${BACKEND_URL}/api/admin/clientes/${clienteId}`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify(payload),
+    })
 
-      await response.json()
-      setMensagem({ tipo: 'sucesso', texto: 'Cliente atualizado com sucesso!' })
-      setEditandoId(null)
-
-      // 👇 Recarrega a lista inteira, e o asaasCustomerId fica atualizado no state
-      await buscarClientes()
-      await buscarAnalytics()
-    } catch (err: any) {
-      setMensagem({ tipo: 'erro', texto: err.message || 'Erro ao salvar alterações.' })
-    } finally {
-      setSalvando(false)
+    if (!response.ok) {
+      const errorText = await response.text()
+      throw new Error(errorText || 'Erro ao salvar')
     }
-  }
 
+    await response.json()
+    setMensagem({ tipo: 'sucesso', texto: 'Cliente atualizado com sucesso!' })
+    setEditandoId(null)
+    await buscarClientes()
+    await buscarAnalytics()
+  } catch (err: any) {
+    setMensagem({ tipo: 'erro', texto: err.message || 'Erro ao salvar alterações.' })
+  } finally {
+    setSalvando(false)
+  }
+}
   const removerCliente = async (clienteId: number, nome: string) => {
     const confirmado = window.confirm(`Tem certeza que deseja remover "${nome}"? O cliente será desativado e poderá ser reativado depois na aba "Desativados".`)
     if (!confirmado) return
@@ -587,44 +591,57 @@ export default function AdminPage() {
                     {editandoId === cliente.id ? (
                       <div className="space-y-3">
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                          <input
-                            value={formEdicao.nome || ''}
-                            onChange={(e) => setFormEdicao({ ...formEdicao, nome: e.target.value })}
-                            className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-sm"
-                          />
-                          <input
-                            value={formEdicao.telefone || ''}
-                            onChange={(e) => setFormEdicao({ ...formEdicao, telefone: e.target.value })}
-                            className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-sm"
-                          />
-                          <input
-                            value={formEdicao.servicoContratado || ''}
-                            onChange={(e) => setFormEdicao({ ...formEdicao, servicoContratado: e.target.value })}
-                            className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-sm"
-                          />
-                          <input
-                            type="number"
-                            min={1}
-                            max={28}
-                            value={formEdicao.diaVencimento ?? ''}
-                            onChange={(e) => setFormEdicao({ ...formEdicao, diaVencimento: e.target.value ? parseInt(e.target.value) : undefined })}
-                            className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-sm"
-                          />
-                          <input
-                            value={formEdicao.cpfCnpj || ''}
-                            onChange={(e) => setFormEdicao({ ...formEdicao, cpfCnpj: e.target.value })}
-                            placeholder="CPF/CNPJ"
-                            className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-sm"
-                          />
-                          <input
-                            type="number"
-                            step="0.01"
-                            min="0"
-                            value={formEdicao.valorMensalidade ?? ''}
-                            onChange={(e) => setFormEdicao({ ...formEdicao, valorMensalidade: e.target.value ? parseFloat(e.target.value) : undefined })}
-                            placeholder="Valor Mensalidade (R$)"
-                            className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-sm"
-                          />
+                          {/* 1️⃣ NOME — sem formatação especial */}
+<input
+  value={formEdicao.nome || ''}
+  onChange={(e) => setFormEdicao({ ...formEdicao, nome: e.target.value })}
+  placeholder="Nome do cliente"
+  className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-sm"
+/>
+
+{/* 2️⃣ TELEFONE — com formatarTelefone() */}
+<input
+  value={formEdicao.telefone || ''}
+  onChange={(e) => setFormEdicao({ ...formEdicao, telefone: formatarTelefone(e.target.value) })}
+  placeholder="(55) 00000-0000"
+  className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-sm"
+/>
+
+{/* 3️⃣ SERVIÇO — sem formatação especial */}
+<input
+  value={formEdicao.servicoContratado || ''}
+  onChange={(e) => setFormEdicao({ ...formEdicao, servicoContratado: e.target.value })}
+  placeholder="Ex: Rastreamento Veicular"
+  className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-sm"
+/>
+
+{/* 4️⃣ DIA VENCIMENTO — sem formatação (mantém number) */}
+<input
+  type="number"
+  min={1}
+  max={28}
+  value={formEdicao.diaVencimento ?? ''}
+  onChange={(e) => setFormEdicao({ ...formEdicao, diaVencimento: e.target.value ? parseInt(e.target.value) : undefined })}
+  placeholder="1-28"
+  className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-sm"
+/>
+
+{/* 5️⃣ CPF/CNPJ — com formatarCPFouCNPJ() que detecta automaticamente */}
+<input
+  value={formEdicao.cpfCnpj || ''}
+  onChange={(e) => setFormEdicao({ ...formEdicao, cpfCnpj: formatarCPFouCNPJ(e.target.value) })}
+  placeholder="000.000.000-00 ou 00.000.000/0000-00"
+  className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-sm"
+/>
+
+{/* 6️⃣ VALOR MENSALIDADE — com formatarValor() */}
+<input
+  type="text"
+  value={formEdicao.valorMensalidade || ''}
+  onChange={(e) => setFormEdicao({ ...formEdicao, valorMensalidade: formatarValor(e.target.value) })}
+  placeholder="0,00"
+  className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-sm"
+/>
                         </div>
                         <p className="text-xs text-gray-500 dark:text-gray-400">
                           Alterar CPF/CNPJ, valor ou dia de vencimento atualiza automaticamente a assinatura no Asaas.
