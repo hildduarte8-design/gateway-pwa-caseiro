@@ -193,7 +193,6 @@ export async function editarCliente(clienteId, { nome, telefone, servicoContrata
 // ADMIN — REMOVER CLIENTE - SOFT DELETE (e usuário/cobranças em cascata)
 // ============================================
 export async function removerCliente(clienteId) {
-  // 1. Busca os dados do cliente para pegar o ID da assinatura no Asaas
   const { rows } = await pool.query(
     `SELECT asaas_subscription_id FROM clientes WHERE id = $1 AND deletado_em IS NULL`,
     [clienteId]
@@ -205,23 +204,23 @@ export async function removerCliente(clienteId) {
 
   const asaasSubscriptionId = rows[0].asaas_subscription_id;
 
- // 2. Se o cliente tiver uma assinatura ativa no Asaas, cancela ela PRIMEIRO
   if (asaasSubscriptionId) {
     try {
       const adapter = new AsaasAdapter(process.env.ASAAS_API_KEY);
       await adapter.cancelarSubscription(asaasSubscriptionId);
+      console.log(`[removerCliente] ✅ Subscription ${asaasSubscriptionId} cancelada no Asaas`);
     } catch (error) {
-      console.error('Erro ao cancelar assinatura no Asaas:', error);
-      throw new Error('Falha ao cancelar assinatura no Asaas. O cliente não foi removido localmente para evitar dessincronização.');
+      console.warn(`[removerCliente] ⚠️ Erro ao cancelar subscription no Asaas: ${error.message}`);
+      console.warn('[removerCliente] ⚠️ Continuando com soft-delete local mesmo assim...');
     }
   }
 
-  // 3. Só faz o soft delete no banco local se o Asaas deu OK (ou se não tinha assinatura)
   await pool.query(
     `UPDATE clientes SET deletado_em = NOW() WHERE id = $1`,
     [clienteId]
   );
 
+  console.log(`[removerCliente] ✅ Cliente ${clienteId} marcado como deletado localmente`);
   return true;
 }
 
