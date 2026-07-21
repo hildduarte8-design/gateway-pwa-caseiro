@@ -19,7 +19,7 @@ const menuCliente = [
 ]
 
 export default function Sidebar({ usuarioNome = 'Usuário', usuarioEmail = 'user@email.com', usuarioFotoUrl, isAdmin = false, onLogout }: SidebarProps) {
-  const [expandido, setExpandido] = useState(true)
+  const [expandido, setExpandido] = useState(false)
   const [menuClienteAberto, setMenuClienteAberto] = useState(false)
   const [drawerAberto, setDrawerAberto] = useState(false)
   const location = useLocation()
