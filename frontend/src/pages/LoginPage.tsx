@@ -36,6 +36,10 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
         return
       }
       onLogin(data.usuario, data.token)
+      // Redireciona pra dashboard após login
+setTimeout(() => {
+  window.location.href = '/cliente/inicio'
+}, 100)
     } catch (err) {
       setErro('Erro de conexão. Tente novamente.')
     } finally {
