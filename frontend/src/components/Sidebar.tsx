@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { useState, useRef, useEffect } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useTheme } from '../contexts/ThemeContext'
 
 interface SidebarProps {
@@ -14,9 +14,36 @@ export default function Sidebar({ usuarioNome = 'Usuário', usuarioEmail = 'user
   const [menuClienteAberto, setMenuClienteAberto] = useState(false)
   const [drawerAberto, setDrawerAberto] = useState(false)
   const location = useLocation()
+  const navigate = useNavigate()
   const { theme, toggleTheme } = useTheme()
+  const asideRef = useRef<HTMLElement>(null)
 
   const isAtivo = (rota: string) => location.pathname.startsWith(rota)
+
+  // Clique fora da sidebar admin (desktop) retrai ela
+  useEffect(() => {
+    if (!isAdmin || !expandido) return
+
+    const handleClickFora = (e: MouseEvent) => {
+      if (asideRef.current && !asideRef.current.contains(e.target as Node)) {
+        setExpandido(false)
+        setMenuClienteAberto(false)
+      }
+    }
+
+    document.addEventListener('mousedown', handleClickFora)
+    return () => document.removeEventListener('mousedown', handleClickFora)
+  }, [isAdmin, expandido])
+
+  // Clique no ícone "Painel Admin" quando retraído: só expande, não navega ainda
+  const handleClickPainelAdmin = (e: React.MouseEvent) => {
+    if (!expandido) {
+      e.preventDefault()
+      setExpandido(true)
+      return
+    }
+    navigate('/admin')
+  }
 
   const menuCliente = [
     { nome: 'Início', rota: '/cliente/inicio', icone: '🏠' },
@@ -30,7 +57,7 @@ export default function Sidebar({ usuarioNome = 'Usuário', usuarioEmail = 'user
   if (!isAdmin) {
     const conteudoClienteSimples = (
       <div className="flex flex-col h-full">
-        <div className="p-4 border-b border-gray-200 dark:border-slate-700 space-y-2">
+        <div className="p-4 border-b border-gray-200 dark:border-slate-700 space-y-2 flex-shrink-0">
           <div className="w-10 h-10 rounded-full bg-indigo-600 flex items-center justify-center text-white font-bold text-lg mx-auto">
             {usuarioNome.charAt(0).toUpperCase()}
           </div>
@@ -38,12 +65,12 @@ export default function Sidebar({ usuarioNome = 'Usuário', usuarioEmail = 'user
           <p className="text-xs text-gray-500 dark:text-gray-400 text-center truncate">{usuarioEmail}</p>
         </div>
 
-        <nav className="flex-1 p-4 space-y-2">
+        <nav className="flex-1 overflow-y-auto p-4 space-y-2">
           {menuCliente.map((item) => (
             <Link
               key={item.rota}
               to={item.rota}
-              onClick={() => setDrawerAberto(false)} // Fecha drawer mobile ao clicar
+              onClick={() => setDrawerAberto(false)}
               className={`flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition-all ${
                 isAtivo(item.rota)
                   ? 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300'
@@ -56,7 +83,7 @@ export default function Sidebar({ usuarioNome = 'Usuário', usuarioEmail = 'user
           ))}
         </nav>
 
-        <div className="border-t border-gray-200 dark:border-slate-700 p-4 space-y-2">
+        <div className="border-t border-gray-200 dark:border-slate-700 p-4 space-y-2 flex-shrink-0">
           <button
             onClick={toggleTheme}
             className="w-full flex items-center gap-3 px-4 py-2 rounded-lg text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800 transition-all"
@@ -78,7 +105,6 @@ export default function Sidebar({ usuarioNome = 'Usuário', usuarioEmail = 'user
 
     return (
       <>
-        {/* Hamburger mobile only */}
         <button
           onClick={() => setDrawerAberto(!drawerAberto)}
           className="md:hidden fixed top-4 left-4 z-50 p-2 rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition-colors"
@@ -86,7 +112,6 @@ export default function Sidebar({ usuarioNome = 'Usuário', usuarioEmail = 'user
           <span className="text-2xl">{drawerAberto ? '✕' : '☰'}</span>
         </button>
 
-        {/* Drawer mobile */}
         {drawerAberto && (
           <>
             <div
@@ -99,8 +124,7 @@ export default function Sidebar({ usuarioNome = 'Usuário', usuarioEmail = 'user
           </>
         )}
 
-        {/* Sidebar desktop */}
-        <aside className="hidden md:flex flex-col w-64 border-r border-gray-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+        <aside className="hidden md:flex flex-col h-full w-64 border-r border-gray-200 dark:border-slate-800 bg-white dark:bg-slate-900">
           {conteudoClienteSimples}
         </aside>
       </>
@@ -111,7 +135,7 @@ export default function Sidebar({ usuarioNome = 'Usuário', usuarioEmail = 'user
   const conteudoAdmin = (
     <div className="flex flex-col h-full">
       {expandido && (
-        <div className="p-4 border-b border-gray-200 dark:border-slate-700 space-y-2">
+        <div className="p-4 border-b border-gray-200 dark:border-slate-700 space-y-2 flex-shrink-0">
           <div className="w-10 h-10 rounded-full bg-indigo-600 flex items-center justify-center text-white font-bold text-lg mx-auto">
             {usuarioNome.charAt(0).toUpperCase()}
           </div>
@@ -120,64 +144,68 @@ export default function Sidebar({ usuarioNome = 'Usuário', usuarioEmail = 'user
         </div>
       )}
 
-      <Link
-        to="/admin"
-        className={`flex items-center gap-3 px-4 py-3 mx-2 mt-2 rounded-lg transition-all ${
-          isAtivo('/admin')
-            ? 'bg-orange-100 dark:bg-orange-900/40 text-orange-700 dark:text-orange-300 border-l-4 border-orange-600'
-            : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
-        }`}
-      >
-        <span className="text-xl">👑</span>
-        {expandido && <span className="font-semibold text-sm">Painel Admin</span>}
-      </Link>
-
-      <div className="mt-2">
-        <button
-          onClick={() => {
-            setMenuClienteAberto(!menuClienteAberto)
-            setExpandido(true)
-          }}
-          className={`w-full flex items-center gap-3 px-4 py-3 mx-2 rounded-lg transition-all ${
-            menuCliente.some(item => isAtivo(item.rota))
-              ? 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300'
+      <div className="flex-1 overflow-y-auto">
+        <Link
+          to="/admin"
+          onClick={handleClickPainelAdmin}
+          className={`flex items-center gap-3 px-4 py-3 mx-2 mt-2 rounded-lg transition-all ${
+            isAtivo('/admin')
+              ? 'bg-orange-100 dark:bg-orange-900/40 text-orange-700 dark:text-orange-300 border-l-4 border-orange-600'
               : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
           }`}
         >
-          <span className="text-xl">📊</span>
-          {expandido && (
-            <>
-              <span className="font-semibold text-sm flex-1 text-left">Cliente</span>
-              <span className={`text-sm transition-transform ${menuClienteAberto ? 'rotate-180' : ''}`}>
-                ▼
-              </span>
-            </>
-          )}
-        </button>
+          <span className="text-xl">👑</span>
+          {expandido && <span className="font-semibold text-sm">Painel Admin</span>}
+        </Link>
 
-        {menuClienteAberto && expandido && (
-          <div className="ml-4 mt-1 space-y-1">
-            {menuCliente.map((item) => (
-              <Link
-                key={item.rota}
-                to={item.rota}
-                className={`flex items-center gap-3 px-4 py-2 rounded-lg text-sm transition-all ${
-                  isAtivo(item.rota)
-                    ? 'bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 font-semibold'
-                    : 'text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-slate-800/50'
-                }`}
-              >
-                <span>{item.icone}</span>
-                <span>{item.nome}</span>
-              </Link>
-            ))}
-          </div>
-        )}
+        <div className="mt-2">
+          <button
+            onClick={() => {
+              if (!expandido) {
+                setExpandido(true)
+                return
+              }
+              setMenuClienteAberto(!menuClienteAberto)
+            }}
+            className={`w-full flex items-center gap-3 px-4 py-3 mx-2 rounded-lg transition-all ${
+              menuCliente.some(item => isAtivo(item.rota))
+                ? 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300'
+                : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
+            }`}
+          >
+            <span className="text-xl">📊</span>
+            {expandido && (
+              <>
+                <span className="font-semibold text-sm flex-1 text-left">Cliente</span>
+                <span className={`text-sm transition-transform ${menuClienteAberto ? 'rotate-180' : ''}`}>
+                  ▼
+                </span>
+              </>
+            )}
+          </button>
+
+          {menuClienteAberto && expandido && (
+            <div className="ml-4 mt-1 space-y-1">
+              {menuCliente.map((item) => (
+                <Link
+                  key={item.rota}
+                  to={item.rota}
+                  className={`flex items-center gap-3 px-4 py-2 rounded-lg text-sm transition-all ${
+                    isAtivo(item.rota)
+                      ? 'bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 font-semibold'
+                      : 'text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-slate-800/50'
+                  }`}
+                >
+                  <span>{item.icone}</span>
+                  <span>{item.nome}</span>
+                </Link>
+              ))}
+            </div>
+          )}
+        </div>
       </div>
 
-      <div className="flex-1" />
-
-      <div className="border-t border-gray-200 dark:border-slate-700 p-2 space-y-1">
+      <div className="border-t border-gray-200 dark:border-slate-700 p-2 space-y-1 flex-shrink-0">
         {expandido && (
           <button
             onClick={toggleTheme}
@@ -203,7 +231,6 @@ export default function Sidebar({ usuarioNome = 'Usuário', usuarioEmail = 'user
 
   return (
     <>
-      {/* Hamburger mobile only */}
       <button
         onClick={() => setDrawerAberto(!drawerAberto)}
         className="md:hidden fixed top-4 left-4 z-50 p-2 rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition-colors"
@@ -211,7 +238,6 @@ export default function Sidebar({ usuarioNome = 'Usuário', usuarioEmail = 'user
         <span className="text-2xl">{drawerAberto ? '✕' : '☰'}</span>
       </button>
 
-      {/* Drawer mobile */}
       {drawerAberto && (
         <>
           <div
@@ -224,10 +250,12 @@ export default function Sidebar({ usuarioNome = 'Usuário', usuarioEmail = 'user
         </>
       )}
 
-      {/* Sidebar desktop */}
-      <aside className={`hidden md:flex flex-col transition-all duration-300 border-r border-gray-200 dark:border-slate-800 bg-white dark:bg-slate-900 ${
-        expandido ? 'w-64' : 'w-20'
-      }`}>
+      <aside
+        ref={asideRef}
+        className={`hidden md:flex flex-col h-full transition-all duration-300 border-r border-gray-200 dark:border-slate-800 bg-white dark:bg-slate-900 ${
+          expandido ? 'w-64' : 'w-20'
+        }`}
+      >
         {conteudoAdmin}
       </aside>
     </>
