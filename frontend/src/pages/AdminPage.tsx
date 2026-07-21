@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import Header from '../components/Header'
 import TabClientes from '../components/TabClientes'
 import TabAuditoria from '../components/TabAuditoria'
 import TabDesativados from '../components/TabDesativados'
@@ -43,7 +44,9 @@ export default function AdminPage() {
   }, [])
 
   return (
-    <div className="bg-white dark:bg-slate-900 rounded-lg p-6 md:p-8 shadow-sm border border-gray-100 dark:border-slate-800 transition-colors">
+    <div>
+      <Header />
+      <div className="bg-white dark:bg-slate-900 rounded-lg p-6 md:p-8 m-4 md:m-6 shadow-sm border border-gray-100 dark:border-slate-800 transition-colors">
       {/* ============ CABEÇALHO COM ABAS ============ */}
       <div className="flex items-center justify-between mb-6 flex-wrap gap-4 border-b border-gray-100 dark:border-slate-800 pb-4">
         <div className="flex gap-4">
@@ -153,5 +156,6 @@ export default function AdminPage() {
         />
       )}
     </div>
+  </div>
   )
 }
