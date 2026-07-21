@@ -323,6 +323,48 @@ app.delete('/api/admin/clientes/:id', autenticar, exigirGestor, async (req, res)
   }
 });
 
+// ================================================================
+// PUT /api/admin/clientes/:id/reativar-assinatura
+// Reativa um cliente desativado com novo dia de vencimento
+// ================================================================
+app.put(
+  '/api/admin/clientes/:id/reativar-assinatura',
+  autenticar,
+  exigirGestor,
+  async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { diaVencimento } = req.body;
+
+      // Validação
+      if (!diaVencimento || diaVencimento < 1 || diaVencimento > 28) {
+        return res.status(400).json({
+          erro: 'Dia de vencimento inválido. Deve estar entre 1 e 28.',
+          message: 'Dia de vencimento inválido. Deve estar entre 1 e 28.',
+        });
+      }
+
+      // Chama a função de serviço
+      const clienteAtualizado = await reativarComNovaData(Number(id), Number(diaVencimento));
+
+      // Registra auditoria
+      await registrarLog(
+        req.usuario.userId,
+        'REATIVAR_CLIENTE_COM_NOVO_DIA',
+        `Cliente #${id} (${clienteAtualizado.nome}) reativado com novo dia: ${diaVencimento}`
+      );
+
+      return res.json({
+        data: clienteAtualizado,
+        message: `Cliente "${clienteAtualizado.nome}" reativado com sucesso! Novo dia de vencimento: ${diaVencimento}`,
+      });
+    } catch (erro) {
+      console.error('[PUT /api/admin/clientes/:id/reativar-assinatura]', erro.message);
+      return res.status(400).json({ erro: erro.message, message: erro.message });
+    }
+  }
+);
+
 // ============================================
 // ADMIN — REATIVAR CLIENTE — COM AUDITORIA
 // ============================================
