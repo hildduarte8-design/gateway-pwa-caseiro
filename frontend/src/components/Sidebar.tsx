@@ -22,6 +22,7 @@ export default function Sidebar({ usuarioNome = 'Usuário', usuarioEmail = 'user
   const [expandido, setExpandido] = useState(false)
   const [menuClienteAberto, setMenuClienteAberto] = useState(false)
   const [drawerAberto, setDrawerAberto] = useState(false)
+  const [confirmarSaidaAberto, setConfirmarSaidaAberto] = useState(false)
   const location = useLocation()
   const { theme, toggleTheme } = useTheme()
   const asideRef = useRef<HTMLElement>(null)
@@ -180,7 +181,7 @@ export default function Sidebar({ usuarioNome = 'Usuário', usuarioEmail = 'user
           </button>
 
           <button
-            onClick={onLogout}
+            onClick={() => setConfirmarSaidaAberto(true)}
             className="w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-all text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20"
           >
             <span className="text-xl">🚪</span>
@@ -231,6 +232,34 @@ export default function Sidebar({ usuarioNome = 'Usuário', usuarioEmail = 'user
       >
         {criarConteudo(expandido, false)}
       </aside>
+
+      {confirmarSaidaAberto && (
+        <div className="fixed inset-0 bg-black/50 z-[60] flex items-center justify-center px-4">
+          <div className="bg-white dark:bg-slate-900 rounded-xl shadow-2xl max-w-sm w-full p-6 space-y-4">
+            <h2 className="text-lg font-bold text-gray-900 dark:text-white">Sair da conta</h2>
+            <p className="text-sm text-gray-600 dark:text-gray-400">
+              Tem certeza que deseja sair? Você precisará fazer login novamente para continuar.
+            </p>
+            <div className="flex gap-3 justify-end pt-2">
+              <button
+                onClick={() => setConfirmarSaidaAberto(false)}
+                className="px-4 py-2 rounded-lg text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800 transition-all"
+              >
+                Cancelar
+              </button>
+              <button
+                onClick={() => {
+                  setConfirmarSaidaAberto(false)
+                  onLogout()
+                }}
+                className="px-4 py-2 rounded-lg text-sm font-medium bg-red-600 text-white hover:bg-red-700 transition-all"
+              >
+                Sair
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </>
   )
 }
