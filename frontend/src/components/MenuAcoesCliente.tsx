@@ -31,7 +31,6 @@ export default function MenuAcoesCliente({
 }: MenuAcoesClienteProps) {
   const [aberto, setAberto] = useState(false)
   const [modalAberto, setModalAberto] = useState(false)
-  const [carregandoModal, setCarregandoModal] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
 
   // Verifica se assinatura está inativa
@@ -64,12 +63,9 @@ export default function MenuAcoesCliente({
     setModalAberto(true)
   }
 
+  // O modal já faz o fetch real pra API; aqui só recarregamos a lista de clientes
   const handleModalReativar = () => {
-    setCarregandoModal(true)
-    setTimeout(() => {
-      setCarregandoModal(false)
-      onReativarAssinatura() // Callback pra recarregar dados
-    }, 1000) // Simula delay da API
+    onReativarAssinatura()
   }
 
   return (
@@ -138,7 +134,7 @@ export default function MenuAcoesCliente({
           token={token}
           onReativar={handleModalReativar}
           onFechar={() => setModalAberto(false)}
-          loading={carregandoModal}
+          loading={false}
         />
       )}
     </>
