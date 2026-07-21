@@ -5,11 +5,12 @@ import { useTheme } from '../contexts/ThemeContext'
 interface SidebarProps {
   usuarioNome?: string
   usuarioEmail?: string
+  usuarioFotoUrl?: string
   isAdmin?: boolean
   onLogout: () => void
 }
 
-export default function Sidebar({ usuarioNome = 'Usuário', usuarioEmail = 'user@email.com', isAdmin = false, onLogout }: SidebarProps) {
+export default function Sidebar({ usuarioNome = 'Usuário', usuarioEmail = 'user@email.com', usuarioFotoUrl, isAdmin = false, onLogout }: SidebarProps) {
   const [expandido, setExpandido] = useState(isAdmin)
   const [menuClienteAberto, setMenuClienteAberto] = useState(false)
   const [drawerAberto, setDrawerAberto] = useState(false)
@@ -20,7 +21,6 @@ export default function Sidebar({ usuarioNome = 'Usuário', usuarioEmail = 'user
 
   const isAtivo = (rota: string) => location.pathname.startsWith(rota)
 
-  // Clique fora da sidebar admin (desktop) retrai ela
   useEffect(() => {
     if (!isAdmin || !expandido) return
 
@@ -35,7 +35,6 @@ export default function Sidebar({ usuarioNome = 'Usuário', usuarioEmail = 'user
     return () => document.removeEventListener('mousedown', handleClickFora)
   }, [isAdmin, expandido])
 
-  // Clique no ícone "Painel Admin" quando retraído: só expande, não navega ainda
   const handleClickPainelAdmin = (e: React.MouseEvent) => {
     if (!expandido) {
       e.preventDefault()
@@ -53,19 +52,31 @@ export default function Sidebar({ usuarioNome = 'Usuário', usuarioEmail = 'user
     { nome: 'Falar com Agência', rota: '/cliente/suporte', icone: '💬' },
   ]
 
+  const AvatarCirculo = ({ tamanho = 'w-10 h-10' }: { tamanho?: string }) => (
+    usuarioFotoUrl ? (
+      <img
+        src={usuarioFotoUrl}
+        alt={usuarioNome}
+        className={`${tamanho} rounded-full object-cover mx-auto`}
+      />
+    ) : (
+      <div className={`${tamanho} rounded-full bg-indigo-600 flex items-center justify-center text-white font-bold text-lg mx-auto`}>
+        {usuarioNome.charAt(0).toUpperCase()}
+      </div>
+    )
+  )
+
   // ============ VERSÃO: CLIENTE COMUM ============
   if (!isAdmin) {
     const conteudoClienteSimples = (
       <div className="flex flex-col h-full">
         <div className="p-4 border-b border-gray-200 dark:border-slate-700 space-y-2 flex-shrink-0">
-          <div className="w-10 h-10 rounded-full bg-indigo-600 flex items-center justify-center text-white font-bold text-lg mx-auto">
-            {usuarioNome.charAt(0).toUpperCase()}
-          </div>
+          <AvatarCirculo />
           <p className="text-sm font-semibold text-gray-900 dark:text-white text-center">{usuarioNome}</p>
           <p className="text-xs text-gray-500 dark:text-gray-400 text-center truncate">{usuarioEmail}</p>
         </div>
 
-        <nav className="flex-1 overflow-y-auto p-4 space-y-2">
+        <nav className="flex-1 overflow-y-auto overflow-x-hidden p-4 space-y-2">
           {menuCliente.map((item) => (
             <Link
               key={item.rota}
@@ -133,18 +144,18 @@ export default function Sidebar({ usuarioNome = 'Usuário', usuarioEmail = 'user
 
   // ============ VERSÃO: ADMIN ============
   const conteudoAdmin = (
-    <div className="flex flex-col h-full">
-      {expandido && (
-        <div className="p-4 border-b border-gray-200 dark:border-slate-700 space-y-2 flex-shrink-0">
-          <div className="w-10 h-10 rounded-full bg-indigo-600 flex items-center justify-center text-white font-bold text-lg mx-auto">
-            {usuarioNome.charAt(0).toUpperCase()}
-          </div>
-          <p className="text-sm font-semibold text-gray-900 dark:text-white text-center">{usuarioNome}</p>
-          <p className="text-xs text-gray-500 dark:text-gray-400 text-center truncate">{usuarioEmail}</p>
-        </div>
-      )}
+    <div className="flex flex-col h-full overflow-hidden">
+      <div className="p-4 border-b border-gray-200 dark:border-slate-700 space-y-2 flex-shrink-0">
+        <AvatarCirculo tamanho={expandido ? 'w-10 h-10' : 'w-8 h-8'} />
+        {expandido && (
+          <>
+            <p className="text-sm font-semibold text-gray-900 dark:text-white text-center">{usuarioNome}</p>
+            <p className="text-xs text-gray-500 dark:text-gray-400 text-center truncate">{usuarioEmail}</p>
+          </>
+        )}
+      </div>
 
-      <div className="flex-1 overflow-y-auto">
+      <div className="flex-1 overflow-y-auto overflow-x-hidden">
         <Link
           to="/admin"
           onClick={handleClickPainelAdmin}
@@ -206,15 +217,15 @@ export default function Sidebar({ usuarioNome = 'Usuário', usuarioEmail = 'user
       </div>
 
       <div className="border-t border-gray-200 dark:border-slate-700 p-2 space-y-1 flex-shrink-0">
-        {expandido && (
-          <button
-            onClick={toggleTheme}
-            className="w-full flex items-center gap-3 px-4 py-2 rounded-lg text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800 transition-all"
-          >
-            <span className="text-lg">{theme === 'dark' ? '☀️' : '🌙'}</span>
-            <span>{theme === 'dark' ? 'Modo Claro' : 'Modo Escuro'}</span>
-          </button>
-        )}
+        <button
+          onClick={toggleTheme}
+          className={`w-full flex items-center gap-3 px-4 py-2 rounded-lg text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800 transition-all ${
+            expandido ? 'justify-start' : 'justify-center'
+          }`}
+        >
+          <span className="text-lg">{theme === 'dark' ? '☀️' : '🌙'}</span>
+          {expandido && <span>{theme === 'dark' ? 'Modo Claro' : 'Modo Escuro'}</span>}
+        </button>
 
         <button
           onClick={onLogout}
