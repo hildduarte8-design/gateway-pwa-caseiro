@@ -17,6 +17,7 @@ export default function AppLayout({ usuario, onLogout, onAtualizarUsuario }: App
       <Sidebar
         usuarioNome={usuario?.nome || 'Usuário'}
         usuarioEmail={usuario?.email || 'user@email.com'}
+        usuarioFotoUrl={usuario?.fotoUrl}
         isAdmin={usuario?.role === 'gestor'}
         onLogout={onLogout}
       />
