@@ -12,7 +12,7 @@ interface AppLayoutProps {
 
 export default function AppLayout({ usuario, onLogout, onAtualizarUsuario }: AppLayoutProps) {
   return (
-    <div className="flex h-screen overflow-hidden bg-white dark:bg-slate-900">
+    <div className="flex h-dvh overflow-hidden bg-white dark:bg-slate-900">
       {/* ============ SIDEBAR ============ */}
       <Sidebar
         usuarioNome={usuario?.nome || 'Usuário'}
