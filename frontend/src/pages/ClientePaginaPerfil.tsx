@@ -1,0 +1,401 @@
+import { useState } from 'react'
+import { Usuario } from '../types/cobranca'
+import { useToast } from '../contexts/ToastContext'
+
+const BACKEND_URL = import.meta.env.VITE_API_URL || 'http://localhost:3333'
+
+interface ClientePaginaPerfilProps {
+  usuario: Usuario
+  onAtualizarUsuario: (dadosParciais: Partial<Usuario>) => void
+}
+
+export default function ClientePaginaPerfil({ usuario, onAtualizarUsuario }: ClientePaginaPerfilProps) {
+  const { mostrarToast } = useToast()
+
+  // Estado de foto
+  const [fotoPreview, setFotoPreview] = useState<string | null>(null)
+  const [fotoUrlAtual, setFotoUrlAtual] = useState<string | undefined>(usuario.fotoUrl)
+  const [enviandoFoto, setEnviandoFoto] = useState(false)
+
+  // Estado de edição de perfil
+  const [editandoPerfil, setEditandoPerfil] = useState(false)
+  const [nomeEdit, setNomeEdit] = useState(usuario.nome || '')
+  const [salvandoPerfil, setSalvandoPerfil] = useState(false)
+  const [mensagemPerfil, setMensagemPerfil] = useState<{
+    tipo: 'erro' | 'sucesso'
+    texto: string
+  } | null>(null)
+
+  // Estado de mudança de senha
+  const [mostrarFormSenha, setMostrarFormSenha] = useState(false)
+  const [senhaAtual, setSenhaAtual] = useState('')
+  const [novaSenha, setNovaSenha] = useState('')
+  const [confirmarSenha, setConfirmarSenha] = useState('')
+  const [trocandoSenha, setTrocandoSenha] = useState(false)
+  const [mensagemSenha, setMensagemSenha] = useState<{
+    tipo: 'erro' | 'sucesso'
+    texto: string
+  } | null>(null)
+
+  const handleSelecionarFoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const arquivo = e.target.files?.[0]
+    if (!arquivo) return
+
+    if (!arquivo.type.startsWith('image/')) {
+      mostrarToast('Por favor, selecione um arquivo de imagem.', 'erro')
+      return
+    }
+    if (arquivo.size > 5 * 1024 * 1024) {
+      mostrarToast('A imagem deve ter no máximo 5MB.', 'erro')
+      return
+    }
+
+    const previewUrl = URL.createObjectURL(arquivo)
+    setFotoPreview(previewUrl)
+    setEnviandoFoto(true)
+
+    try {
+      const token = localStorage.getItem('token')
+      const formData = new FormData()
+      formData.append('foto', arquivo)
+
+      const response = await fetch(`${BACKEND_URL}/api/auth/foto`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+        body: formData,
+      })
+
+      if (!response.ok) {
+        throw new Error('Falha no upload')
+      }
+
+      const data = await response.json()
+      setFotoUrlAtual(data.fotoUrl)
+      onAtualizarUsuario({ fotoUrl: data.fotoUrl })
+      mostrarToast('Foto de perfil atualizada!', 'sucesso')
+    } catch (err) {
+      console.error('Erro ao enviar foto:', err)
+      mostrarToast('Erro ao enviar a foto. Tente novamente.', 'erro')
+      setFotoPreview(null)
+    } finally {
+      setEnviandoFoto(false)
+    }
+  }
+
+  const handleSalvarPerfil = async () => {
+    setMensagemPerfil(null)
+    if (!nomeEdit.trim()) {
+      setMensagemPerfil({ tipo: 'erro', texto: 'O nome não pode ficar vazio.' })
+      return
+    }
+
+    setSalvandoPerfil(true)
+    try {
+      const token = localStorage.getItem('token')
+      const response = await fetch(`${BACKEND_URL}/api/auth/perfil`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ nome: nomeEdit }),
+      })
+      const data = await response.json()
+
+      if (!response.ok) {
+        setMensagemPerfil({ tipo: 'erro', texto: data.message || 'Erro ao salvar.' })
+        return
+      }
+
+      onAtualizarUsuario({ nome: nomeEdit })
+      setMensagemPerfil({ tipo: 'sucesso', texto: 'Dados atualizados com sucesso!' })
+      setEditandoPerfil(false)
+    } catch (err) {
+      console.error('Erro ao salvar perfil:', err)
+      setMensagemPerfil({ tipo: 'erro', texto: 'Erro de conexão. Tente novamente.' })
+    } finally {
+      setSalvandoPerfil(false)
+    }
+  }
+
+  const handleTrocarSenha = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setMensagemSenha(null)
+
+    if (novaSenha.length < 6) {
+      setMensagemSenha({ tipo: 'erro', texto: 'A nova senha deve ter no mínimo 6 caracteres.' })
+      return
+    }
+    if (novaSenha !== confirmarSenha) {
+      setMensagemSenha({ tipo: 'erro', texto: 'A confirmação não corresponde à nova senha.' })
+      return
+    }
+
+    setTrocandoSenha(true)
+    try {
+      const token = localStorage.getItem('token')
+      const response = await fetch(`${BACKEND_URL}/api/auth/senha`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ senhaAtual, novaSenha }),
+      })
+      const data = await response.json()
+
+      if (!response.ok) {
+        setMensagemSenha({ tipo: 'erro', texto: data.message || 'Erro ao trocar senha.' })
+        return
+      }
+
+      setMensagemSenha({ tipo: 'sucesso', texto: 'Senha alterada com sucesso!' })
+      setSenhaAtual('')
+      setNovaSenha('')
+      setConfirmarSenha('')
+      setTimeout(() => {
+        setMostrarFormSenha(false)
+        setMensagemSenha(null)
+      }, 2000)
+    } catch (err) {
+      console.error('Erro ao trocar senha:', err)
+      setMensagemSenha({ tipo: 'erro', texto: 'Erro de conexão. Tente novamente.' })
+    } finally {
+      setTrocandoSenha(false)
+    }
+  }
+
+  return (
+    <div className="bg-white dark:bg-slate-900 rounded-lg p-8 shadow-sm border border-gray-100 dark:border-slate-800 transition-colors">
+      <h2 className="text-2xl font-bold text-gray-800 dark:text-white mb-6 transition-colors">
+        Meu Perfil
+      </h2>
+
+      {/* ============ FOTO DE PERFIL ============ */}
+      <div className="flex flex-col items-center mb-8">
+        <label htmlFor="upload-foto" className="relative cursor-pointer group">
+          <div className="w-28 h-28 rounded-full overflow-hidden border-4 border-indigo-100 dark:border-indigo-900 bg-indigo-600 flex items-center justify-center shadow-md transition-colors">
+            {fotoPreview || fotoUrlAtual ? (
+              <img
+                src={fotoPreview || fotoUrlAtual}
+                alt="Foto de perfil"
+                className="w-full h-full object-cover"
+              />
+            ) : (
+              <span className="text-4xl font-bold text-white">
+                {usuario.nome?.charAt(0).toUpperCase() || '?'}
+              </span>
+            )}
+          </div>
+          <div className="absolute inset-0 rounded-full bg-black bg-opacity-0 group-hover:bg-opacity-40 transition-all flex items-center justify-center">
+            <span className="text-white text-xs font-semibold opacity-0 group-hover:opacity-100 transition-opacity">
+              {enviandoFoto ? '⏳' : '📷 Trocar'}
+            </span>
+          </div>
+          {!fotoPreview && !fotoUrlAtual && !enviandoFoto && (
+            <div className="absolute -bottom-1 -right-1 w-8 h-8 rounded-full bg-indigo-600 border-2 border-white dark:border-slate-900 flex items-center justify-center shadow-md animate-pulse transition-colors">
+              <span className="text-white text-base leading-none">+</span>
+            </div>
+          )}
+          <input
+            id="upload-foto"
+            type="file"
+            accept="image/*"
+            onChange={handleSelecionarFoto}
+            disabled={enviandoFoto}
+            className="hidden"
+          />
+        </label>
+        <p className="text-xs text-gray-500 dark:text-gray-400 mt-2 text-center max-w-[180px] transition-colors">
+          {enviandoFoto
+            ? 'Enviando foto...'
+            : fotoPreview || fotoUrlAtual
+              ? 'Clique na foto para trocar'
+              : '📸 Adicione sua foto de perfil'}
+        </p>
+      </div>
+
+      {/* ============ EDIÇÃO DE DADOS ============ */}
+      <div className="space-y-4 max-w-md">
+        {mensagemPerfil && (
+          <div
+            className={`px-4 py-2 rounded-lg text-sm border-2 ${
+              mensagemPerfil.tipo === 'erro'
+                ? 'bg-red-100 dark:bg-red-900/30 border-red-300 dark:border-red-800 text-red-800 dark:text-red-300'
+                : 'bg-green-100 dark:bg-green-900/30 border-green-300 dark:border-green-800 text-green-800 dark:text-green-300'
+            }`}
+          >
+            {mensagemPerfil.texto}
+          </div>
+        )}
+
+        <div>
+          <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1 transition-colors">
+            Nome
+          </label>
+          {editandoPerfil ? (
+            <input
+              value={nomeEdit}
+              onChange={(e) => setNomeEdit(e.target.value)}
+              className="w-full px-4 py-2 border-2 border-indigo-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-800 dark:text-white rounded-lg focus:border-indigo-500 focus:outline-none transition-colors"
+            />
+          ) : (
+            <div className="w-full px-4 py-2 border-2 border-gray-200 dark:border-slate-700 rounded-lg bg-gray-50 dark:bg-slate-800 text-gray-800 dark:text-white transition-colors">
+              {usuario.nome}
+            </div>
+          )}
+        </div>
+
+        <div>
+          <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1 transition-colors">
+            Email
+          </label>
+          <div className="w-full px-4 py-2 border-2 border-gray-200 dark:border-slate-700 rounded-lg bg-gray-50 dark:bg-slate-800 text-gray-800 dark:text-white transition-colors">
+            {usuario.email}
+          </div>
+          <p className="text-xs text-gray-400 dark:text-gray-500 mt-1 transition-colors">
+            O email de login não pode ser alterado por aqui.
+          </p>
+        </div>
+
+        <div>
+          <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1 transition-colors">
+            WhatsApp
+          </label>
+          <div className="w-full px-4 py-2 border-2 border-gray-200 dark:border-slate-700 rounded-lg bg-gray-50 dark:bg-slate-800 text-gray-800 dark:text-white transition-colors">
+            {usuario.telefone || 'Não cadastrado'}
+          </div>
+          <p className="text-xs text-gray-400 dark:text-gray-500 mt-1 transition-colors">
+            Para alterar seu WhatsApp, fale com o suporte na aba "Falar com a Agência".
+          </p>
+        </div>
+
+        {editandoPerfil ? (
+          <div className="flex gap-2">
+            <button
+              onClick={handleSalvarPerfil}
+              disabled={salvandoPerfil}
+              className="flex-1 bg-indigo-600 text-white font-semibold py-2 rounded-lg hover:bg-indigo-700 transition disabled:opacity-50"
+            >
+              {salvandoPerfil ? '⏳ Salvando...' : 'Salvar'}
+            </button>
+            <button
+              onClick={() => {
+                setEditandoPerfil(false)
+                setNomeEdit(usuario.nome || '')
+                setMensagemPerfil(null)
+              }}
+              disabled={salvandoPerfil}
+              className="flex-1 bg-gray-100 dark:bg-slate-800 text-gray-700 dark:text-gray-300 font-semibold py-2 rounded-lg hover:bg-gray-200 dark:hover:bg-slate-700 transition"
+            >
+              Cancelar
+            </button>
+          </div>
+        ) : (
+          <button
+            onClick={() => setEditandoPerfil(true)}
+            className="mt-4 w-full bg-indigo-600 text-white font-semibold py-2 rounded-lg hover:bg-indigo-700 transition shadow-sm"
+          >
+            Editar Dados
+          </button>
+        )}
+      </div>
+
+      {/* ============ MUDANÇA DE SENHA ============ */}
+      <div className="mt-10 max-w-md border-t border-gray-100 dark:border-slate-800 pt-6 transition-colors">
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="text-lg font-bold text-gray-800 dark:text-white transition-colors">Senha</h3>
+          {!mostrarFormSenha && (
+            <button
+              onClick={() => setMostrarFormSenha(true)}
+              className="text-sm font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 dark:hover:text-indigo-300 transition"
+            >
+              Alterar Senha
+            </button>
+          )}
+        </div>
+
+        {mostrarFormSenha && (
+          <form onSubmit={handleTrocarSenha} className="space-y-4">
+            <div>
+              <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1 transition-colors">
+                Senha Atual
+              </label>
+              <input
+                type="password"
+                value={senhaAtual}
+                onChange={(e) => setSenhaAtual(e.target.value)}
+                className="w-full px-4 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-800 dark:text-white rounded-lg focus:border-indigo-500 focus:outline-none transition-colors"
+                required
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1 transition-colors">
+                Nova Senha
+              </label>
+              <input
+                type="password"
+                value={novaSenha}
+                onChange={(e) => setNovaSenha(e.target.value)}
+                className="w-full px-4 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-800 dark:text-white rounded-lg focus:border-indigo-500 focus:outline-none transition-colors"
+                minLength={6}
+                required
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1 transition-colors">
+                Confirmar Nova Senha
+              </label>
+              <input
+                type="password"
+                value={confirmarSenha}
+                onChange={(e) => setConfirmarSenha(e.target.value)}
+                className="w-full px-4 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-800 dark:text-white rounded-lg focus:border-indigo-500 focus:outline-none transition-colors"
+                minLength={6}
+                required
+              />
+            </div>
+
+            {mensagemSenha && (
+              <div
+                className={`px-4 py-2 rounded-lg text-sm border-2 ${
+                  mensagemSenha.tipo === 'erro'
+                    ? 'bg-red-100 dark:bg-red-900/30 border-red-300 dark:border-red-800 text-red-800 dark:text-red-300'
+                    : 'bg-green-100 dark:bg-green-900/30 border-green-300 dark:border-green-800 text-green-800 dark:text-green-300'
+                }`}
+              >
+                {mensagemSenha.texto}
+              </div>
+            )}
+
+            <div className="flex gap-2">
+              <button
+                type="submit"
+                disabled={trocandoSenha}
+                className="flex-1 bg-indigo-600 text-white font-semibold py-2 rounded-lg hover:bg-indigo-700 transition disabled:opacity-50"
+              >
+                {trocandoSenha ? '⏳ Alterando...' : 'Salvar Nova Senha'}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMostrarFormSenha(false)
+                  setSenhaAtual('')
+                  setNovaSenha('')
+                  setConfirmarSenha('')
+                  setMensagemSenha(null)
+                }}
+                disabled={trocandoSenha}
+                className="flex-1 bg-gray-100 dark:bg-slate-800 text-gray-700 dark:text-gray-300 font-semibold py-2 rounded-lg hover:bg-gray-200 dark:hover:bg-slate-700 transition"
+              >
+                Cancelar
+              </button>
+            </div>
+          </form>
+        )}
+      </div>
+    </div>
+  )
+}
