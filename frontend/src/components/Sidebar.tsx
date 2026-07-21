@@ -52,30 +52,35 @@ export default function Sidebar({ usuarioNome = 'Usuário', usuarioEmail = 'user
     { nome: 'Falar com Agência', rota: '/cliente/suporte', icone: '💬' },
   ]
 
-  const AvatarCirculo = ({ tamanho = 'w-10 h-10' }: { tamanho?: string }) => (
+  const AvatarCirculo = ({ tamanho = 'w-9 h-9' }: { tamanho?: string }) => (
     usuarioFotoUrl ? (
       <img
         src={usuarioFotoUrl}
         alt={usuarioNome}
-        className={`${tamanho} rounded-full object-cover mx-auto`}
+        className={`${tamanho} rounded-full object-cover flex-shrink-0`}
       />
     ) : (
-      <div className={`${tamanho} rounded-full bg-indigo-600 flex items-center justify-center text-white font-bold text-lg mx-auto`}>
+      <div className={`${tamanho} rounded-full bg-indigo-600 flex items-center justify-center text-white font-bold text-base flex-shrink-0`}>
         {usuarioNome.charAt(0).toUpperCase()}
       </div>
     )
+  )
+
+  // Texto que anima suavemente (fade + largura) ao expandir/retrair
+  const LabelAnimado = ({ children, largura = 'max-w-[160px]' }: { children: React.ReactNode, largura?: string }) => (
+    <span
+      className={`overflow-hidden whitespace-nowrap transition-all duration-300 ${
+        expandido ? `${largura} opacity-100 ml-3` : 'max-w-0 opacity-0 ml-0'
+      }`}
+    >
+      {children}
+    </span>
   )
 
   // ============ VERSÃO: CLIENTE COMUM ============
   if (!isAdmin) {
     const conteudoClienteSimples = (
       <div className="flex flex-col h-full">
-        <div className="p-4 border-b border-gray-200 dark:border-slate-700 space-y-2 flex-shrink-0">
-          <AvatarCirculo />
-          <p className="text-sm font-semibold text-gray-900 dark:text-white text-center">{usuarioNome}</p>
-          <p className="text-xs text-gray-500 dark:text-gray-400 text-center truncate">{usuarioEmail}</p>
-        </div>
-
         <nav className="flex-1 overflow-y-auto overflow-x-hidden p-4 space-y-2">
           {menuCliente.map((item) => (
             <Link
@@ -111,6 +116,19 @@ export default function Sidebar({ usuarioNome = 'Usuário', usuarioEmail = 'user
             <span>Sair</span>
           </button>
         </div>
+
+        {/* Perfil clicável — único lugar com avatar */}
+        <Link
+          to="/cliente/perfil"
+          onClick={() => setDrawerAberto(false)}
+          className="flex items-center gap-3 px-4 py-3 border-t border-gray-200 dark:border-slate-700 hover:bg-gray-100 dark:hover:bg-slate-800 transition-all flex-shrink-0"
+        >
+          <AvatarCirculo />
+          <div className="overflow-hidden text-left">
+            <p className="text-sm font-semibold text-gray-900 dark:text-white truncate">{usuarioNome}</p>
+            <p className="text-xs text-gray-500 dark:text-gray-400 truncate">{usuarioEmail}</p>
+          </div>
+        </Link>
       </div>
     )
 
@@ -145,16 +163,6 @@ export default function Sidebar({ usuarioNome = 'Usuário', usuarioEmail = 'user
   // ============ VERSÃO: ADMIN ============
   const conteudoAdmin = (
     <div className="flex flex-col h-full overflow-hidden">
-      <div className="p-4 border-b border-gray-200 dark:border-slate-700 space-y-2 flex-shrink-0">
-        <AvatarCirculo tamanho={expandido ? 'w-10 h-10' : 'w-8 h-8'} />
-        {expandido && (
-          <>
-            <p className="text-sm font-semibold text-gray-900 dark:text-white text-center">{usuarioNome}</p>
-            <p className="text-xs text-gray-500 dark:text-gray-400 text-center truncate">{usuarioEmail}</p>
-          </>
-        )}
-      </div>
-
       <div className="flex-1 overflow-y-auto overflow-x-hidden">
         <Link
           to="/admin"
@@ -166,7 +174,7 @@ export default function Sidebar({ usuarioNome = 'Usuário', usuarioEmail = 'user
           }`}
         >
           <span className="text-xl">👑</span>
-          {expandido && <span className="font-semibold text-sm">Painel Admin</span>}
+          <LabelAnimado><span className="font-semibold text-sm">Painel Admin</span></LabelAnimado>
         </Link>
 
         <div className="mt-2">
@@ -185,13 +193,11 @@ export default function Sidebar({ usuarioNome = 'Usuário', usuarioEmail = 'user
             }`}
           >
             <span className="text-xl">📊</span>
+            <LabelAnimado largura="max-w-[110px]"><span className="font-semibold text-sm">Cliente</span></LabelAnimado>
             {expandido && (
-              <>
-                <span className="font-semibold text-sm flex-1 text-left">Cliente</span>
-                <span className={`text-sm transition-transform ${menuClienteAberto ? 'rotate-180' : ''}`}>
-                  ▼
-                </span>
-              </>
+              <span className={`text-sm transition-transform ml-auto ${menuClienteAberto ? 'rotate-180' : ''}`}>
+                ▼
+              </span>
             )}
           </button>
 
@@ -219,24 +225,36 @@ export default function Sidebar({ usuarioNome = 'Usuário', usuarioEmail = 'user
       <div className="border-t border-gray-200 dark:border-slate-700 p-2 space-y-1 flex-shrink-0">
         <button
           onClick={toggleTheme}
-          className={`w-full flex items-center gap-3 px-4 py-2 rounded-lg text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800 transition-all ${
-            expandido ? 'justify-start' : 'justify-center'
-          }`}
+          className="w-full flex items-center gap-3 px-4 py-2 rounded-lg text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800 transition-all"
         >
           <span className="text-lg">{theme === 'dark' ? '☀️' : '🌙'}</span>
-          {expandido && <span>{theme === 'dark' ? 'Modo Claro' : 'Modo Escuro'}</span>}
+          <LabelAnimado><span>{theme === 'dark' ? 'Modo Claro' : 'Modo Escuro'}</span></LabelAnimado>
         </button>
 
         <button
           onClick={onLogout}
-          className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-all text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 ${
-            expandido ? 'justify-start' : 'justify-center'
-          }`}
+          className="w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-all text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20"
         >
           <span className="text-xl">🚪</span>
-          {expandido && <span className="font-semibold text-sm">Sair</span>}
+          <LabelAnimado><span className="font-semibold text-sm">Sair</span></LabelAnimado>
         </button>
       </div>
+
+      {/* Perfil clicável — único lugar com avatar */}
+      <Link
+        to="/cliente/perfil"
+        className="flex items-center gap-3 px-4 py-3 border-t border-gray-200 dark:border-slate-700 hover:bg-gray-100 dark:hover:bg-slate-800 transition-all flex-shrink-0"
+      >
+        <AvatarCirculo tamanho="w-8 h-8" />
+        <div
+          className={`overflow-hidden text-left transition-all duration-300 ${
+            expandido ? 'max-w-[160px] opacity-100' : 'max-w-0 opacity-0'
+          }`}
+        >
+          <p className="text-sm font-semibold text-gray-900 dark:text-white truncate whitespace-nowrap">{usuarioNome}</p>
+          <p className="text-xs text-gray-500 dark:text-gray-400 truncate whitespace-nowrap">{usuarioEmail}</p>
+        </div>
+      </Link>
     </div>
   )
 
