@@ -1,3 +1,4 @@
+import { useNavigate } from 'react-router-dom'
 import { THEME } from '../config/theme';
 import { useState } from 'react'
 import { Usuario, AuthResponse } from '../types/cobranca'
@@ -13,6 +14,7 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
   const [senha, setSenha] = useState('')
   const [loading, setLoading] = useState(false)
   const [erro, setErro] = useState('')
+  const navigate = useNavigate()
 
   // 👉 Estado da recuperação de senha
   const [mostrarRecuperacao, setMostrarRecuperacao] = useState(false)
@@ -36,10 +38,9 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
         return
       }
       onLogin(data.usuario, data.token)
-      // Redireciona pra dashboard após login
-setTimeout(() => {
-  window.location.href = '/cliente/inicio'
-}, 100)
+      // Redireciona após login bem-sucedido
+navigate(data.usuario.role === 'gestor' ? '/admin' : '/cliente/inicio')
+  
     } catch (err) {
       setErro('Erro de conexão. Tente novamente.')
     } finally {
