@@ -28,7 +28,7 @@ export default function AppLayout({ usuario, onLogout, onAtualizarUsuario }: App
           <Route path="/admin/*" element={<AdminPage />} />
 
           {/* Cliente - Dashboard e subroutas */}
-          <Route path="/cliente/*" element={<DashboardPage usuario={usuario} onAtualizarUsuario={onAtualizarUsuario} />} />
+          <Route path="/cliente/*" element={<DashboardPage usuario={usuario} onAtualizarUsuario={onAtualizarUsuario} onLogout={onLogout} />} />
 
           {/* Redireciona root pra cliente/inicio */}
           <Route path="/" element={<Navigate to="/cliente/inicio" replace />} />
