@@ -61,20 +61,16 @@ export default function Sidebar({ usuarioNome = 'Usuário', usuarioEmail = 'user
   const criarConteudo = (estaExpandido: boolean, ehMobile: boolean) => {
     const fecharDrawerSeMobile = () => { if (ehMobile) setDrawerAberto(false) }
 
-    const handleClickPainelAdmin = (e: React.MouseEvent) => {
+   const handleClickPainelAdmin = () => {
       if (!ehMobile && !estaExpandido) {
-        e.preventDefault()
         setExpandido(true)
-        return
       }
       fecharDrawerSeMobile()
     }
 
-    const handleClickItemCliente = (e: React.MouseEvent) => {
+    const handleClickItemCliente = () => {
       if (!ehMobile && !estaExpandido) {
-        e.preventDefault()
         setExpandido(true)
-        return
       }
       fecharDrawerSeMobile()
     }
@@ -82,6 +78,7 @@ export default function Sidebar({ usuarioNome = 'Usuário', usuarioEmail = 'user
     const handleClickMenuCliente = () => {
       if (!ehMobile && !estaExpandido) {
         setExpandido(true)
+        setMenuClienteAberto(true)
         return
       }
       setMenuClienteAberto(!menuClienteAberto)
