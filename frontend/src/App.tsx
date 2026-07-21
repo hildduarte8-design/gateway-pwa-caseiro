@@ -25,7 +25,6 @@ export default function App() {
     setUsuario(null)
     localStorage.removeItem('usuario')
     localStorage.removeItem('token')
-    window.location.href = '/login'
   }
 
   const handleAtualizarUsuario = (dadosParciais: Partial<Usuario>) => {
@@ -37,51 +36,57 @@ export default function App() {
     })
   }
 
+  // Pra onde o usuário logado deve ir por padrão
+  const destinoPosLogin = usuario?.role === 'gestor' ? '/admin' : '/cliente/inicio'
+
   return (
     <ThemeProvider>
       <ToastProvider>
         <Routes>
           {/* ============ ROTAS PÚBLICAS ============ */}
-          <Route path="/login" element={<LoginPage onLogin={handleLogin} />} />
-          <Route 
-            path="/reset-password" 
+          {/* A árvore de rotas é SEMPRE a mesma. Só o elemento muda. */}
+          <Route
+            path="/login"
             element={
-              <ResetPasswordPage 
-                token={new URLSearchParams(window.location.search).get('resetToken') || ''} 
-                onConcluido={() => window.location.href = '/login'} 
-              />
-            } 
+              usuario
+                ? <Navigate to={destinoPosLogin} replace />
+                : <LoginPage onLogin={handleLogin} />
+            }
           />
-          <Route 
-            path="/aceitar-convite" 
+          <Route
+            path="/reset-password"
             element={
-              <AceitarConvitePage 
-                token={new URLSearchParams(window.location.search).get('token') || ''} 
-                onConcluido={() => window.location.href = '/login'} 
+              <ResetPasswordPage
+                token={new URLSearchParams(window.location.search).get('resetToken') || ''}
+                onConcluido={() => window.location.href = '/login'}
               />
-            } 
+            }
+          />
+          <Route
+            path="/aceitar-convite"
+            element={
+              <AceitarConvitePage
+                token={new URLSearchParams(window.location.search).get('token') || ''}
+                onConcluido={() => window.location.href = '/login'}
+              />
+            }
           />
 
           {/* ============ ROTAS PROTEGIDAS ============ */}
-          {usuario ? (
-            <>
-              <Route
-                path="/*"
-                element={
+          <Route
+            path="/*"
+            element={
+              usuario
+                ? (
                   <AppLayout
                     usuario={usuario}
                     onLogout={handleLogout}
                     onAtualizarUsuario={handleAtualizarUsuario}
                   />
-                }
-              />
-            </>
-          ) : (
-            <>
-              {/* Se NÃO tá logado, redireciona pra /login */}
-              <Route path="*" element={<Navigate to="/login" replace />} />
-            </>
-          )}
+                )
+                : <Navigate to="/login" replace />
+            }
+          />
         </Routes>
         <CookieConsent />
       </ToastProvider>
