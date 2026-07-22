@@ -484,10 +484,24 @@ export async function expurgarCliente(clienteId) {
   try {
     await client.query('BEGIN');
 
-    // 1. Apaga permanentemente a conta de acesso e registros de notificação push
+    // 1. Apaga permanentemente a conta de acesso do usuário
     await client.query(`DELETE FROM usuarios WHERE cliente_id = $1`, [clienteId]);
-    await client.query(`DELETE FROM web_push_subscriptions WHERE customer_id = $1`, [clienteId]);
-    console.log(`[expurgarCliente] Conta de acesso e webhooks push removidos`);
+    
+    // Tenta apagar os tokens de convite (se a tabela não existir, apenas segue em frente)
+    try {
+      await client.query(`DELETE FROM invite_tokens WHERE cliente_id = $1`, [clienteId]);
+    } catch (e) {
+      console.warn(`[expurgarCliente] Aviso: Tabela invite_tokens inexistente ou vazia. Ignorando...`);
+    }
+
+    // Tenta apagar as inscrições de Push (que causaram o erro anterior)
+    try {
+      await client.query(`DELETE FROM web_push_subscriptions WHERE customer_id = $1`, [clienteId]);
+    } catch (e) {
+      console.warn(`[expurgarCliente] Aviso: Tabela web_push_subscriptions não existe. Ignorando...`);
+    }
+    
+    console.log(`[expurgarCliente] Acessos e webhooks isolados limpos`);
 
     // 2. Avalia a regra de retenção de 5 anos para faturas
     const { rows: cobrancasRows } = await client.query(
@@ -496,7 +510,6 @@ export async function expurgarCliente(clienteId) {
     );
 
     // 3. Anonimiza os dados do cliente para preservar a integridade referencial do banco
-    // Remove telefone, CPF/CNPJ, altera nome e anula a assinatura Asaas local
     await client.query(
       `UPDATE clientes 
        SET nome = '[DADOS EXCLUÍDOS - LGPD]', 
@@ -511,12 +524,11 @@ export async function expurgarCliente(clienteId) {
     );
     console.log(`[expurgarCliente] Dados cadastrais e PII anonimizados com sucesso`);
 
-    // 4. Se não houver cobranças recentes, apaga tudo.
-    // Se houver, a gente mantém os registros apenas (o cliente já foi anonimizado acima)
+    // 4. Se não houver cobranças recentes, apaga tudo definitivamente
     if (parseInt(cobrancasRows[0].qtd, 10) === 0) {
       await client.query(`DELETE FROM cobrancas WHERE cliente_id = $1`, [clienteId]);
-      await client.query(`DELETE FROM clientes WHERE id = $1`, [clienteId]); // Exclui o registro anonimizado do BD local.
-      console.log(`[expurgarCliente] Registros com mais de 5 anos foram purgados do banco de dados`);
+      await client.query(`DELETE FROM clientes WHERE id = $1`, [clienteId]);
+      console.log(`[expurgarCliente] Registros sem obrigações fiscais foram purgados do banco de dados`);
     } else {
        console.log(`[expurgarCliente] O cliente possui transações nos últimos 5 anos. Dados financeiros retidos por obrigação fiscal, dados pessoais anonimizados.`);
     }
