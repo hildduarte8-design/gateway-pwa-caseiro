@@ -12,7 +12,7 @@ interface HeaderProps {
 // Toda navegação, avatar e logout já são feitos pela Sidebar.
 export default function Header(_props: HeaderProps) {
   return (
-    <header className="bg-gradient-to-r from-indigo-600 to-blue-600 text-white shadow-lg sticky top-0 z-30">
+    <header className="bg-gradient-to-r from-indigo-600 to-blue-600 text-white shadow-lg sticky top-0 z-20">
       <div className="max-w-6xl mx-auto px-4 py-4 flex items-center gap-3 pl-16 md:pl-4">
         <span className="text-2xl">👑</span>
         <div>
