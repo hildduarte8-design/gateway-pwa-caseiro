@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 import { formatarCPFouCNPJ, formatarValor, formatarTelefone, limparFormato, converterValorParaBackend } from '../utils/formatters'
 import MenuAcoesCliente from './MenuAcoesCliente'
 import HistoricoCobrancasModal from './HistoricoCobrancasModal'
+import ConviteWhatsAppModal from './ConviteWhatsAppModal'
 import EmptyState from './EmptyState'
 
 interface ClienteAdmin {
@@ -42,6 +43,9 @@ export default function TabClientes({ token, onMensagem, onUpdateAnalytics }: Ta
     cpfCnpj: '', valorMensalidade: '',
   })
   const [criandoConta, setCriandoConta] = useState(false)
+
+  // Dados do cliente recém-criado, pra exibir o modal de convite via WhatsApp
+  const [conviteAberto, setConviteAberto] = useState<{ nome: string; telefone: string; email: string; senha: string } | null>(null)
 
   const [editandoId, setEditandoId] = useState<number | null>(null)
   const [formEdicao, setFormEdicao] = useState<Partial<ClienteAdmin>>({})
@@ -114,6 +118,14 @@ export default function TabClientes({ token, onMensagem, onUpdateAnalytics }: Ta
       } else {
         onMensagem({ tipo: 'sucesso', texto: `Conta de "${novaContaForm.nome}" criada com sucesso!` })
       }
+
+      // Guarda os dados ANTES de resetar o form, pra abrir o modal de convite
+      setConviteAberto({
+        nome: novaContaForm.nome,
+        telefone: novaContaForm.telefone,
+        email: novaContaForm.email,
+        senha: novaContaForm.senha,
+      })
 
       setNovaContaForm({ nome: '', telefone: '', servicoContratado: '', diaVencimento: '', email: '', senha: '', cpfCnpj: '', valorMensalidade: '' })
       setMostrarFormNovaConta(false)
@@ -510,6 +522,17 @@ export default function TabClientes({ token, onMensagem, onUpdateAnalytics }: Ta
           clienteNome={historicoCliente.nome}
           token={token}
           onClose={() => setHistoricoCliente(null)}
+        />
+      )}
+
+      {/* ============ MODAL: CONVITE VIA WHATSAPP ============ */}
+      {conviteAberto && (
+        <ConviteWhatsAppModal
+          nome={conviteAberto.nome}
+          telefone={conviteAberto.telefone}
+          email={conviteAberto.email}
+          senha={conviteAberto.senha}
+          onClose={() => setConviteAberto(null)}
         />
       )}
     </div>
