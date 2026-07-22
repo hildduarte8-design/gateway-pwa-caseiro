@@ -472,3 +472,64 @@ export async function reativarComNovaData(clienteId, diaVencimento, valorMensali
 
   return reativatedRows[0];
 }
+
+// ============================================
+// ADMIN — EXPURGAR CLIENTE (LGPD - DIREITO AO ESQUECIMENTO)
+// ============================================
+export async function expurgarCliente(clienteId) {
+  console.log(`[expurgarCliente] Iniciando processo irreversível de exclusão LGPD para o cliente ${clienteId}`);
+
+  const client = await pool.connect();
+
+  try {
+    await client.query('BEGIN');
+
+    // 1. Apaga permanentemente a conta de acesso e registros de notificação push
+    await client.query(`DELETE FROM usuarios WHERE cliente_id = $1`, [clienteId]);
+    await client.query(`DELETE FROM web_push_subscriptions WHERE customer_id = $1`, [clienteId]);
+    console.log(`[expurgarCliente] Conta de acesso e webhooks push removidos`);
+
+    // 2. Avalia a regra de retenção de 5 anos para faturas
+    const { rows: cobrancasRows } = await client.query(
+      `SELECT COUNT(*) as qtd FROM cobrancas WHERE cliente_id = $1 AND vencimento >= (NOW() - INTERVAL '5 years')`,
+      [clienteId]
+    );
+
+    // 3. Anonimiza os dados do cliente para preservar a integridade referencial do banco
+    // Remove telefone, CPF/CNPJ, altera nome e anula a assinatura Asaas local
+    await client.query(
+      `UPDATE clientes 
+       SET nome = '[DADOS EXCLUÍDOS - LGPD]', 
+           telefone = NULL, 
+           cpf_cnpj = NULL, 
+           foto_url = NULL, 
+           asaas_subscription_id = NULL,
+           servico_contratado = 'Registro Anonimizado',
+           deletado_em = NOW()
+       WHERE id = $1`,
+      [clienteId]
+    );
+    console.log(`[expurgarCliente] Dados cadastrais e PII anonimizados com sucesso`);
+
+    // 4. Se não houver cobranças recentes, apaga tudo.
+    // Se houver, a gente mantém os registros apenas (o cliente já foi anonimizado acima)
+    if (parseInt(cobrancasRows[0].qtd, 10) === 0) {
+      await client.query(`DELETE FROM cobrancas WHERE cliente_id = $1`, [clienteId]);
+      await client.query(`DELETE FROM clientes WHERE id = $1`, [clienteId]); // Exclui o registro anonimizado do BD local.
+      console.log(`[expurgarCliente] Registros com mais de 5 anos foram purgados do banco de dados`);
+    } else {
+       console.log(`[expurgarCliente] O cliente possui transações nos últimos 5 anos. Dados financeiros retidos por obrigação fiscal, dados pessoais anonimizados.`);
+    }
+
+    await client.query('COMMIT');
+    console.log(`[expurgarCliente] ✅ Expurgo LGPD concluído.`);
+    return true;
+
+  } catch (error) {
+    await client.query('ROLLBACK');
+    console.error(`[expurgarCliente] ❌ Erro durante expurgo LGPD, rollback executado:`, error.message);
+    throw new Error('Falha ao aplicar direito ao esquecimento. Nenhuma alteração foi realizada.');
+  } finally {
+    client.release();
+  }
+}
