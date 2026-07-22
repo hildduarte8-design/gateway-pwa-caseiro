@@ -16,19 +16,15 @@ function montarLinkWhatsApp(telefone: string, mensagem: string) {
 
 export default function ConviteWhatsAppModal({ nome, telefone, email, senha, onClose }: ConviteWhatsAppModalProps) {
   const mensagem = `Olá ${nome}! 👋
-
 Sua conta no Gateway Imperial foi criada.
-
 📧 Email: ${email}
 🔑 Senha temporária: ${senha}
-
 👉 Acesse aqui: ${LOGIN_URL}
-
 📱 Dica: abra o link pelo celular e toque em "Adicionar à tela inicial" pra instalar como app, e permita as notificações quando o navegador perguntar.
-
 ⚠️ Assim que entrar, vá em "Meu Perfil" e troque sua senha temporária.`
 
   const temTelefone = telefone && telefone.replace(/\D/g, '').length >= 10
+  const linkWhatsApp = montarLinkWhatsApp(telefone, mensagem)
 
   return (
     <div className="fixed inset-0 bg-black/50 z-[70] flex items-center justify-center px-4">
@@ -52,7 +48,7 @@ Sua conta no Gateway Imperial foi criada.
             Fechar
           </button>
           
-            href={montarLinkWhatsApp(telefone, mensagem)}
+            href={linkWhatsApp}
             target="_blank"
             rel="noopener noreferrer"
             onClick={onClose}
