@@ -405,7 +405,7 @@ export async function criarClienteComUsuario({ nome, telefone, servicoContratado
 // ============================================
 // ADMIN — REATIVAR ASSINATURA COM NOVO DIA DE VENCIMENTO
 // ============================================
-export async function reativarComNovaData(clienteId, diaVencimento) {
+export async function reativarComNovaData(clienteId, diaVencimento, valorMensalidade) {
   // 1. Busca o cliente e seus dados Asaas (incluindo dados pra recriar assinatura se precisar)
   const { rows } = await pool.query(
     `SELECT id, nome, asaas_subscription_id, asaas_customer_id, valor_mensalidade,
@@ -417,30 +417,31 @@ export async function reativarComNovaData(clienteId, diaVencimento) {
     throw new Error('Cliente não encontrado.');
   }
   const cliente = rows[0];
-
   if (!cliente.asaas_subscription_id) {
     throw new Error('Este cliente não possui assinatura Asaas configurada.');
   }
 
+  // Se um novo valor foi informado, usa ele pra recriação; senão, mantém o valor atual do cliente
+  const valorParaRecriar = valorMensalidade || cliente.valor_mensalidade;
+
   let novoSubscriptionId = cliente.asaas_subscription_id;
   const adapter = new AsaasAdapter(process.env.ASAAS_API_KEY);
 
-  // 2. Tenta reativar a assinatura EXISTENTE com o novo dia
+  // 2. Tenta reativar a assinatura EXISTENTE com o novo dia (e novo valor, se veio)
   try {
     await adapter.reativarSubscription(cliente.asaas_subscription_id);
-    await adapter.atualizarSubscription(cliente.asaas_subscription_id, { diaVencimento });
-    console.log(`[reativarComNovaData] ✅ Assinatura reativada e data atualizada para cliente ${cliente.nome}`);
+    await adapter.atualizarSubscription(cliente.asaas_subscription_id, { diaVencimento, valorMensalidade });
+    console.log(`[reativarComNovaData] ✅ Assinatura reativada e atualizada para cliente ${cliente.nome}`);
   } catch (error) {
     // 3. Se a assinatura antiga não pode mais ser atualizada/reativada (ex: já finalizada),
     //    cria uma NOVA assinatura — igual o fallback que já funciona em reativarCliente()
     console.warn(`[reativarComNovaData] ⚠️ Não foi possível reativar assinatura antiga: ${error.message}`);
     console.log(`[reativarComNovaData] 🔄 Tentando criar NOVA assinatura com o novo dia...`);
-
-    if (cliente.asaas_customer_id && cliente.valor_mensalidade) {
+    if (cliente.asaas_customer_id && valorParaRecriar) {
       try {
         const novaSubscription = await adapter.criarNovaSubscription({
           customerId: cliente.asaas_customer_id,
-          valorMensalidade: cliente.valor_mensalidade,
+          valorMensalidade: valorParaRecriar,
           diaVencimento,
           descricao: cliente.servico_contratado || 'Mensalidade - Reativação',
         });
@@ -456,16 +457,17 @@ export async function reativarComNovaData(clienteId, diaVencimento) {
   }
 
   // 4. Atualiza o banco local: reativa (deletado_em = NULL), marca 'ativa',
-  //    atualiza dia de vencimento e o subscription_id (caso tenha sido recriado)
+  //    atualiza dia de vencimento, subscription_id (caso recriado) e valor (se foi enviado um novo)
   const { rows: reativatedRows } = await pool.query(
     `UPDATE clientes 
      SET deletado_em = NULL,
          subscription = $1,
          dia_vencimento = $2,
-         asaas_subscription_id = $3
-     WHERE id = $4
-     RETURNING id, nome, subscription, dia_vencimento, asaas_subscription_id`,
-    [JSON.stringify('ativa'), diaVencimento, novoSubscriptionId, clienteId]
+         asaas_subscription_id = $3,
+         valor_mensalidade = COALESCE($4, valor_mensalidade)
+     WHERE id = $5
+     RETURNING id, nome, subscription, dia_vencimento, asaas_subscription_id, valor_mensalidade`,
+    [JSON.stringify('ativa'), diaVencimento, novoSubscriptionId, valorMensalidade || null, clienteId]
   );
 
   return reativatedRows[0];
