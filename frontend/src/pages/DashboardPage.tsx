@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useRef } from 'react'
 import { Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom'
 import { Cobranca, Usuario } from '../types/cobranca'
 import Header from '../components/Header'
@@ -50,6 +50,13 @@ export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }:
   const [pullStartPoint, setPullStartPoint] = useState(0)
   const [pullDistance, setPullDistance] = useState(0)
   const [isRefreshing, setIsRefreshing] = useState(false)
+  // Referência pro elemento raiz deste componente — usada só pra achar,
+  // subindo na árvore, o <main> que É o elemento que realmente rola hoje
+  // (desde a reestruturação com Sidebar/AppLayout, a janela/document não
+  // rola mais — quem rola é o <main overflow-y-auto> do AppLayout).
+  const containerRef = useRef<HTMLDivElement>(null)
+
+  const getScrollContainer = () => containerRef.current?.closest('main') || null
 
   // ============ SINCRONIZAÇÃO DE ROTA ============
   const paginaAtual = useMemo(() => {
@@ -126,8 +133,12 @@ export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }:
   }, [])
 
   // ============ LÓGICA: PULL-TO-REFRESH ============
+  // Agora verifica o scrollTop do <main> real (via getScrollContainer()),
+  // não mais window.scrollY — que sempre valia 0 e fazia o gesto disparar
+  // em qualquer arrasto pra baixo, em qualquer parte da tela.
   const onTouchStart = (e: React.TouchEvent) => {
-    if (window.scrollY <= 0) {
+    const scrollEl = getScrollContainer()
+    if (scrollEl && scrollEl.scrollTop <= 0) {
       setPullStartPoint(e.touches[0].clientY)
     } else {
       setPullStartPoint(0)
@@ -136,10 +147,17 @@ export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }:
 
   const onTouchMove = (e: React.TouchEvent) => {
     if (!pullStartPoint) return
+    const scrollEl = getScrollContainer()
+    if (!scrollEl || scrollEl.scrollTop > 0) {
+      // Usuário já rolou a lista pra baixo no meio do gesto — cancela
+      setPullStartPoint(0)
+      setPullDistance(0)
+      return
+    }
     const currentY = e.touches[0].clientY
     const diff = currentY - pullStartPoint
 
-    if (diff > 0 && window.scrollY <= 0) {
+    if (diff > 0) {
       setPullDistance(Math.min(diff, 80))
     }
   }
@@ -202,6 +220,7 @@ export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }:
 
   return (
     <div
+      ref={containerRef}
       className="min-h-screen bg-gray-50 dark:bg-slate-950 transition-colors duration-300"
       onTouchStart={onTouchStart}
       onTouchMove={onTouchMove}
