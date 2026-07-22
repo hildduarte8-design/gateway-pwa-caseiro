@@ -26,12 +26,17 @@ Sua conta no Gateway Imperial foi criada.
   const temTelefone = telefone && telefone.replace(/\D/g, '').length >= 10
   const linkWhatsApp = montarLinkWhatsApp(telefone, mensagem)
 
+  const handleAbrirWhatsApp = () => {
+    window.open(linkWhatsApp, '_blank')
+    onClose()
+  }
+
   return (
     <div className="fixed inset-0 bg-black/50 z-[70] flex items-center justify-center px-4">
       <div className="bg-white dark:bg-slate-900 rounded-xl shadow-2xl max-w-sm w-full p-6 space-y-4">
         <h2 className="text-lg font-bold text-gray-900 dark:text-white">Conta criada! 🎉</h2>
         <p className="text-sm text-gray-600 dark:text-gray-400">
-          Envie as instruções de acesso para <strong>{nome}</strong> pelo WhatsApp.
+          Envie as instruções de acesso para {nome} pelo WhatsApp.
         </p>
 
         {!temTelefone && (
@@ -47,15 +52,12 @@ Sua conta no Gateway Imperial foi criada.
           >
             Fechar
           </button>
-          
-            href={linkWhatsApp}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={onClose}
+          <button
+            onClick={handleAbrirWhatsApp}
             className="px-4 py-2 rounded-lg text-sm font-medium bg-green-600 text-white hover:bg-green-700 transition-all"
           >
-            📲 Enviar no WhatsApp
-          </a>
+            Enviar no WhatsApp
+          </button>
         </div>
       </div>
     </div>
