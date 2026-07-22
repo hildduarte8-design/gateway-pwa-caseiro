@@ -29,6 +29,9 @@ export default function TabDesativados({ token, onMensagem, onUpdateAnalytics }:
 
   // Cliente selecionado pra reativar (abre o modal)
   const [clienteParaReativar, setClienteParaReativar] = useState<ClienteAdmin | null>(null)
+  
+  // Controle de carregamento para a exclusão
+  const [isExpurgando, setIsExpurgando] = useState<number | null>(null)
 
   // ============ BUSCA DE DESATIVADOS ============
   const buscarClientesDesativados = async () => {
@@ -52,11 +55,43 @@ export default function TabDesativados({ token, onMensagem, onUpdateAnalytics }:
     buscarClientesDesativados()
   }, [])
 
-  // ============ APÓS REATIVAR COM SUCESSO (chamado pelo modal) ============
+  // ============ APÓS REATIVAR COM SUCESSO ============
   const handleReativarSucesso = async () => {
     onMensagem({ tipo: 'sucesso', texto: `Cliente reativado com sucesso!` })
     await buscarClientesDesativados()
     onUpdateAnalytics()
+  }
+
+  // ============ EXPURGAR CLIENTE (LGPD) ============
+  const handleExpurgarCliente = async (cliente: ClienteAdmin) => {
+    const confirmacao = window.confirm(
+      `ATENÇÃO: Você está prestes a aplicar o Direito ao Esquecimento (LGPD) para "${cliente.nome}".\n\nIsso irá apagar permanentemente os acessos do cliente e anonimizar seus dados pessoais no banco de dados. Esta ação NÃO tem volta.\n\nDeseja prosseguir?`
+    );
+
+    if (!confirmacao) return;
+
+    setIsExpurgando(cliente.id);
+
+    try {
+      const res = await fetch(`${BACKEND_URL}/api/admin/clientes/${cliente.id}/purge`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` }
+      });
+
+      const data = await res.json();
+
+      if (res.ok) {
+        onMensagem({ tipo: 'sucesso', texto: data.message || 'Cliente excluído permanentemente.' });
+        await buscarClientesDesativados();
+      } else {
+        onMensagem({ tipo: 'erro', texto: data.message || 'Erro ao expurgar cliente.' });
+      }
+    } catch (error) {
+      console.error('Erro no expurgo:', error);
+      onMensagem({ tipo: 'erro', texto: 'Falha de conexão ao tentar expurgar cliente.' });
+    } finally {
+      setIsExpurgando(null);
+    }
   }
 
   // ============ FILTRO E PAGINAÇÃO ============
@@ -128,9 +163,17 @@ export default function TabDesativados({ token, onMensagem, onUpdateAnalytics }:
                       <div className="flex gap-2 flex-wrap">
                         <button
                           onClick={() => setClienteParaReativar(cliente)}
-                          className="bg-green-50 text-green-700 text-xs font-semibold px-3 py-2 rounded-lg hover:bg-green-100 transition-colors"
+                          disabled={isExpurgando === cliente.id}
+                          className="bg-green-50 text-green-700 text-xs font-semibold px-3 py-2 rounded-lg hover:bg-green-100 transition-colors disabled:opacity-50"
                         >
                           ↩️ Reativar
+                        </button>
+                        <button
+                          onClick={() => handleExpurgarCliente(cliente)}
+                          disabled={isExpurgando === cliente.id}
+                          className="bg-red-50 text-red-700 text-xs font-semibold px-3 py-2 rounded-lg hover:bg-red-100 transition-colors disabled:opacity-50"
+                        >
+                          {isExpurgando === cliente.id ? '⏳ Apagando...' : '🗑️ Excluir: LGPD'}
                         </button>
                       </div>
                     </div>
