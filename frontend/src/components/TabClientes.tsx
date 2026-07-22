@@ -484,6 +484,7 @@ export default function TabClientes({ token, onMensagem, onUpdateAnalytics }: Ta
                         notificando={notificandoId === cliente.id}
                         subscription={cliente.subscription}
                         diaVencimento={cliente.diaVencimento}
+                        valorMensalidade={cliente.valorMensalidade}
                         onNotificar={() => enviarAlertaManual(cliente.id, cliente.nome)}
                         onEditar={() => {
                           setEditandoId(cliente.id)
