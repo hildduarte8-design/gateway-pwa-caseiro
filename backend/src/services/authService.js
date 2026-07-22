@@ -406,47 +406,69 @@ export async function criarClienteComUsuario({ nome, telefone, servicoContratado
 // ADMIN — REATIVAR ASSINATURA COM NOVO DIA DE VENCIMENTO
 // Cole isto no FINAL do seu authService.js (após criarClienteComUsuario)
 // ============================================
+// SUBSTITUA a função reativarComNovaData atual em authService.js por esta versão
+
 export async function reativarComNovaData(clienteId, diaVencimento) {
-  // 1. Busca o cliente e seus dados Asaas
+  // 1. Busca o cliente e seus dados Asaas (incluindo dados pra recriar assinatura se precisar)
   const { rows } = await pool.query(
-    `SELECT id, nome, asaas_subscription_id, subscription
+    `SELECT id, nome, asaas_subscription_id, asaas_customer_id, valor_mensalidade,
+            servico_contratado, subscription
      FROM clientes WHERE id = $1`,
     [clienteId]
   );
-
   if (rows.length === 0) {
     throw new Error('Cliente não encontrado.');
   }
-
   const cliente = rows[0];
 
-  // 2. Se o cliente tem assinatura no Asaas, reativa com nova data
-  if (cliente.asaas_subscription_id) {
-    try {
-      const adapter = new AsaasAdapter(process.env.ASAAS_API_KEY);
-      
-      // Reativa a assinatura (status = ACTIVE)
-      await adapter.reativarSubscription(cliente.asaas_subscription_id);
-      
-      // Atualiza o dia de vencimento
-      await adapter.atualizarSubscription(cliente.asaas_subscription_id, { diaVencimento });
-      
-      console.log(`[reativarComNovaData] ✅ Assinatura reativada e data atualizada para cliente ${cliente.nome}`);
-    } catch (error) {
-      console.error('[reativarComNovaData] Erro ao reativar/atualizar assinatura:', error.message);
-      throw new Error(`Erro ao reativar assinatura no Asaas: ${error.message}`);
-    }
-  } else {
+  if (!cliente.asaas_subscription_id) {
     throw new Error('Este cliente não possui assinatura Asaas configurada.');
   }
 
-  // 3. Atualiza o banco local: marca como 'ativa' e atualiza dia de vencimento
+  let novoSubscriptionId = cliente.asaas_subscription_id;
+  const adapter = new AsaasAdapter(process.env.ASAAS_API_KEY);
+
+  // 2. Tenta reativar a assinatura EXISTENTE com o novo dia
+  try {
+    await adapter.reativarSubscription(cliente.asaas_subscription_id);
+    await adapter.atualizarSubscription(cliente.asaas_subscription_id, { diaVencimento });
+    console.log(`[reativarComNovaData] ✅ Assinatura reativada e data atualizada para cliente ${cliente.nome}`);
+  } catch (error) {
+    // 3. Se a assinatura antiga não pode mais ser atualizada/reativada (ex: já finalizada),
+    //    cria uma NOVA assinatura — igual o fallback que já funciona em reativarCliente()
+    console.warn(`[reativarComNovaData] ⚠️ Não foi possível reativar assinatura antiga: ${error.message}`);
+    console.log(`[reativarComNovaData] 🔄 Tentando criar NOVA assinatura com o novo dia...`);
+
+    if (cliente.asaas_customer_id && cliente.valor_mensalidade) {
+      try {
+        const novaSubscription = await adapter.criarNovaSubscription({
+          customerId: cliente.asaas_customer_id,
+          valorMensalidade: cliente.valor_mensalidade,
+          diaVencimento,
+          descricao: cliente.servico_contratado || 'Mensalidade - Reativação',
+        });
+        novoSubscriptionId = novaSubscription.asaasSubscriptionId;
+        console.log(`[reativarComNovaData] ✅ Nova assinatura criada: ${novoSubscriptionId}`);
+      } catch (criarError) {
+        console.error(`[reativarComNovaData] ❌ Falha ao criar nova assinatura:`, criarError.message);
+        throw new Error(`Não foi possível criar nova assinatura no Asaas: ${criarError.message}`);
+      }
+    } else {
+      throw new Error('Faltam dados do cliente (customerId/valor) pra recriar a assinatura no Asaas.');
+    }
+  }
+
+  // 4. Atualiza o banco local: reativa (deletado_em = NULL), marca 'ativa',
+  //    atualiza dia de vencimento e o subscription_id (caso tenha sido recriado)
   const { rows: reativatedRows } = await pool.query(
     `UPDATE clientes 
-     SET subscription = $1, dia_vencimento = $2
-     WHERE id = $3
-     RETURNING id, nome, subscription, dia_vencimento`,
-    [JSON.stringify('ativa'), diaVencimento, clienteId]
+     SET deletado_em = NULL,
+         subscription = $1,
+         dia_vencimento = $2,
+         asaas_subscription_id = $3
+     WHERE id = $4
+     RETURNING id, nome, subscription, dia_vencimento, asaas_subscription_id`,
+    [JSON.stringify('ativa'), diaVencimento, novoSubscriptionId, clienteId]
   );
 
   return reativatedRows[0];
