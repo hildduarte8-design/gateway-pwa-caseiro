@@ -480,7 +480,6 @@ export async function expurgarCliente(clienteId) {
   console.log(`[expurgarCliente] Iniciando processo irreversível de exclusão LGPD para o cliente ${clienteId}`);
 
   // 1. Tenta limpar tabelas opcionais FORA da transação principal 
-  // Isso evita que um erro de "tabela inexistente" aborte a transação do Postgres
   try {
     await pool.query(`DELETE FROM invite_tokens WHERE cliente_id = $1`, [clienteId]);
   } catch (e) {
@@ -509,14 +508,14 @@ export async function expurgarCliente(clienteId) {
       [clienteId]
     );
 
-    // Anonimiza os dados do cliente para preservar a integridade referencial do banco
+    // Anonimiza os dados com strings vazias em vez de NULL para evitar erros de NOT NULL constraint
     await client.query(
       `UPDATE clientes 
-       SET nome = '[DADOS EXCLUÍDOS - LGPD]', 
-           telefone = NULL, 
-           cpf_cnpj = NULL, 
-           foto_url = NULL, 
-           asaas_subscription_id = NULL,
+       SET nome = '[EXCLUÍDO - LGPD]', 
+           telefone = '00000000000', 
+           cpf_cnpj = '', 
+           foto_url = '', 
+           asaas_subscription_id = '',
            servico_contratado = 'Registro Anonimizado',
            deletado_em = NOW()
        WHERE id = $1`,
