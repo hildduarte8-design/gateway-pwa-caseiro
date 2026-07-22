@@ -19,7 +19,7 @@ export default function Header(_props: HeaderProps) {
   return (
     <header
       className="text-white shadow-sm sticky top-0 z-40"
-      style={{ backgroundColor: THEME.colors.primary }}
+      style={{ backgroundColor: THEME.colors.primary, transform: 'translateZ(0)' }}
     >
       <div className="max-w-6xl mx-auto px-4 py-4 flex items-center gap-3 pl-16 md:pl-4">
         <span className="text-xl opacity-90">👑</span>
