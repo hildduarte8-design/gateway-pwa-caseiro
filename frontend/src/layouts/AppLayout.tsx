@@ -3,16 +3,14 @@ import { Usuario } from '../types/cobranca'
 import Sidebar from '../components/Sidebar'
 import DashboardPage from '../pages/DashboardPage'
 import AdminPage from '../pages/AdminPage'
-
 interface AppLayoutProps {
   usuario: Usuario
   onLogout: () => void
   onAtualizarUsuario: (dados: Partial<Usuario>) => void
 }
-
 export default function AppLayout({ usuario, onLogout, onAtualizarUsuario }: AppLayoutProps) {
   return (
-    <div className="flex h-dvh overflow-hidden bg-white dark:bg-slate-900">
+    <div className="flex h-dvh overflow-hidden bg-white dark:bg-slate-900 overscroll-none">
       {/* ============ SIDEBAR ============ */}
       <Sidebar
         usuarioNome={usuario?.nome || 'Usuário'}
@@ -22,7 +20,10 @@ export default function AppLayout({ usuario, onLogout, onAtualizarUsuario }: App
         onLogout={onLogout}
       />
       {/* ============ CONTEÚDO PRINCIPAL COM ROTAS ============ */}
-      <main className="flex-1 h-full overflow-y-auto">
+      {/* overscroll-y-contain trava o efeito "elástico" de rolar além do topo/fim,
+          que fazia o conteúdo passar por cima do Header e disparar o gesto
+          nativo de pull-to-refresh do navegador/PWA sem nunca completar. */}
+      <main className="flex-1 h-full overflow-y-auto overscroll-y-contain">
         <Routes>
           {/* Admin Panel */}
           <Route path="/admin/*" element={<AdminPage />} />
