@@ -389,7 +389,7 @@ app.put('/api/admin/clientes/:id/reativar', autenticar, exigirGestor, async (req
 app.put('/api/admin/clientes/:id/reativar-assinatura', autenticar, exigirGestor, async (req, res) => {
   try {
     const { id } = req.params;
-    const { diaVencimento } = req.body;
+    const { diaVencimento, valorMensalidade } = req.body;
 
     // Validação básica
     if (!diaVencimento || typeof diaVencimento !== 'number') {
@@ -400,10 +400,22 @@ app.put('/api/admin/clientes/:id/reativar-assinatura', autenticar, exigirGestor,
       return res.status(400).json({ message: 'Use um dia entre 1 e 28.' });
     }
 
-    // Chama o novo método do authService
-    const cliente = await reativarComNovaData(id, diaVencimento);
+    // Valor da mensalidade é opcional — só valida se foi enviado
+    if (valorMensalidade !== undefined && valorMensalidade !== null && valorMensalidade !== '') {
+      const valorNumero = Number(valorMensalidade);
+      if (isNaN(valorNumero) || valorNumero <= 0) {
+        return res.status(400).json({ message: 'Valor da mensalidade inválido.' });
+      }
+    }
 
-    await registrarLog(req.usuario.userId, 'REATIVAR_ASSINATURA', `Reativou a assinatura do cliente "${cliente.nome}" (ID #${id}) com vencimento dia ${diaVencimento}.`);
+    // Chama o método do authService
+    const cliente = await reativarComNovaData(id, diaVencimento, valorMensalidade || undefined);
+
+    await registrarLog(
+      req.usuario.userId,
+      'REATIVAR_ASSINATURA',
+      `Reativou a assinatura do cliente "${cliente.nome}" (ID #${id}) com vencimento dia ${diaVencimento}${valorMensalidade ? ` e valor R$ ${valorMensalidade}` : ''}.`
+    );
 
     res.json({ message: 'Assinatura reativada com sucesso.', data: cliente });
   } catch (err) {
