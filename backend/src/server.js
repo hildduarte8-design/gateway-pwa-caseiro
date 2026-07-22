@@ -337,7 +337,7 @@ app.delete('/api/admin/clientes/:id/purge', autenticar, exigirGestor, async (req
       `Executou o expurgo (Direito ao Esquecimento) do cliente ID #${id} em conformidade com a LGPD.`
     );
 
-    res.json({ message: 'Cliente expurgado permanentemente com sucesso.' });
+    res.json({ message: 'Cliente excluído permanentemente com sucesso.' });
   } catch (err) {
     console.error('[DELETE /api/admin/clientes/:id/purge]', err);
     res.status(500).json({ message: err.message || 'Erro ao expurgar dados do cliente.' });
