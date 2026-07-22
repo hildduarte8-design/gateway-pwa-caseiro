@@ -30,7 +30,7 @@ export function PrivacidadePage() {
               O tratamento de dados em nosso reino digital ocorre sob a base legal de <strong>Execução de Contrato</strong> (Art. 7º, V da LGPD). Coletamos estritamente o necessário para operar nossos serviços:
             </p>
             <ul className="list-disc pl-5 mt-2 space-y-1">
-              <li><strong>Nome completo e CPF/CNPJ:</strong> Para emissão de cobranças e registro financeiro.</li>
+              <li><strong>Nome completo, CPF/CNPJ e Endereço completo:</strong> Para emissão de cobranças, registro em sistema e identificação precisa do titular.</li>
               <li><strong>E-mail e Telefone (WhatsApp):</strong> Para envio de notificações de faturas, recibos e comunicação oficial.</li>
             </ul>
           </section>
@@ -71,20 +71,13 @@ export function PrivacidadePage() {
             </p>
           </section>
 
-          <section>
-            <h2 className="text-xl font-semibold text-gray-900 mb-3">7. Uso e Revogação de Cookies</h2>
-            <p>
-              Aplicamos cookies essenciais para a segurança da sua sessão. Cookies analíticos só operam com sua permissão. Você pode <strong>revogar seu consentimento a qualquer momento</strong> acessando a opção "Gerenciar Cookies", localizada no rodapé do sistema.
-            </p>
-          </section>
-
           <div className="mt-8 pt-6 border-t border-gray-200">
             <p className="text-sm text-gray-500">
               Decreto promulgado e atualizado em: 22 de Julho de 2026.
             </p>
             <div className="mt-4">
               <a href="/login" className="text-blue-600 hover:text-blue-800 font-medium transition-colors">
-                &larr; Retornar aos portões do sistema
+                &larr; Retornar à tela de login
               </a>
             </div>
           </div>
