@@ -89,7 +89,10 @@ export default function Sidebar({ usuarioNome = 'Usuário', usuarioEmail = 'user
     const handleClickMenuCliente = () => {
       if (!ehMobile && !estaExpandido) {
         setExpandido(true)
-        setMenuClienteAberto(true)
+        // Espera a sidebar terminar de expandir (mesma duração da transição
+        // de largura, 300ms) antes de mostrar o submenu — evita os itens
+        // aparecerem "no meio" da animação de largura e se reajustarem depois.
+        setTimeout(() => setMenuClienteAberto(true), 300)
         return
       }
       setMenuClienteAberto(!menuClienteAberto)
@@ -137,25 +140,27 @@ export default function Sidebar({ usuarioNome = 'Usuário', usuarioEmail = 'user
                   )}
                 </button>
 
-                {menuClienteAberto && estaExpandido && (
-                  <div className="ml-4 mt-1 space-y-1">
-                    {menuCliente.map((item) => (
-                      <Link
-                        key={item.rota}
-                        to={item.rota}
-                        onClick={fecharDrawerSeMobile}
-                        className={`flex items-center gap-3 px-4 py-2 rounded-lg text-sm transition-all ${
-                          isAtivo(item.rota)
-                            ? 'bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 font-semibold'
-                            : 'text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-slate-800/50'
-                        }`}
-                      >
-                        <span>{item.icone}</span>
-                        <span>{item.nome}</span>
-                      </Link>
-                    ))}
-                  </div>
-                )}
+                <div
+                  className={`ml-4 mt-1 space-y-1 overflow-hidden transition-all duration-200 ${
+                    menuClienteAberto && estaExpandido ? 'max-h-96 opacity-100' : 'max-h-0 opacity-0'
+                  }`}
+                >
+                  {menuCliente.map((item) => (
+                    <Link
+                      key={item.rota}
+                      to={item.rota}
+                      onClick={fecharDrawerSeMobile}
+                      className={`flex items-center gap-3 px-4 py-2 rounded-lg text-sm transition-all ${
+                        isAtivo(item.rota)
+                          ? 'bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 font-semibold'
+                          : 'text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-slate-800/50'
+                      }`}
+                    >
+                      <span>{item.icone}</span>
+                      <span>{item.nome}</span>
+                    </Link>
+                  ))}
+                </div>
               </div>
             </>
           )}
