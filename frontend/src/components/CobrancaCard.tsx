@@ -194,9 +194,11 @@ Qualquer dúvida, estou à disposição!
       <div className={`relative z-0 rounded-xl p-6 border-2 ${config.bg} ${config.border} transition-all duration-300 hover:shadow-md flex flex-col h-full overflow-hidden`}>
         
         {cobranca.status === 'ATRASADA' && (
-          <div className="absolute inset-0 rounded-xl border-2 border-red-500 dark:border-red-500/60 animate-pulse pointer-events-none z-10" />
-        )}
-
+  <div
+    className="absolute inset-0 rounded-xl border-2 border-red-500 dark:border-red-500/60 animate-pulse pointer-events-none z-10"
+    style={{ transform: 'translateZ(0)', isolation: 'isolate' }}
+  />
+)}
         <div className="flex justify-between items-start mb-4 z-20">
           <div>
             <h3 className={`font-bold text-lg mb-1 ${config.text} transition-colors`}>{cobranca.descricao}</h3>
