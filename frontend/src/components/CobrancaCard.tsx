@@ -191,7 +191,7 @@ Qualquer dúvida, estou à disposição!
 
   return (
     <>
-      <div className={`relative rounded-xl p-6 border-2 ${config.bg} ${config.border} transition-all duration-300 hover:shadow-md flex flex-col h-full overflow-hidden`}>
+      <div className={`relative z-0 rounded-xl p-6 border-2 ${config.bg} ${config.border} transition-all duration-300 hover:shadow-md flex flex-col h-full overflow-hidden`}>
         
         {cobranca.status === 'ATRASADA' && (
           <div className="absolute inset-0 rounded-xl border-2 border-red-500 dark:border-red-500/60 animate-pulse pointer-events-none z-10" />
