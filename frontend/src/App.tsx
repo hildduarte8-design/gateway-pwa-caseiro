@@ -1,10 +1,10 @@
-import { CookieConsent } from './components/CookieConsent'
 import { Routes, Route, Navigate } from 'react-router-dom'
 import { useState } from 'react'
 import { Usuario } from './types/cobranca'
 import LoginPage from './pages/LoginPage'
 import ResetPasswordPage from './pages/ResetPasswordPage'
 import AceitarConvitePage from './pages/AceitarConvitePage'
+import { PrivacidadePage } from './pages/PrivacidadePage'
 import { ToastProvider } from './contexts/ToastContext'
 import { ThemeProvider } from './contexts/ThemeContext'
 import AppLayout from './layouts/AppLayout'
@@ -45,6 +45,9 @@ export default function App() {
         <Routes>
           {/* ============ ROTAS PÚBLICAS ============ */}
           {/* A árvore de rotas é SEMPRE a mesma. Só o elemento muda. */}
+          
+          <Route path="/privacidade" element={<PrivacidadePage />} />
+
           <Route
             path="/login"
             element={
@@ -88,7 +91,6 @@ export default function App() {
             }
           />
         </Routes>
-        <CookieConsent />
       </ToastProvider>
     </ThemeProvider>
   )
