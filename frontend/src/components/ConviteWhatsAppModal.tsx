@@ -52,7 +52,7 @@ Sua conta no Gateway Imperial foi criada.
             Fechar
           </button>
           
-            <href={montarLinkWhatsApp(telefone, mensagem)}
+            href={montarLinkWhatsApp(telefone, mensagem)}
             target="_blank"
             rel="noopener noreferrer"
             onClick={onClose}
