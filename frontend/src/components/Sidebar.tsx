@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useTheme } from '../contexts/ThemeContext'
+import { THEME } from '../config/theme'
 
 interface SidebarProps {
   usuarioNome?: string
@@ -225,9 +226,10 @@ export default function Sidebar({ usuarioNome = 'Usuário', usuarioEmail = 'user
     <>
       <button
         onClick={() => setDrawerAberto(!drawerAberto)}
-        className="md:hidden fixed top-4 left-4 z-50 p-2 rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition-colors"
+        className="md:hidden fixed top-3 left-3 z-50 p-1.5 rounded-lg text-white hover:opacity-90 transition-opacity"
+        style={{ backgroundColor: THEME.colors.primary }}
       >
-        <span className="text-2xl">{drawerAberto ? '✕' : '☰'}</span>
+        <span className="text-xl">{drawerAberto ? '✕' : '☰'}</span>
       </button>
 
       {/* Overlay escuro — SEMPRE montado, só alterna opacidade (permite transição suave) */}
@@ -241,7 +243,7 @@ export default function Sidebar({ usuarioNome = 'Usuário', usuarioEmail = 'user
       {/* Drawer — SEMPRE montado, só alterna translate-x (permite transição suave) */}
       {/* pt-16 empurra o conteúdo pra começar abaixo do botão hambúrguer/X (top-4 + tamanho do botão) */}
       <div
-        className={`md:hidden fixed left-0 top-0 h-full w-64 bg-white dark:bg-slate-900 border-r border-gray-200 dark:border-slate-800 z-40 overflow-y-auto shadow-lg transition-transform duration-300 ease-in-out pt-16 ${
+        className={`md:hidden fixed left-0 top-0 h-full w-64 bg-white dark:bg-slate-900 border-r border-gray-200 dark:border-slate-800 z-40 overflow-y-auto shadow-lg transition-transform duration-300 ease-in-out pt-14 ${
           drawerAberto ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
