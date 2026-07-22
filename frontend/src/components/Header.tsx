@@ -21,10 +21,10 @@ export default function Header(_props: HeaderProps) {
       className="text-white shadow-sm sticky top-0 z-20"
       style={{ backgroundColor: THEME.colors.primary }}
     >
-      <div className="max-w-6xl mx-auto px-4 py-3 flex items-center gap-2 pl-16 md:pl-4">
-        <span className="text-lg opacity-90">👑</span>
+      <div className="max-w-6xl mx-auto px-4 py-4 flex items-center gap-3 pl-16 md:pl-4">
+        <span className="text-xl opacity-90">👑</span>
         <div>
-          <h1 className="text-base font-semibold leading-tight">{THEME.appName}</h1>
+          <h1 className="text-lg font-bold leading-tight">{THEME.appName}</h1>
           <p className="text-white/70 text-xs">Sistema de Cobranças</p>
         </div>
       </div>
