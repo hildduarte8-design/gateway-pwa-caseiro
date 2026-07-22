@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import EmptyState from './EmptyState'
+import ModalReativarAssinatura from './ModalReativarAssinatura'
 
 interface ClienteAdmin {
   id: number
@@ -8,6 +9,7 @@ interface ClienteAdmin {
   telefone: string
   servicoContratado: string | null
   deletadoEm?: string | null
+  diaVencimento?: number | null
 }
 
 interface TabDesativadosProps {
@@ -21,10 +23,12 @@ const BACKEND_URL = import.meta.env.VITE_API_URL || 'http://localhost:3333'
 export default function TabDesativados({ token, onMensagem, onUpdateAnalytics }: TabDesativadosProps) {
   const [clientesDesativados, setClientesDesativados] = useState<ClienteAdmin[]>([])
   const [carregandoDesativados, setCarregandoDesativados] = useState(false)
-  const [reativandoId, setReativandoId] = useState<number | null>(null)
   const [filtroBusca, setFiltroBusca] = useState('')
   const [paginaAtual, setPaginaAtual] = useState(1)
   const itensPorPagina = 5
+
+  // Cliente selecionado pra reativar (abre o modal)
+  const [clienteParaReativar, setClienteParaReativar] = useState<ClienteAdmin | null>(null)
 
   // ============ BUSCA DE DESATIVADOS ============
   const buscarClientesDesativados = async () => {
@@ -48,29 +52,11 @@ export default function TabDesativados({ token, onMensagem, onUpdateAnalytics }:
     buscarClientesDesativados()
   }, [])
 
-  // ============ REATIVAR CLIENTE ============
-  const reativarCliente = async (clienteId: number, nome: string) => {
-    setReativandoId(clienteId)
-    try {
-      const response = await fetch(`${BACKEND_URL}/api/admin/clientes/${clienteId}/reativar`, {
-        method: 'PUT',
-        headers: { Authorization: `Bearer ${token}` },
-      })
-
-      if (!response.ok) {
-        const errorText = await response.text()
-        throw new Error(errorText || 'Erro ao reativar')
-      }
-
-      await response.json()
-      onMensagem({ tipo: 'sucesso', texto: `Cliente "${nome}" reativado com sucesso!` })
-      await buscarClientesDesativados()
-      onUpdateAnalytics()
-    } catch (err: any) {
-      onMensagem({ tipo: 'erro', texto: err.message || 'Erro ao reativar cliente.' })
-    } finally {
-      setReativandoId(null)
-    }
+  // ============ APÓS REATIVAR COM SUCESSO (chamado pelo modal) ============
+  const handleReativarSucesso = async () => {
+    onMensagem({ tipo: 'sucesso', texto: `Cliente reativado com sucesso!` })
+    await buscarClientesDesativados()
+    onUpdateAnalytics()
   }
 
   // ============ FILTRO E PAGINAÇÃO ============
@@ -141,11 +127,10 @@ export default function TabDesativados({ token, onMensagem, onUpdateAnalytics }:
                       </div>
                       <div className="flex gap-2 flex-wrap">
                         <button
-                          onClick={() => reativarCliente(cliente.id, cliente.nome)}
-                          disabled={reativandoId === cliente.id}
-                          className="bg-green-50 text-green-700 text-xs font-semibold px-3 py-2 rounded-lg hover:bg-green-100 transition-colors disabled:opacity-50"
+                          onClick={() => setClienteParaReativar(cliente)}
+                          className="bg-green-50 text-green-700 text-xs font-semibold px-3 py-2 rounded-lg hover:bg-green-100 transition-colors"
                         >
-                          {reativandoId === cliente.id ? 'Reativando...' : '↩️ Reativar'}
+                          ↩️ Reativar
                         </button>
                       </div>
                     </div>
@@ -178,6 +163,19 @@ export default function TabDesativados({ token, onMensagem, onUpdateAnalytics }:
             </>
           )}
         </>
+      )}
+
+      {/* ============ MODAL: REATIVAR COM NOVO DIA ============ */}
+      {clienteParaReativar && (
+        <ModalReativarAssinatura
+          clienteId={clienteParaReativar.id}
+          clienteNome={clienteParaReativar.nome}
+          diaAtual={clienteParaReativar.diaVencimento ?? null}
+          token={token}
+          onReativar={handleReativarSucesso}
+          onFechar={() => setClienteParaReativar(null)}
+          loading={false}
+        />
       )}
     </div>
   )
