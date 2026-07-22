@@ -5,7 +5,7 @@ import { fileTypeFromBuffer } from 'file-type';
 import { getPaymentAdapter } from './services/payment/paymentFactory.js';
 import { AsaasAdapter } from './services/payment/AsaasAdapter.js';
 import helmet from 'helmet';
-import { registrarUsuario, loginUsuario, verificarToken, atualizarFotoPerfil, trocarSenha, criarClienteComUsuario, listarClientes, editarCliente, removerCliente, reativarCliente, reativarComNovaData, gerarTokenRecuperacao, redefinirSenhaComToken } from './services/authService.js';
+import { registrarUsuario, loginUsuario, verificarToken, atualizarFotoPerfil, trocarSenha, criarClienteComUsuario, listarClientes, editarCliente, removerCliente, reativarCliente, reativarComNovaData, gerarTokenRecuperacao, redefinirSenhaComToken, expurgarCliente } from './services/authService.js';
 import { Resend } from 'resend';
 import { uploadFotoPerfil } from './services/uploadService.js';
 import express from 'express';
@@ -323,6 +323,27 @@ app.delete('/api/admin/clientes/:id', autenticar, exigirGestor, async (req, res)
   }
 });
 
+// ============================================
+// ADMIN — EXPURGAR CLIENTE (LGPD - PURGE) — COM AUDITORIA
+// ============================================
+app.delete('/api/admin/clientes/:id/purge', autenticar, exigirGestor, async (req, res) => {
+  try {
+    const { id } = req.params;
+    await expurgarCliente(id);
+
+    await registrarLog(
+      req.usuario.userId, 
+      'EXPURGAR_CLIENTE_LGPD', 
+      `Executou o expurgo (Direito ao Esquecimento) do cliente ID #${id} em conformidade com a LGPD.`
+    );
+
+    res.json({ message: 'Cliente expurgado permanentemente com sucesso.' });
+  } catch (err) {
+    console.error('[DELETE /api/admin/clientes/:id/purge]', err);
+    res.status(500).json({ message: err.message || 'Erro ao expurgar dados do cliente.' });
+  }
+});
+
 // ================================================================
 // PUT /api/admin/clientes/:id/reativar-assinatura
 // Reativa um cliente desativado com novo dia de vencimento
@@ -379,48 +400,6 @@ app.put('/api/admin/clientes/:id/reativar', autenticar, exigirGestor, async (req
   } catch (err) {
     console.error('[PUT /api/admin/clientes/:id/reativar]', err);
     res.status(500).json({ message: 'Erro ao reativar cliente.' });
-  }
-});
-
-// ============================================
-// ADMIN — REATIVAR ASSINATURA ASAAS (COM NOVO DIA) — COM AUDITORIA
-// Cole isto após a rota /api/admin/clientes/:id/reativar (linha ~372 do seu server.js)
-// ============================================
-app.put('/api/admin/clientes/:id/reativar-assinatura', autenticar, exigirGestor, async (req, res) => {
-  try {
-    const { id } = req.params;
-    const { diaVencimento, valorMensalidade } = req.body;
-
-    // Validação básica
-    if (!diaVencimento || typeof diaVencimento !== 'number') {
-      return res.status(400).json({ message: 'diaVencimento (1-28) é obrigatório.' });
-    }
-
-    if (diaVencimento < 1 || diaVencimento > 28) {
-      return res.status(400).json({ message: 'Use um dia entre 1 e 28.' });
-    }
-
-    // Valor da mensalidade é opcional — só valida se foi enviado
-    if (valorMensalidade !== undefined && valorMensalidade !== null && valorMensalidade !== '') {
-      const valorNumero = Number(valorMensalidade);
-      if (isNaN(valorNumero) || valorNumero <= 0) {
-        return res.status(400).json({ message: 'Valor da mensalidade inválido.' });
-      }
-    }
-
-    // Chama o método do authService
-    const cliente = await reativarComNovaData(id, diaVencimento, valorMensalidade || undefined);
-
-    await registrarLog(
-      req.usuario.userId,
-      'REATIVAR_ASSINATURA',
-      `Reativou a assinatura do cliente "${cliente.nome}" (ID #${id}) com vencimento dia ${diaVencimento}${valorMensalidade ? ` e valor R$ ${valorMensalidade}` : ''}.`
-    );
-
-    res.json({ message: 'Assinatura reativada com sucesso.', data: cliente });
-  } catch (err) {
-    console.error('[PUT /api/admin/clientes/:id/reativar-assinatura]', err);
-    res.status(500).json({ message: err.message || 'Erro ao reativar assinatura.' });
   }
 });
 
