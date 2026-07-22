@@ -180,9 +180,21 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
             </form>
           )}
 
-          <p className="text-center text-xs text-gray-500 mt-6">
-            © 2026 {THEME.appName}
-          </p>
+          {/* ---------- RODAPÉ INFORMATIVO LGPD ---------- */}
+          <div className="mt-8 text-center text-xs text-gray-500 space-y-2">
+            <p>
+              Ao entrar, você concorda com nossa{' '}
+              <a href="/privacidade" className="text-indigo-600 hover:underline">
+                Política de Privacidade
+              </a>.
+              <br />
+              Usamos apenas cookies essenciais para autenticação.
+            </p>
+            <p>
+              © 2026 {THEME.appName}
+            </p>
+          </div>
+          
         </div>
       </div>
     </div>
