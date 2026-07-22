@@ -45,6 +45,16 @@ export default function Sidebar({ usuarioNome = 'Usuário', usuarioEmail = 'user
     return () => document.removeEventListener('mousedown', handleClickFora)
   }, [expandido, drawerAberto])
 
+  // Trava o scroll do body enquanto o drawer mobile está aberto
+  useEffect(() => {
+    if (drawerAberto) {
+      document.body.style.overflow = 'hidden'
+    } else {
+      document.body.style.overflow = ''
+    }
+    return () => { document.body.style.overflow = '' }
+  }, [drawerAberto])
+
   const AvatarCirculo = ({ tamanho = 'w-9 h-9' }: { tamanho?: string }) => (
     usuarioFotoUrl ? (
       <img src={usuarioFotoUrl} alt={usuarioNome} className={`${tamanho} rounded-full object-cover flex-shrink-0`} />
@@ -215,14 +225,22 @@ export default function Sidebar({ usuarioNome = 'Usuário', usuarioEmail = 'user
         <span className="text-2xl">{drawerAberto ? '✕' : '☰'}</span>
       </button>
 
-      {drawerAberto && (
-        <>
-          <div className="md:hidden fixed inset-0 bg-black/40 z-30" onClick={() => setDrawerAberto(false)} />
-          <div className="md:hidden fixed left-0 top-0 h-full w-64 bg-white dark:bg-slate-900 border-r border-gray-200 dark:border-slate-800 z-40 overflow-y-auto shadow-lg">
-            {criarConteudo(true, true)}
-          </div>
-        </>
-      )}
+      {/* Overlay escuro — SEMPRE montado, só alterna opacidade (permite transição suave) */}
+      <div
+        onClick={() => setDrawerAberto(false)}
+        className={`md:hidden fixed inset-0 bg-black/40 z-30 transition-opacity duration-300 ${
+          drawerAberto ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
+        }`}
+      />
+
+      {/* Drawer — SEMPRE montado, só alterna translate-x (permite transição suave) */}
+      <div
+        className={`md:hidden fixed left-0 top-0 h-full w-64 bg-white dark:bg-slate-900 border-r border-gray-200 dark:border-slate-800 z-40 overflow-y-auto shadow-lg transition-transform duration-300 ease-in-out ${
+          drawerAberto ? 'translate-x-0' : '-translate-x-full'
+        }`}
+      >
+        {criarConteudo(true, true)}
+      </div>
 
       <aside
         ref={asideRef}
