@@ -404,10 +404,7 @@ export async function criarClienteComUsuario({ nome, telefone, servicoContratado
 
 // ============================================
 // ADMIN — REATIVAR ASSINATURA COM NOVO DIA DE VENCIMENTO
-// Cole isto no FINAL do seu authService.js (após criarClienteComUsuario)
 // ============================================
-// SUBSTITUA a função reativarComNovaData atual em authService.js por esta versão
-
 export async function reativarComNovaData(clienteId, diaVencimento) {
   // 1. Busca o cliente e seus dados Asaas (incluindo dados pra recriar assinatura se precisar)
   const { rows } = await pool.query(
