@@ -479,37 +479,37 @@ export async function reativarComNovaData(clienteId, diaVencimento, valorMensali
 export async function expurgarCliente(clienteId) {
   console.log(`[expurgarCliente] Iniciando processo irreversível de exclusão LGPD para o cliente ${clienteId}`);
 
+  // 1. Tenta limpar tabelas opcionais FORA da transação principal 
+  // Isso evita que um erro de "tabela inexistente" aborte a transação do Postgres
+  try {
+    await pool.query(`DELETE FROM invite_tokens WHERE cliente_id = $1`, [clienteId]);
+  } catch (e) {
+    console.warn(`[expurgarCliente] Aviso: Tabela invite_tokens inexistente ou vazia. Ignorando...`);
+  }
+
+  try {
+    await pool.query(`DELETE FROM web_push_subscriptions WHERE customer_id = $1`, [clienteId]);
+  } catch (e) {
+    console.warn(`[expurgarCliente] Aviso: Tabela web_push_subscriptions não existe. Ignorando...`);
+  }
+
+  // 2. Inicia a transação CRÍTICA no banco de dados
   const client = await pool.connect();
 
   try {
     await client.query('BEGIN');
 
-    // 1. Apaga permanentemente a conta de acesso do usuário
+    // Apaga permanentemente a conta de acesso do usuário principal
     await client.query(`DELETE FROM usuarios WHERE cliente_id = $1`, [clienteId]);
-    
-    // Tenta apagar os tokens de convite (se a tabela não existir, apenas segue em frente)
-    try {
-      await client.query(`DELETE FROM invite_tokens WHERE cliente_id = $1`, [clienteId]);
-    } catch (e) {
-      console.warn(`[expurgarCliente] Aviso: Tabela invite_tokens inexistente ou vazia. Ignorando...`);
-    }
+    console.log(`[expurgarCliente] Acessos principais limpos`);
 
-    // Tenta apagar as inscrições de Push (que causaram o erro anterior)
-    try {
-      await client.query(`DELETE FROM web_push_subscriptions WHERE customer_id = $1`, [clienteId]);
-    } catch (e) {
-      console.warn(`[expurgarCliente] Aviso: Tabela web_push_subscriptions não existe. Ignorando...`);
-    }
-    
-    console.log(`[expurgarCliente] Acessos e webhooks isolados limpos`);
-
-    // 2. Avalia a regra de retenção de 5 anos para faturas
+    // Avalia a regra de retenção de 5 anos para faturas
     const { rows: cobrancasRows } = await client.query(
       `SELECT COUNT(*) as qtd FROM cobrancas WHERE cliente_id = $1 AND vencimento >= (NOW() - INTERVAL '5 years')`,
       [clienteId]
     );
 
-    // 3. Anonimiza os dados do cliente para preservar a integridade referencial do banco
+    // Anonimiza os dados do cliente para preservar a integridade referencial do banco
     await client.query(
       `UPDATE clientes 
        SET nome = '[DADOS EXCLUÍDOS - LGPD]', 
@@ -524,13 +524,13 @@ export async function expurgarCliente(clienteId) {
     );
     console.log(`[expurgarCliente] Dados cadastrais e PII anonimizados com sucesso`);
 
-    // 4. Se não houver cobranças recentes, apaga tudo definitivamente
+    // Se não houver cobranças recentes, apaga tudo definitivamente do banco
     if (parseInt(cobrancasRows[0].qtd, 10) === 0) {
       await client.query(`DELETE FROM cobrancas WHERE cliente_id = $1`, [clienteId]);
       await client.query(`DELETE FROM clientes WHERE id = $1`, [clienteId]);
       console.log(`[expurgarCliente] Registros sem obrigações fiscais foram purgados do banco de dados`);
     } else {
-       console.log(`[expurgarCliente] O cliente possui transações nos últimos 5 anos. Dados financeiros retidos por obrigação fiscal, dados pessoais anonimizados.`);
+       console.log(`[expurgarCliente] O cliente possui transações nos últimos 5 anos. Dados retidos por obrigação fiscal.`);
     }
 
     await client.query('COMMIT');
