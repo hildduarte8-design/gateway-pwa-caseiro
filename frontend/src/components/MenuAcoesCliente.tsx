@@ -10,6 +10,7 @@ interface MenuAcoesClienteProps {
   notificando: boolean
   subscription?: string | null // 'ativa' ou 'inativa'
   diaVencimento?: number | null
+  valorMensalidade?: number | string | null
   onNotificar: () => void
   onEditar: () => void
   onRemover: () => void
@@ -24,6 +25,7 @@ export default function MenuAcoesCliente({
   notificando,
   subscription,
   diaVencimento,
+  valorMensalidade,
   onNotificar,
   onEditar,
   onRemover,
@@ -131,6 +133,7 @@ export default function MenuAcoesCliente({
           clienteId={clienteId}
           clienteNome={clienteNome}
           diaAtual={diaVencimento || 28}
+          valorAtual={valorMensalidade}
           token={token}
           onReativar={handleModalReativar}
           onFechar={() => setModalAberto(false)}
