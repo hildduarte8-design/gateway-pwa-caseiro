@@ -36,10 +36,9 @@ export default function TabClientes({ token, onMensagem, onUpdateAnalytics }: Ta
   const [filtroBusca, setFiltroBusca] = useState('')
   const [paginaAtual, setPaginaAtual] = useState(1)
   const itensPorPagina = 5
-
   const [mostrarFormNovaConta, setMostrarFormNovaConta] = useState(false)
   const [novaContaForm, setNovaContaForm] = useState({
-    nome: '', telefone: '', servicoContratado: '', diaVencimento: '', email: '', senha: '',
+    nome: '', telefone: '', servicoContratado: '', diaVencimento: '', email: '',
     cpfCnpj: '', valorMensalidade: '',
   })
   const [criandoConta, setCriandoConta] = useState(false)
@@ -340,18 +339,6 @@ const handleCriarConta = async (e: FormEvent) => {
                 className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-sm focus:border-indigo-500 focus:outline-none"
               />
             </div>
-            <div className="sm:col-span-2">
-              <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1">Senha</label>
-              <input
-                type="password"
-                required
-                minLength={6}
-                value={novaContaForm.senha}
-                onChange={(e) => setNovaContaForm({ ...novaContaForm, senha: e.target.value })}
-                className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-sm focus:border-indigo-500 focus:outline-none"
-              />
-            </div>
-          </div>
           <p className="text-xs text-gray-500 dark:text-gray-400">
             Preenchendo CPF/CNPJ, Valor Mensalidade e Dia de Vencimento, o sistema cria automaticamente uma assinatura recorrente no Asaas.
           </p>
