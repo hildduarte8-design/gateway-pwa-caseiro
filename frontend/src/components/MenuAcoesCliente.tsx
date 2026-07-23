@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react'
 import BotaoCobrancaWhatsApp from './BotaoCobrancaWhatsApp'
 import ModalReativarAssinatura from './ModalReativarAssinatura'
+import ModalReenviarAcesso from './ModalReenviarAcesso'
 
 interface MenuAcoesClienteProps {
   clienteId: number
@@ -11,10 +12,12 @@ interface MenuAcoesClienteProps {
   subscription?: string | null // 'ativa' ou 'inativa'
   diaVencimento?: number | null
   valorMensalidade?: number | string | null
+  statusCliente?: string | null // 'aguardando_primeira_senha' ou 'ativo'
   onNotificar: () => void
   onEditar: () => void
   onRemover: () => void
-  onReativarAssinatura: () => void // Callback pra recarregar após reativar
+  onReativarAssinatura: () => void
+  onReenviarAcesso?: () => void // Callback pra recarregar lista após reenvio
 }
 
 export default function MenuAcoesCliente({
@@ -26,27 +29,30 @@ export default function MenuAcoesCliente({
   subscription,
   diaVencimento,
   valorMensalidade,
+  statusCliente,
   onNotificar,
   onEditar,
   onRemover,
   onReativarAssinatura,
+  onReenviarAcesso,
 }: MenuAcoesClienteProps) {
   const [aberto, setAberto] = useState(false)
-  const [modalAberto, setModalAberto] = useState(false)
+  const [modalReativarAberto, setModalReativarAberto] = useState(false)
+  const [modalReenviarAberto, setModalReenviarAberto] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
 
   // Verifica se assinatura está inativa
   const assinaturaInativa = (() => {
-  try {
-    // Se vier como JSON string: '{"subscription":"inativa"}' ou '"inativa"'
-    const parsed = typeof subscription === 'string' ? JSON.parse(subscription) : subscription
-    return parsed === 'inativa' || parsed?.subscription === 'inativa'
-  } catch {
-    // Se vier como string pura: 'inativa'
-    return subscription === 'inativa'
-  }
-})()
+    try {
+      const parsed = typeof subscription === 'string' ? JSON.parse(subscription) : subscription
+      return parsed === 'inativa' || parsed?.subscription === 'inativa'
+    } catch {
+      return subscription === 'inativa'
+    }
+  })()
 
+  // Verifica se cliente ainda está aguardando primeira senha
+  const aguardandoPrimeiraSenha = statusCliente === 'aguardando_primeira_senha'
 
   useEffect(() => {
     function fecharAoClicarFora(event: MouseEvent) {
@@ -62,12 +68,20 @@ export default function MenuAcoesCliente({
 
   const handleReativarClick = () => {
     setAberto(false)
-    setModalAberto(true)
+    setModalReativarAberto(true)
   }
 
-  // O modal já faz o fetch real pra API; aqui só recarregamos a lista de clientes
+  const handleReenviarClick = () => {
+    setAberto(false)
+    setModalReenviarAberto(true)
+  }
+
   const handleModalReativar = () => {
     onReativarAssinatura()
+  }
+
+  const handleModalReenviar = () => {
+    onReenviarAcesso?.()
   }
 
   return (
@@ -101,6 +115,15 @@ export default function MenuAcoesCliente({
               </div>
             )}
 
+            {aguardandoPrimeiraSenha && (
+              <button
+                onClick={handleReenviarClick}
+                className="text-left px-4 py-2 text-sm text-amber-700 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-slate-700 transition-colors font-medium border-t border-gray-100 dark:border-slate-700"
+              >
+                🔗 Reenviar Acesso
+              </button>
+            )}
+
             {assinaturaInativa && (
               <button
                 onClick={handleReativarClick}
@@ -128,7 +151,7 @@ export default function MenuAcoesCliente({
       </div>
 
       {/* Modal de Reativação */}
-      {modalAberto && (
+      {modalReativarAberto && (
         <ModalReativarAssinatura
           clienteId={clienteId}
           clienteNome={clienteNome}
@@ -136,8 +159,19 @@ export default function MenuAcoesCliente({
           valorAtual={valorMensalidade}
           token={token}
           onReativar={handleModalReativar}
-          onFechar={() => setModalAberto(false)}
+          onFechar={() => setModalReativarAberto(false)}
           loading={false}
+        />
+      )}
+
+      {/* Modal de Reenvio de Acesso */}
+      {modalReenviarAberto && (
+        <ModalReenviarAcesso
+          clienteId={clienteId}
+          clienteNome={clienteNome}
+          token={token}
+          onReenviar={handleModalReenviar}
+          onFechar={() => setModalReenviarAberto(false)}
         />
       )}
     </>
