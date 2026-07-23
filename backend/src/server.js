@@ -846,6 +846,19 @@ app.post('/api/auth/esqueci-senha', loginLimiter, async (req, res) => {
 });
 
 // ============================================
+// AUTH — TROCAR SENHA INICIAL
+// ============================================
+app.post('/api/auth/trocar-senha-inicial', autenticar, async (req, res) => {
+  try {
+    const { novaSenha } = req.body;
+    await trocarSenhaInicial(req.usuario.userId, novaSenha);
+    res.json({ sucesso: true, mensagem: 'Senha atualizada com sucesso.' });
+  } catch (err) {
+    res.status(400).json({ erro: err.message });
+  }
+});
+
+// ============================================
 // AUTH — REDEFINIR SENHA
 // ============================================
 app.post('/api/auth/redefinir-senha', async (req, res) => {
