@@ -19,6 +19,7 @@ import rateLimit from 'express-rate-limit';
 import pg from 'pg';
 import crypto from 'crypto';
 import { addDays } from 'date-fns';
+import { Resend } from 'resend';
 
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
