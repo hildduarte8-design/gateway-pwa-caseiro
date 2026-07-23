@@ -3,6 +3,7 @@ interface ConviteWhatsAppModalProps {
   telefone: string
   email: string
   senha: string
+  matricula: string
   onClose: () => void
 }
 
@@ -14,10 +15,11 @@ function montarLinkWhatsApp(telefone: string, mensagem: string) {
   return `https://wa.me/${comDDI}?text=${encodeURIComponent(mensagem)}`
 }
 
-export default function ConviteWhatsAppModal({ nome, telefone, email, senha, onClose }: ConviteWhatsAppModalProps) {
+export default function ConviteWhatsAppModal({ nome, telefone, email, senha, matricula, onClose }: ConviteWhatsAppModalProps) {
   const mensagem = `Olá ${nome}!
 Sua conta no Gateway Imperial foi criada.
 
+Matrícula: ${matricula}
 Email: ${email}
 Senha temporária: ${senha}
 
