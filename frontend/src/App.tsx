@@ -8,6 +8,7 @@ import { PrivacidadePage } from './pages/PrivacidadePage'
 import { ToastProvider } from './contexts/ToastContext'
 import { ThemeProvider } from './contexts/ThemeContext'
 import AppLayout from './layouts/AppLayout'
+import PrimeiroAcessoModal from './components/PrimeiroAcessoModal';
 
 export default function App() {
   const [usuario, setUsuario] = useState<Usuario | null>(() => {
@@ -36,6 +37,12 @@ export default function App() {
     })
   }
 
+  // Chamado quando o cliente termina de trocar a senha no primeiro acesso.
+  // Só atualiza a flag localmente — não precisa deslogar nem recarregar a página.
+  const handleSenhaTrocada = () => {
+    handleAtualizarUsuario({ primeiroAcesso: false })
+  }
+
   // Pra onde o usuário logado deve ir por padrão
   const destinoPosLogin = usuario?.role === 'gestor' ? '/admin' : '/cliente/inicio'
 
@@ -45,9 +52,8 @@ export default function App() {
         <Routes>
           {/* ============ ROTAS PÚBLICAS ============ */}
           {/* A árvore de rotas é SEMPRE a mesma. Só o elemento muda. */}
-          
-          <Route path="/privacidade" element={<PrivacidadePage />} />
 
+          <Route path="/privacidade" element={<PrivacidadePage />} />
           <Route
             path="/login"
             element={
@@ -74,7 +80,6 @@ export default function App() {
               />
             }
           />
-
           {/* ============ ROTAS PROTEGIDAS ============ */}
           <Route
             path="/*"
@@ -91,6 +96,15 @@ export default function App() {
             }
           />
         </Routes>
+
+        {/* Modal bloqueante de primeiro acesso — aparece por cima de qualquer rota
+            protegida enquanto o usuário não trocar a senha provisória. */}
+        {usuario?.primeiroAcesso && (
+          <PrimeiroAcessoModal
+            token={localStorage.getItem('token') || ''}
+            onSenhaTrocada={handleSenhaTrocada}
+          />
+        )}
       </ToastProvider>
     </ThemeProvider>
   )
