@@ -358,28 +358,66 @@ export async function trocarSenha(usuarioId, senhaAtual, novaSenha) {
 }
 
 // ============================================
-// ADMIN — CRIAR CLIENTE + USUÁRIO (CONTA COMPLETA)
-// Agora também cria customer + assinatura recorrente no Asaas,
-// se vierem cpfCnpj + valorMensalidade + diaVencimento.
+// Helper — gera senha provisória segura e legível
+// (evita caracteres ambíguos: 0/O, 1/l/I)
 // ============================================
-export async function criarClienteComUsuario({ nome, telefone, servicoContratado, diaVencimento, email, senha, subscription, cpfCnpj, valorMensalidade }) {
-  const subscriptionJson = JSON.stringify(subscription || 'ativa');
+function gerarSenhaProvisoria(tamanho = 8) {
+  const chars = 'ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789';
+  let senha = '';
+  for (let i = 0; i < tamanho; i++) {
+    senha += chars[Math.floor(Math.random() * chars.length)];
+  }
+  return senha;
+}
 
-  const clienteResult = await pool.query(
-    `INSERT INTO clientes (nome, telefone, servico_contratado, dia_vencimento, subscription, cpf_cnpj, valor_mensalidade)
-     VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
-    [nome, telefone || '', servicoContratado || null, diaVencimento || null, subscriptionJson, cpfCnpj || null, valorMensalidade || null]
-  );
-  const clienteId = clienteResult.rows[0].id;
+// ============================================
+// ADMIN — CRIAR CLIENTE + USUÁRIO (CONTA COMPLETA)
+// Também cria customer + assinatura recorrente no Asaas,
+// se vierem cpfCnpj + valorMensalidade + diaVencimento.
+// Agora gera Matrícula (pseudonimização LGPD) e senha provisória
+// aleatória (nunca a matrícula), tudo dentro de uma transação
+// para evitar estado parcial no banco.
+// ============================================
+export async function criarClienteComUsuario({ nome, telefone, servicoContratado, diaVencimento, email, subscription, cpfCnpj, valorMensalidade }) {
+  const client = await pool.connect();
+  let clienteId, matriculaGerada, senhaProvisoria, usuarioResult;
 
-  const senhaHash = await bcrypt.hash(senha, SALT_ROUNDS);
-  const usuarioResult = await pool.query(
-    `INSERT INTO usuarios (cliente_id, email, senha_hash)
-     VALUES ($1, $2, $3) RETURNING id, cliente_id, email`,
-    [clienteId, email, senhaHash]
-  );
+  try {
+    await client.query('BEGIN');
+
+    const subscriptionJson = JSON.stringify(subscription || 'ativa');
+
+    const clienteResult = await client.query(
+      `INSERT INTO clientes (nome, telefone, servico_contratado, dia_vencimento, subscription, cpf_cnpj, valor_mensalidade)
+       VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
+      [nome, telefone || '', servicoContratado || null, diaVencimento || null, subscriptionJson, cpfCnpj || null, valorMensalidade || null]
+    );
+    clienteId = clienteResult.rows[0].id;
+
+    // Gera e grava a matrícula (ex: IMP-2026-14), dentro da mesma transação
+    const anoAtual = new Date().getFullYear();
+    matriculaGerada = `IMP-${anoAtual}-${clienteId}`;
+    await client.query(`UPDATE clientes SET matricula = $1 WHERE id = $2`, [matriculaGerada, clienteId]);
+
+    // Gera senha provisória aleatória (NUNCA a matrícula) e cria o usuário
+    senhaProvisoria = gerarSenhaProvisoria();
+    const senhaHash = await bcrypt.hash(senhaProvisoria, SALT_ROUNDS);
+    usuarioResult = await client.query(
+      `INSERT INTO usuarios (cliente_id, email, senha_hash, primeiro_acesso)
+       VALUES ($1, $2, $3, true) RETURNING id, cliente_id, email`,
+      [clienteId, email, senhaHash]
+    );
+
+    await client.query('COMMIT');
+  } catch (err) {
+    await client.query('ROLLBACK');
+    throw err;
+  } finally {
+    client.release();
+  }
 
   // 👉 Integração Asaas — só roda se veio CPF/CNPJ + valor da mensalidade + dia de vencimento
+  // (fica fora da transação do banco local porque é uma chamada externa)
   let asaasInfo = null;
   if (cpfCnpj && valorMensalidade && diaVencimento) {
     try {
@@ -394,14 +432,36 @@ export async function criarClienteComUsuario({ nome, telefone, servicoContratado
       );
     } catch (err) {
       // Não derruba o cadastro do cliente se o Asaas falhar — mas avisa claramente na resposta.
-      console.error('[criarClienteComUsuario] Cliente criado, mas Asaas falhou:', err.message);
+      console.error(`[criarClienteComUsuario] Cliente #${clienteId} criado, mas Asaas falhou:`, err.message);
       asaasInfo = { erro: err.message };
     }
   }
 
-  return { cliente: { id: clienteId, nome }, usuario: usuarioResult.rows[0], asaas: asaasInfo };
+  // A senha provisória só existe em texto puro neste retorno — nunca fica
+  // salva em lugar nenhum além do hash. É responsabilidade da rota que
+  // chama esta função mostrar isso UMA vez pro gestor repassar ao cliente.
+  return {
+    cliente: { id: clienteId, nome, matricula: matriculaGerada },
+    usuario: usuarioResult.rows[0],
+    senhaProvisoria,
+    asaas: asaasInfo,
+  };
 }
 
+// ============================================
+// CLIENTE — TROCAR SENHA NO PRIMEIRO ACESSO
+// ============================================
+export async function trocarSenhaInicial(usuarioId, novaSenha) {
+  if (!novaSenha || novaSenha.length < 8) {
+    throw new Error('A nova senha precisa ter no mínimo 8 caracteres.');
+  }
+  const novoHash = await bcrypt.hash(novaSenha, SALT_ROUNDS);
+  await pool.query(
+    `UPDATE usuarios SET senha_hash = $1, primeiro_acesso = false, token_version = token_version + 1 WHERE id = $2`,
+    [novoHash, usuarioId]
+  );
+  return { sucesso: true };
+}
 // ============================================
 // ADMIN — REATIVAR ASSINATURA COM NOVO DIA DE VENCIMENTO
 // ============================================
