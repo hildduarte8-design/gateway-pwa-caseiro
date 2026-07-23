@@ -276,7 +276,7 @@ const handleCriarConta = async (e: FormEvent) => {
         </button>
       </div>
 
-      {/* ============ FORMULÁRIO DE CRIAÇÃO ============ */}
+     {/* ============ FORMULÁRIO DE CRIAÇÃO ============ */}
       {mostrarFormNovaConta && (
         <form onSubmit={handleCriarConta} className="mb-6 p-4 bg-indigo-50 dark:bg-indigo-900/20 border-2 border-indigo-200 dark:border-indigo-800/50 rounded-lg space-y-3 transition-colors">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -339,8 +339,12 @@ const handleCriarConta = async (e: FormEvent) => {
                 className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-sm focus:border-indigo-500 focus:outline-none"
               />
             </div>
+          </div>
           <p className="text-xs text-gray-500 dark:text-gray-400">
             Preenchendo CPF/CNPJ, Valor Mensalidade e Dia de Vencimento, o sistema cria automaticamente uma assinatura recorrente no Asaas.
+          </p>
+          <p className="text-xs text-gray-500 dark:text-gray-400">
+            Uma senha temporária será gerada automaticamente e enviada ao cliente pelo WhatsApp.
           </p>
           <button type="submit" disabled={criandoConta} className="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold px-4 py-2 rounded-lg transition disabled:opacity-50">
             {criandoConta ? 'Criando...' : 'Criar Conta'}
