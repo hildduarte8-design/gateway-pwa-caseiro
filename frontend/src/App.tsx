@@ -8,7 +8,7 @@ import { PrivacidadePage } from './pages/PrivacidadePage'
 import { ToastProvider } from './contexts/ToastContext'
 import { ThemeProvider } from './contexts/ThemeContext'
 import AppLayout from './layouts/AppLayout'
-import PrimeiroAcessoModal from './components/PrimeiroAcessoModal';
+import PrimeiroAcessoPage from './pages/PrimeiroAcessoPage';
 
 export default function App() {
   const [usuario, setUsuario] = useState<Usuario | null>(() => {
@@ -72,6 +72,24 @@ export default function App() {
             }
           />
           <Route
+  path="/primeiro-acesso"
+  element={
+    <PrimeiroAcessoPage
+      token={new URLSearchParams(window.location.search).get('token') || ''}
+      onLogin={handleLogin}
+    />
+  }
+/>
+          <Route
+  path="/primeiro-acesso"
+  element={
+    <PrimeiroAcessoPage
+      token={new URLSearchParams(window.location.search).get('token') || ''}
+      onLogin={handleLogin}
+    />
+  }
+/>
+          <Route
             path="/aceitar-convite"
             element={
               <AceitarConvitePage
@@ -95,15 +113,7 @@ export default function App() {
                 : <Navigate to="/login" replace />
             }
           />
-        </Routes>
-
-        {/* Modal bloqueante de primeiro acesso — aparece por cima de qualquer rota
-            protegida enquanto o usuário não trocar a senha provisória. */}
-        {usuario?.primeiroAcesso && (
-          <PrimeiroAcessoModal
-            token={localStorage.getItem('token') || ''}
-            onSenhaTrocada={handleSenhaTrocada}
-          />
+        </Routes>        
         )}
       </ToastProvider>
     </ThemeProvider>
