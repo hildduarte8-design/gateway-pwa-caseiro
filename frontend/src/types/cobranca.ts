@@ -26,6 +26,7 @@ export interface Usuario {
   diaVencimento?: number
   fotoUrl?: string
   role?: 'gestor' | 'cliente'
+  primeiroAcesso?: boolean
 }
 
 export interface AuthResponse {
