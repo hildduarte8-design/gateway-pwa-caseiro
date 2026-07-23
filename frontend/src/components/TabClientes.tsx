@@ -77,66 +77,63 @@ export default function TabClientes({ token, onMensagem, onUpdateAnalytics }: Ta
     buscarClientes()
   }, [])
 
-  // ============ CRIAR CLIENTE ============
-  const handleCriarConta = async (e: FormEvent) => {
-    e.preventDefault()
-    setCriandoConta(true)
-    try {
-      const payload = {
-        ...novaContaForm,
-        cpfCnpj: novaContaForm.cpfCnpj ? limparFormato(novaContaForm.cpfCnpj) : '',
-        telefone: novaContaForm.telefone ? limparFormato(novaContaForm.telefone) : '',
-        valorMensalidade: novaContaForm.valorMensalidade
-          ? converterValorParaBackend(String(novaContaForm.valorMensalidade))
-          : '',
-        diaVencimento: novaContaForm.diaVencimento ? Number(novaContaForm.diaVencimento) : undefined,
-      }
-
-      const response = await fetch(`${BACKEND_URL}/api/admin/clientes`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify(payload),
-      })
-
-      if (!response.ok) {
-        const errorText = await response.text()
-        throw new Error(`Erro ao criar cliente (${response.status}): ${errorText}`)
-      }
-
-      const data = await response.json()
-
-      if (data.data?.asaas?.erro) {
-        onMensagem({
-          tipo: 'erro',
-          texto: `Cliente "${novaContaForm.nome}" criado, mas a assinatura no Asaas falhou: ${data.data.asaas.erro}`
-        })
-      } else if (data.data?.asaas) {
-        onMensagem({ tipo: 'sucesso', texto: `Conta de "${novaContaForm.nome}" criada com assinatura recorrente no Asaas!` })
-      } else {
-        onMensagem({ tipo: 'sucesso', texto: `Conta de "${novaContaForm.nome}" criada com sucesso!` })
-      }
-
-      // Guarda os dados ANTES de resetar o form, pra abrir o modal de convite
-      setConviteAberto({
-        nome: novaContaForm.nome,
-        telefone: novaContaForm.telefone,
-        email: novaContaForm.email,
-        senha: novaContaForm.senha,
-      })
-
-      setNovaContaForm({ nome: '', telefone: '', servicoContratado: '', diaVencimento: '', email: '', senha: '', cpfCnpj: '', valorMensalidade: '' })
-      setMostrarFormNovaConta(false)
-      await buscarClientes()
-      onUpdateAnalytics()
-    } catch (err: any) {
-      onMensagem({ tipo: 'erro', texto: err.message || 'Erro ao criar conta.' })
-    } finally {
-      setCriandoConta(false)
+ // ============ CRIAR CLIENTE ============
+const handleCriarConta = async (e: FormEvent) => {
+  e.preventDefault()
+  setCriandoConta(true)
+  try {
+    const payload = {
+      ...novaContaForm,
+      cpfCnpj: novaContaForm.cpfCnpj ? limparFormato(novaContaForm.cpfCnpj) : '',
+      telefone: novaContaForm.telefone ? limparFormato(novaContaForm.telefone) : '',
+      valorMensalidade: novaContaForm.valorMensalidade
+        ? converterValorParaBackend(String(novaContaForm.valorMensalidade))
+        : '',
+      diaVencimento: novaContaForm.diaVencimento ? Number(novaContaForm.diaVencimento) : undefined,
     }
+    const response = await fetch(`${BACKEND_URL}/api/admin/clientes`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify(payload),
+    })
+    if (!response.ok) {
+      const errorText = await response.text()
+      throw new Error(`Erro ao criar cliente (${response.status}): ${errorText}`)
+    }
+    const data = await response.json()
+    if (data.data?.asaas?.erro) {
+      onMensagem({
+        tipo: 'erro',
+        texto: `Cliente "${novaContaForm.nome}" criado, mas a assinatura no Asaas falhou: ${data.data.asaas.erro}`
+      })
+    } else if (data.data?.asaas) {
+      onMensagem({ tipo: 'sucesso', texto: `Conta de "${novaContaForm.nome}" criada com assinatura recorrente no Asaas!` })
+    } else {
+      onMensagem({ tipo: 'sucesso', texto: `Conta de "${novaContaForm.nome}" criada com sucesso!` })
+    }
+    // Guarda os dados ANTES de resetar o form, pra abrir o modal de convite.
+    // Senha e matrícula agora vêm do backend (gerados em criarClienteComUsuario),
+    // não mais do formulário — o backend ignora qualquer senha digitada aqui.
+    setConviteAberto({
+      nome: novaContaForm.nome,
+      telefone: novaContaForm.telefone,
+      email: novaContaForm.email,
+      senha: data.data?.senhaProvisoria || '',
+      matricula: data.data?.cliente?.matricula || '',
+    })
+    setNovaContaForm({ nome: '', telefone: '', servicoContratado: '', diaVencimento: '', email: '', senha: '', cpfCnpj: '', valorMensalidade: '' })
+    setMostrarFormNovaConta(false)
+    await buscarClientes()
+    onUpdateAnalytics()
+  } catch (err: any) {
+    onMensagem({ tipo: 'erro', texto: err.message || 'Erro ao criar conta.' })
+  } finally {
+    setCriandoConta(false)
   }
+}
 
   // ============ EDITAR CLIENTE ============
   const salvarEdicao = async (clienteId: number) => {
