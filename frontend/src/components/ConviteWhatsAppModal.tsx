@@ -1,13 +1,12 @@
 interface ConviteWhatsAppModalProps {
   nome: string
   telefone: string
-  email: string
-  senha: string
   matricula: string
+  tokenAcesso: string
   onClose: () => void
 }
 
-const LOGIN_URL = 'https://gateway-pwa-caseiro.vercel.app/'
+const BASE_URL = 'https://gateway-pwa-caseiro.vercel.app'
 
 function montarLinkWhatsApp(telefone: string, mensagem: string) {
   const digitos = telefone.replace(/\D/g, '')
@@ -15,19 +14,19 @@ function montarLinkWhatsApp(telefone: string, mensagem: string) {
   return `https://wa.me/${comDDI}?text=${encodeURIComponent(mensagem)}`
 }
 
-export default function ConviteWhatsAppModal({ nome, telefone, email, senha, matricula, onClose }: ConviteWhatsAppModalProps) {
+export default function ConviteWhatsAppModal({ nome, telefone, matricula, tokenAcesso, onClose }: ConviteWhatsAppModalProps) {
+  const linkAcesso = `${BASE_URL}/primeiro-acesso?token=${tokenAcesso}`
+
   const mensagem = `Olá ${nome}!
 Sua conta no Gateway Imperial foi criada.
 
 Matrícula: \`${matricula}\`
-Email: \`${email}\`
-Senha temporária: \`${senha}\`
 
-Acesse aqui: ${LOGIN_URL}
+Toque no link abaixo para criar sua senha de acesso:
+${linkAcesso}
 
-Ao entrar pela primeira vez, o sistema vai pedir pra você criar uma senha definitiva.
+Dica: abra pelo celular e toque em "Adicionar à tela inicial" pra instalar como app, e permita as notificações quando o navegador perguntar.`
 
-Dica: abra o link pelo celular e toque em "Adicionar à tela inicial" pra instalar como app, e permita as notificações quando o navegador perguntar.`
   const temTelefone = telefone && telefone.replace(/\D/g, '').length >= 10
   const linkWhatsApp = montarLinkWhatsApp(telefone, mensagem)
 
@@ -41,7 +40,7 @@ Dica: abra o link pelo celular e toque em "Adicionar à tela inicial" pra instal
       <div className="bg-white dark:bg-slate-900 rounded-xl shadow-2xl max-w-sm w-full p-6 space-y-4">
         <h2 className="text-lg font-bold text-gray-900 dark:text-white">Conta criada! 🎉</h2>
         <p className="text-sm text-gray-600 dark:text-gray-400">
-          Envie as instruções de acesso para {nome} pelo WhatsApp.
+          Envie o link de acesso para {nome} pelo WhatsApp.
         </p>
 
         {!temTelefone && (
@@ -51,16 +50,10 @@ Dica: abra o link pelo celular e toque em "Adicionar à tela inicial" pra instal
         )}
 
         <div className="flex gap-3 justify-end pt-2">
-          <button
-            onClick={onClose}
-            className="px-4 py-2 rounded-lg text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800 transition-all"
-          >
+          <button onClick={onClose} className="px-4 py-2 rounded-lg text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800 transition-all">
             Fechar
           </button>
-          <button
-            onClick={handleAbrirWhatsApp}
-            className="px-4 py-2 rounded-lg text-sm font-medium bg-green-600 text-white hover:bg-green-700 transition-all"
-          >
+          <button onClick={handleAbrirWhatsApp} className="px-4 py-2 rounded-lg text-sm font-medium bg-green-600 text-white hover:bg-green-700 transition-all">
             Enviar no WhatsApp
           </button>
         </div>
