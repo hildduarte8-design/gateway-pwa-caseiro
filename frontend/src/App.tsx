@@ -16,8 +16,8 @@ export default function App() {
     return saved ? JSON.parse(saved) : null
   })
 
-  const handleLogin = (u: Usuario, token: string) => {
-    setUsuario(u)import { Routes, Route, Navigate } from 'react-router-dom'
+const handleLogin = (u: Usuario, token: string) => {
+setUsuario(u)import { Routes, Route, Navigate } from 'react-router-dom'}
 import { useState } from 'react'
 import { Usuario } from './types/cobranca'
 import LoginPage from './pages/LoginPage'
