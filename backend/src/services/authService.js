@@ -42,7 +42,7 @@ export async function registrarUsuario({ clienteId, email, senha }) {
 
 export async function loginUsuario({ email, senha }) {
   const { rows } = await pool.query(
-    `SELECT u.id, u.email, u.senha_hash, u.cliente_id, u.role, u.token_version,
+    `SELECT u.id, u.email, u.senha_hash, u.cliente_id, u.role, u.token_version, u.primeiro_acesso,
             c.nome, c.telefone, c.servico_contratado, c.dia_vencimento, c.foto_url
      FROM usuarios u
      JOIN clientes c ON u.cliente_id = c.id
@@ -80,6 +80,7 @@ export async function loginUsuario({ email, senha }) {
       diaVencimento: usuario.dia_vencimento,
       fotoUrl: usuario.foto_url,
       role: usuario.role,
+      primeiroAcesso: usuario.primeiro_acesso,
     },
   };
 }
