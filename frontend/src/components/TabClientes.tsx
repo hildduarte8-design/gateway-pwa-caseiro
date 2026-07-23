@@ -44,7 +44,7 @@ export default function TabClientes({ token, onMensagem, onUpdateAnalytics }: Ta
   const [criandoConta, setCriandoConta] = useState(false)
 
   // Dados do cliente recém-criado, pra exibir o modal de convite via WhatsApp
-  const [conviteAberto, setConviteAberto] = useState<{ nome: string; telefone: string; email: string; senha: string; matricula: string } | null>(null)
+  const [conviteAberto, setConviteAberto] = useState<{ nome: string; telefone: string; matricula: string; tokenAcesso: string } | null>(null)
 
   const [editandoId, setEditandoId] = useState<number | null>(null)
   const [formEdicao, setFormEdicao] = useState<Partial<ClienteAdmin>>({})
@@ -113,16 +113,14 @@ const handleCriarConta = async (e: FormEvent) => {
     } else {
       onMensagem({ tipo: 'sucesso', texto: `Conta de "${novaContaForm.nome}" criada com sucesso!` })
     }
-    // Guarda os dados ANTES de resetar o form, pra abrir o modal de convite.
-    // Senha e matrícula agora vêm do backend (gerados em criarClienteComUsuario),
-    // não mais do formulário — o backend ignora qualquer senha digitada aqui.
-    setConviteAberto({
-      nome: novaContaForm.nome,
-      telefone: novaContaForm.telefone,
-      email: novaContaForm.email,
-      senha: data.data?.senhaProvisoria || '',
-      matricula: data.data?.cliente?.matricula || '',
-    })
+   // Guarda os dados ANTES de resetar o form, para abrir o modal de convite do WhatsApp.
+   // O sistema não utiliza senhas, mas matrícula e token de acesso para o primeiro login.
+setConviteAberto({
+  nome: novaContaForm.nome,
+  telefone: novaContaForm.telefone,
+  matricula: data.data?.cliente?.matricula || '',
+  tokenAcesso: data.data?.tokenAcesso || '',
+})
     setNovaContaForm({ nome: '', telefone: '', servicoContratado: '', diaVencimento: '', email: '', cpfCnpj: '', valorMensalidade: '' })
     setMostrarFormNovaConta(false)
     await buscarClientes()
@@ -516,15 +514,14 @@ const handleCriarConta = async (e: FormEvent) => {
 
      {/* ============ MODAL: CONVITE VIA WHATSAPP ============ */}
       {conviteAberto && (
-        <ConviteWhatsAppModal
-          nome={conviteAberto.nome}
-          telefone={conviteAberto.telefone}
-          email={conviteAberto.email}
-          senha={conviteAberto.senha}
-          matricula={conviteAberto.matricula}
-          onClose={() => setConviteAberto(null)}
-        />
-      )}
+  <ConviteWhatsAppModal
+    nome={conviteAberto.nome}
+    telefone={conviteAberto.telefone}
+    matricula={conviteAberto.matricula}
+    tokenAcesso={conviteAberto.tokenAcesso}
+    onClose={() => setConviteAberto(null)}
+  />
+)}
     </div>
   )
 }
