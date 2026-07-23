@@ -44,7 +44,7 @@ export default function TabClientes({ token, onMensagem, onUpdateAnalytics }: Ta
   const [criandoConta, setCriandoConta] = useState(false)
 
   // Dados do cliente recém-criado, pra exibir o modal de convite via WhatsApp
-  const [conviteAberto, setConviteAberto] = useState<{ nome: string; telefone: string; email: string; senha: string } | null>(null)
+  const [conviteAberto, setConviteAberto] = useState<{ nome: string; telefone: string; email: string; senha: string; matricula: string } | null>(null)
 
   const [editandoId, setEditandoId] = useState<number | null>(null)
   const [formEdicao, setFormEdicao] = useState<Partial<ClienteAdmin>>({})
@@ -123,7 +123,7 @@ const handleCriarConta = async (e: FormEvent) => {
       senha: data.data?.senhaProvisoria || '',
       matricula: data.data?.cliente?.matricula || '',
     })
-    setNovaContaForm({ nome: '', telefone: '', servicoContratado: '', diaVencimento: '', email: '', senha: '', cpfCnpj: '', valorMensalidade: '' })
+    setNovaContaForm({ nome: '', telefone: '', servicoContratado: '', diaVencimento: '', email: '', cpfCnpj: '', valorMensalidade: '' })
     setMostrarFormNovaConta(false)
     await buscarClientes()
     onUpdateAnalytics()
@@ -514,13 +514,14 @@ const handleCriarConta = async (e: FormEvent) => {
         />
       )}
 
-      {/* ============ MODAL: CONVITE VIA WHATSAPP ============ */}
+     {/* ============ MODAL: CONVITE VIA WHATSAPP ============ */}
       {conviteAberto && (
         <ConviteWhatsAppModal
           nome={conviteAberto.nome}
           telefone={conviteAberto.telefone}
           email={conviteAberto.email}
           senha={conviteAberto.senha}
+          matricula={conviteAberto.matricula}
           onClose={() => setConviteAberto(null)}
         />
       )}
