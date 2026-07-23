@@ -187,11 +187,11 @@ app.get('/api/admin/logs', autenticar, exigirGestor, async (req, res) => {
 app.post('/api/admin/clientes', autenticar, exigirGestor, async (req, res) => {
   try {
     const dadosValidados = criarClienteSchema.parse(req.body);
-    const { nome, telefone, servicoContratado, diaVencimento, email, senha, cpfCnpj, valorMensalidade } = dadosValidados;
+    const { nome, telefone, servicoContratado, diaVencimento, email, cpfCnpj, valorMensalidade } = dadosValidados;
 
     const resultado = await criarClienteComUsuario({
       nome, telefone, servicoContratado, diaVencimento,
-      email, senha, subscription: 'ativa', cpfCnpj, valorMensalidade,
+      email, subscription: 'ativa', cpfCnpj, valorMensalidade,
     });
 
     await registrarLog(req.usuario.userId, 'CRIAR_CLIENTE', `Criou a conta do cliente "${nome}" (email: ${email}).`);
