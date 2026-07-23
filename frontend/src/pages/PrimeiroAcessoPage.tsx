@@ -22,25 +22,33 @@ export default function PrimeiroAcessoPage({ token, onLogin }: PrimeiroAcessoPag
       setErro('A senha precisa ter no mínimo 8 caracteres.')
       return
     }
+
     if (novaSenha !== confirmarSenha) {
       setErro('As senhas não coincidem.')
       return
     }
 
     setLoading(true)
+
     try {
       const response = await fetch(`${API_URL}/api/auth/definir-senha-inicial`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ token, novaSenha }),
       })
+
       const data: AuthResponse & { message: string } = await response.json()
+
       if (!response.ok) {
         setErro(data.message || 'Não foi possível definir a senha.')
         setLoading(false)
         return
       }
+
+      // ✅ AQUI: Chama onLogin
       onLogin(data.usuario, data.token)
+      // ✅ E AQUI: Seta loading = false
+      setLoading(false)
     } catch {
       setErro('Erro de conexão. Tente novamente.')
       setLoading(false)
@@ -71,6 +79,7 @@ export default function PrimeiroAcessoPage({ token, onLogin }: PrimeiroAcessoPag
                 autoFocus
               />
             </div>
+
             <div>
               <label className="block text-sm font-semibold text-gray-700 mb-2">Confirmar senha</label>
               <input
