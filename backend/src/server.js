@@ -5,7 +5,7 @@ import { fileTypeFromBuffer } from 'file-type';
 import { getPaymentAdapter } from './services/payment/paymentFactory.js';
 import { AsaasAdapter } from './services/payment/AsaasAdapter.js';
 import helmet from 'helmet';
-import { registrarUsuario, loginUsuario, verificarToken, atualizarFotoPerfil, trocarSenha, trocarSenhaInicial, criarClienteComUsuario, listarClientes, editarCliente, removerCliente, reativarCliente, reativarComNovaData, gerarTokenRecuperacao, redefinirSenhaComToken, expurgarCliente } from './services/authService.js';import { Resend } from 'resend';
+import { registrarUsuario, loginUsuario, verificarToken, atualizarFotoPerfil, trocarSenha, definirSenhaComToken, criarClienteComUsuario, listarClientes, editarCliente, removerCliente, reativarCliente, reativarComNovaData, gerarTokenRecuperacao, redefinirSenhaComToken, expurgarCliente } from './services/authService.js';
 import { uploadFotoPerfil } from './services/uploadService.js';
 import express from 'express';
 import cors from 'cors';
@@ -193,20 +193,24 @@ app.post('/api/admin/clientes', autenticar, exigirGestor, async (req, res) => {
       email, subscription: 'ativa', cpfCnpj, valorMensalidade,
     });
 
+    // Gera o token de uso único pro link de "primeiro acesso"
+    const tokenAcesso = crypto.randomBytes(32).toString('hex');
+    const expiraEm = addDays(new Date(), 2); // 2 dias de validade
+    await pool.query(
+      `INSERT INTO invite_tokens (token, cliente_id, usuario_id, email, expira_em, criado_por_gestor_id)
+       VALUES ($1, $2, $3, $4, $5, $6)`,
+      [tokenAcesso, resultado.cliente.id, resultado.usuario.id, email, expiraEm, req.usuario.userId]
+    );
+
     await registrarLog(req.usuario.userId, 'CRIAR_CLIENTE', `Criou a conta do cliente "${nome}" (email: ${email}).`);
 
-    res.status(201).json({ message: 'Conta criada com sucesso.', data: resultado });
+    res.status(201).json({ message: 'Conta criada com sucesso.', data: { ...resultado, tokenAcesso } });
   } catch (err) {
     console.error('[POST /api/admin/clientes]', err);
-
     if (err.name === 'ZodError') {
-      return res.status(400).json({
-        message: 'Dados inválidos.',
-        erros: err.flatten().fieldErrors
-      });
+      return res.status(400).json({ message: 'Dados inválidos.', erros: err.flatten().fieldErrors });
     }
-
-   if (err.code === '23505') {
+    if (err.code === '23505') {
       return res.status(409).json({ message: 'Este email já está cadastrado no sistema.' });
     }
     res.status(500).json({ message: 'Erro ao criar conta.' });
@@ -857,6 +861,20 @@ app.post('/api/auth/trocar-senha-inicial', autenticar, async (req, res) => {
   }
 });
 
+// ============================================
+// AUTH — DEFINIR SENHA INICIAL
+// ============================================
+app.post('/api/auth/definir-senha-inicial', async (req, res) => {
+  try {
+    const { token, novaSenha } = req.body;
+    if (!token || !novaSenha) return res.status(400).json({ message: 'Dados incompletos.' });
+
+    const resultado = await definirSenhaComToken(token, novaSenha);
+    res.json(resultado);
+  } catch (err) {
+    res.status(400).json({ message: err.message || 'Não foi possível definir a senha.' });
+  }
+});
 // ============================================
 // AUTH — REDEFINIR SENHA
 // ============================================
