@@ -8,7 +8,7 @@ import { PrivacidadePage } from './pages/PrivacidadePage'
 import { ToastProvider } from './contexts/ToastContext'
 import { ThemeProvider } from './contexts/ThemeContext'
 import AppLayout from './layouts/AppLayout'
-import PrimeiroAcessoPage from './pages/PrimeiroAcessoPage';
+import PrimeiroAcessoPage from './pages/PrimeiroAcessoPage'
 
 export default function App() {
   const [usuario, setUsuario] = useState<Usuario | null>(() => {
@@ -37,12 +37,6 @@ export default function App() {
     })
   }
 
-  // Chamado quando o cliente termina de trocar a senha no primeiro acesso.
-  // Só atualiza a flag localmente — não precisa deslogar nem recarregar a página.
-  const handleSenhaTrocada = () => {
-    handleAtualizarUsuario({ primeiroAcesso: false })
-  }
-
   // Pra onde o usuário logado deve ir por padrão
   const destinoPosLogin = usuario?.role === 'gestor' ? '/admin' : '/cliente/inicio'
 
@@ -52,7 +46,6 @@ export default function App() {
         <Routes>
           {/* ============ ROTAS PÚBLICAS ============ */}
           {/* A árvore de rotas é SEMPRE a mesma. Só o elemento muda. */}
-
           <Route path="/privacidade" element={<PrivacidadePage />} />
           <Route
             path="/login"
@@ -72,23 +65,14 @@ export default function App() {
             }
           />
           <Route
-  path="/primeiro-acesso"
-  element={
-    <PrimeiroAcessoPage
-      token={new URLSearchParams(window.location.search).get('token') || ''}
-      onLogin={handleLogin}
-    />
-  }
-/>
-          <Route
-  path="/primeiro-acesso"
-  element={
-    <PrimeiroAcessoPage
-      token={new URLSearchParams(window.location.search).get('token') || ''}
-      onLogin={handleLogin}
-    />
-  }
-/>
+            path="/primeiro-acesso"
+            element={
+              <PrimeiroAcessoPage
+                token={new URLSearchParams(window.location.search).get('token') || ''}
+                onLogin={handleLogin}
+              />
+            }
+          />
           <Route
             path="/aceitar-convite"
             element={
@@ -113,8 +97,7 @@ export default function App() {
                 : <Navigate to="/login" replace />
             }
           />
-        </Routes>        
-        )}
+        </Routes>
       </ToastProvider>
     </ThemeProvider>
   )
