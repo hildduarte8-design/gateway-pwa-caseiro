@@ -19,16 +19,15 @@ export default function ConviteWhatsAppModal({ nome, telefone, email, senha, mat
   const mensagem = `Olá ${nome}!
 Sua conta no Gateway Imperial foi criada.
 
-Matrícula: ${matricula}
-Email: ${email}
-Senha temporária: ${senha}
+Matrícula: \`${matricula}\`
+Email: \`${email}\`
+Senha temporária: \`${senha}\`
 
 Acesse aqui: ${LOGIN_URL}
 
-Dica: abra o link pelo celular e toque em "Adicionar à tela inicial" pra instalar como app, e permita as notificações quando o navegador perguntar.
+Ao entrar pela primeira vez, o sistema vai pedir pra você criar uma senha definitiva.
 
-Assim que entrar, vá em "Meu Perfil" e troque sua senha temporária.`
-
+Dica: abra o link pelo celular e toque em "Adicionar à tela inicial" pra instalar como app, e permita as notificações quando o navegador perguntar.`
   const temTelefone = telefone && telefone.replace(/\D/g, '').length >= 10
   const linkWhatsApp = montarLinkWhatsApp(telefone, mensagem)
 
