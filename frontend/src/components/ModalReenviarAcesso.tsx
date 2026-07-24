@@ -29,7 +29,8 @@ export default function ModalReenviarAcesso({
     setErro(null)
 
     try {
-      const resposta = await fetch(`/api/admin/clientes/${clienteId}/reenviar-acesso`, {
+      const BACKEND_URL = import.meta.env.VITE_API_URL || 'http://localhost:3333'
+      const resposta = await fetch(`${BACKEND_URL}/api/admin/clientes/${clienteId}/reenviar-acesso`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
