@@ -116,7 +116,6 @@ export async function revogarTokens(usuarioId) {
 // ============================================
 export async function listarClientes(incluirDesativados = false) {
   const filtro = incluirDesativados ? '' : 'WHERE c.deletado_em IS NULL';
-
   const { rows } = await pool.query(`
     SELECT c.id, c.nome, c.telefone, c.servico_contratado as "servicoContratado",
            c.dia_vencimento as "diaVencimento", c.foto_url as "fotoUrl", c.subscription,
@@ -124,7 +123,7 @@ export async function listarClientes(incluirDesativados = false) {
            c.asaas_customer_id as "asaasCustomerId",
            c.cpf_cnpj as "cpfCnpj",
            c.valor_mensalidade as "valorMensalidade",
-           u.email, u.id as "usuarioId",
+           u.email, u.id as "usuarioId", u.status as "statusCliente",
            EXISTS (
              SELECT 1 FROM cobrancas cb WHERE cb.cliente_id = c.id AND cb.status = 'ATRASADA'
            ) as "temCobrancaAtrasada"
