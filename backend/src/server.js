@@ -229,31 +229,24 @@ app.post('/api/admin/clientes/:id/reenviar-acesso', autenticar, exigirGestor, as
       return res.status(400).json({ message: 'ID do cliente inválido.' });
     }
 
-    // 1. Busca o cliente e seu usuario_id
-    const resultadoCliente = await pool.query(
-      'SELECT id, usuario_id, nome, email FROM clientes WHERE id = $1',
+    // 1. Busca o cliente + usuario (usuarios.cliente_id aponta pra clientes.id)
+    const resultadoUsuario = await pool.query(
+      `SELECT u.id as usuario_id, u.status, u.email, c.nome
+       FROM usuarios u
+       JOIN clientes c ON c.id = u.cliente_id
+       WHERE c.id = $1`,
       [clienteId]
     );
 
-    if (resultadoCliente.rows.length === 0) {
+    if (resultadoUsuario.rows.length === 0) {
       return res.status(404).json({ message: 'Cliente não encontrado.' });
     }
 
-    const cliente = resultadoCliente.rows[0];
-    const usuarioId = cliente.usuario_id;
+    const usuario = resultadoUsuario.rows[0];
+    const usuarioId = usuario.usuario_id;
+    const cliente = { nome: usuario.nome, email: usuario.email };
 
     // 2. Verifica status - só reenviar se ainda está aguardando primeira senha
-    const resultadoUsuario = await pool.query(
-      'SELECT status FROM usuarios WHERE id = $1',
-      [usuarioId]
-    );
-
-    if (resultadoUsuario.rows.length === 0) {
-      return res.status(404).json({ message: 'Usuário não encontrado.' });
-    }
-
-    const usuario = resultadoUsuario.rows[0];
-
     if (usuario.status !== 'aguardando_primeira_senha') {
       return res.status(409).json({
         message: 'Este cliente já criou sua senha e realizou login. Não é possível reenviar o link de acesso.',
@@ -266,7 +259,7 @@ app.post('/api/admin/clientes/:id/reenviar-acesso', autenticar, exigirGestor, as
       [usuarioId]
     );
 
-    // 4. Gera novo token com 24h de validade (metade dos 2 dias originais)
+    // 4. Gera novo token com 24h de validade
     const tokenAcesso = crypto.randomBytes(32).toString('hex');
     const expiraEm = addHours(new Date(), 24);
 
