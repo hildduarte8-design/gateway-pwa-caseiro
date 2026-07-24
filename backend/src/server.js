@@ -877,12 +877,18 @@ app.delete('/api/admin/invites/:inviteId', autenticar, async (req, res) => {
 app.post('/api/auth/login', loginLimiter, async (req, res) => {
   try {
     const { email, senha } = req.body;
-
     if (!email || !senha) {
       return res.status(400).json({ message: 'Email e senha são obrigatórios.' });
     }
-
+    
     const resultado = await loginUsuario({ email, senha });
+    
+    // Atualiza status do usuário pra 'ativo' após primeiro login
+    await pool.query(
+      'UPDATE usuarios SET status = $1 WHERE id = $2',
+      ['ativo', resultado.usuario.id]
+    );
+    
     res.json({ message: 'Login realizado com sucesso.', ...resultado });
   } catch (err) {
     console.error('[POST /api/auth/login]', err);
