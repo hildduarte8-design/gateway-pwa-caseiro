@@ -15,6 +15,7 @@ interface ClienteAdmin {
   subscription: string
   email: string | null
   usuarioId: number | null
+  statusCliente?: string | null
   asaasCustomerId?: string | null
   cpfCnpj?: string | null
   valorMensalidade?: number | string | null
