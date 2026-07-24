@@ -488,7 +488,7 @@ export async function definirSenhaComToken(token, novaSenha) {
     [novoHash, invite.usuario_id]
   );
   // ← Aqui: trocar usuarioId por invite.usuario_id
-  await client.query('UPDATE usuarios SET status = $1 WHERE id = $2', ['ativo', invite.usuario_id]);
+  await pool.query('UPDATE usuarios SET status = $1 WHERE id = $2', ['ativo', invite.usuario_id]);
   await pool.query(`UPDATE invite_tokens SET usado = TRUE, usado_em = NOW() WHERE id = $1`, [invite.id]);
   
   const { rows: userRows } = await pool.query(
