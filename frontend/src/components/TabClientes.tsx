@@ -480,7 +480,7 @@ setConviteAberto({
   }}
   onRemover={() => removerCliente(cliente.id, cliente.nome)}
   onReativarAssinatura={buscarClientes}
-  onReenviarAcesso={buscarClientes}  {/* ← ADICIONA ESSA LINHA */}
+  onReenviarAcesso={buscarClientes}
 />
                     </div>
                   </div>
