@@ -260,20 +260,29 @@ setConviteAberto({
   return (
     <div>
       {/* ============ BARRA DE AÇÕES ============ */}
-      <div className="flex items-center justify-between mb-6 gap-4 flex-wrap">
-        <button
-          onClick={handleExportarCSV}
-          className="text-sm font-semibold text-emerald-600 dark:text-emerald-400 hover:text-emerald-800 dark:hover:text-emerald-300 transition-colors"
-        >
-          Exportar CSV
-        </button>
-        <button
-          onClick={() => setMostrarFormNovaConta(!mostrarFormNovaConta)}
-          className="text-sm font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 dark:hover:text-indigo-300 transition-colors"
-        >
-          {mostrarFormNovaConta ? 'Cancelar' : '+ Criar nova conta'}
-        </button>
-      </div>
+<div className="flex items-center justify-between mb-6 gap-4 flex-wrap">
+  <button
+    onClick={handleExportarCSV}
+    className="text-sm font-semibold text-emerald-600 dark:text-emerald-400 hover:text-emerald-800 dark:hover:text-emerald-300 transition-colors"
+  >
+    Exportar CSV
+  </button>
+  <div className="flex gap-3">
+    <button
+      onClick={buscarClientes}
+      disabled={carregando}
+      className="text-sm font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 dark:hover:text-indigo-300 transition-colors disabled:opacity-50"
+    >
+      🔄 Atualizar
+    </button>
+    <button
+      onClick={() => setMostrarFormNovaConta(!mostrarFormNovaConta)}
+      className="text-sm font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 dark:hover:text-indigo-300 transition-colors"
+    >
+      {mostrarFormNovaConta ? 'Cancelar' : '+ Criar nova conta'}
+    </button>
+  </div>
+</div>
 
      {/* ============ FORMULÁRIO DE CRIAÇÃO ============ */}
       {mostrarFormNovaConta && (
