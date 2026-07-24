@@ -1,84 +1,31 @@
-import { obterDadosWhatsAppCobranca } from './controllers/cobrancaController.js';
-import { z } from 'zod';
-import { criarClienteSchema } from './validations/clienteSchema.js';
-import { fileTypeFromBuffer } from 'file-type';
-import { getPaymentAdapter } from './services/payment/paymentFactory.js';
-import { AsaasAdapter } from './services/payment/AsaasAdapter.js';
-import helmet from 'helmet';
-import { registrarUsuario, loginUsuario, verificarToken, atualizarFotoPerfil, trocarSenha, definirSenhaComToken, criarClienteComUsuario, listarClientes, editarCliente, removerCliente, reativarCliente, reativarComNovaData, gerarTokenRecuperacao, redefinirSenhaComToken, expurgarCliente } from './services/authService.js';
-import { uploadFotoPerfil } from './services/uploadService.js';
 import express from 'express';
 import cors from 'cors';
 import 'dotenv/config';
-import { pool } from './db.js';
-import { saveSubscription, simulateDueNotifications } from './services/pushService.js';
-import { env } from './config/env.js';
-import { iniciarCronCobrancas } from './services/cronService.js';
+import helmet from 'helmet';
 import multer from 'multer';
-import rateLimit from 'express-rate-limit';
-import pg from 'pg';
 import crypto from 'crypto';
+import pg from 'pg';
+import { z } from 'zod';
 import { addDays, addHours } from 'date-fns';
 import { Resend } from 'resend';
+import { fileTypeFromBuffer } from 'file-type';
 
-const loginLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 10,
-  message: { message: 'Muitas tentativas de login. Tente novamente em alguns minutos.' },
-  standardHeaders: true,
-  legacyHeaders: false,
-});
+import { env } from './config/env.js';
+import { pool } from './db.js';
+import { criarClienteSchema } from './validations/clienteSchema.js';
+import { obterDadosWhatsAppCobranca } from './controllers/cobrancaController.js';
+import { expurgarDadosCliente } from './controllers/lgpdController.js';
 
-const publicoLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 30,
-  message: { message: 'Muitas requisições em pouco tempo. Tente novamente em alguns minutos.' },
-  standardHeaders: true,
-  legacyHeaders: false,
-});
+// 👉 IMPORTANDO DA PASTA DE MIDDLEWARES (Fase 1 concluída com sucesso!)
+import { loginLimiter, publicoLimiter, upload } from './middlewares/security.js';
+import { autenticar, exigirGestor, registrarLog } from './middlewares/authMiddleware.js';
 
-const upload = multer({
-  storage: multer.memoryStorage(),
-  limits: { fileSize: 5 * 1024 * 1024 },
-  fileFilter: (req, file, cb) => {
-    if (!file.mimetype.startsWith('image/')) {
-      return cb(new Error('Apenas imagens são permitidas'));
-    }
-    cb(null, true);
-  },
-});
-
-async function autenticar(req, res, next) {
-  const authHeader = req.headers.authorization;
-  if (!authHeader) return res.status(401).json({ erro: 'Token não fornecido.' });
-  const token = authHeader.split(' ')[1];
-  try {
-    req.usuario = await verificarToken(token);
-    next();
-  } catch (err) {
-    return res.status(401).json({ erro: 'Token inválido, expirado ou revogado.' });
-  }
-}
-
-function exigirGestor(req, res, next) {
-  if (req.usuario?.role !== 'gestor') {
-    return res.status(403).json({ message: 'Acesso restrito a gestores.' });
-  }
-  next();
-}
-
-// 👉 FUNÇÃO CENTRALIZADA DE AUDITORIA
-async function registrarLog(usuarioId, acao, detalhes) {
-  try {
-    await pool.query(
-      'INSERT INTO logs_auditoria (usuario_id, acao, detalhes) VALUES ($1, $2, $3)',
-      [usuarioId, acao, detalhes]
-    );
-  } catch (err) {
-    console.error('[AUDITORIA] Erro ao gravar log:', err);
-  }
-}
-
+import { getPaymentAdapter } from './services/payment/paymentFactory.js';
+import { AsaasAdapter } from './services/payment/AsaasAdapter.js';
+import { registrarUsuario, loginUsuario, verificarToken, atualizarFotoPerfil, trocarSenha, definirSenhaComToken, criarClienteComUsuario, listarClientes, editarCliente, removerCliente, reativarCliente, reativarComNovaData, gerarTokenRecuperacao, redefinirSenhaComToken } from './services/authService.js';
+import { uploadFotoPerfil } from './services/uploadService.js';
+import { saveSubscription, simulateDueNotifications } from './services/pushService.js';
+import { iniciarCronCobrancas } from './services/cronService.js';
 const app = express();
 const PORT = env.port || process.env.PORT || 3333;
 const FRONTEND_URL = env.frontendUrl || process.env.FRONTEND_URL || 'http://localhost:5173';
