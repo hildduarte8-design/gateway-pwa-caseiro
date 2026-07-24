@@ -473,27 +473,24 @@ export async function definirSenhaComToken(token, novaSenha) {
   if (!novaSenha || novaSenha.length < 8) {
     throw new Error('A nova senha precisa ter no mínimo 8 caracteres.');
   }
-
   const { rows } = await pool.query(
     `SELECT id, usuario_id, expira_em, usado FROM invite_tokens WHERE token = $1`,
     [token]
   );
   if (rows.length === 0) throw new Error('Link inválido.');
-
   const invite = rows[0];
   if (invite.usado) throw new Error('Este link já foi utilizado.');
   if (new Date() > new Date(invite.expira_em)) throw new Error('Este link expirou. Peça um novo ao seu gestor.');
   if (!invite.usuario_id) throw new Error('Link inválido.');
-
   const novoHash = await bcrypt.hash(novaSenha, SALT_ROUNDS);
   await pool.query(
     `UPDATE usuarios SET senha_hash = $1, primeiro_acesso = false, token_version = token_version + 1 WHERE id = $2`,
     [novoHash, invite.usuario_id]
   );
+  // ← Aqui: trocar usuarioId por invite.usuario_id
+  await client.query('UPDATE usuarios SET status = $1 WHERE id = $2', ['ativo', invite.usuario_id]);
   await pool.query(`UPDATE invite_tokens SET usado = TRUE, usado_em = NOW() WHERE id = $1`, [invite.id]);
-
-  // Busca os dados atualizados do usuário e monta o login completo,
-  // do mesmo jeito que loginUsuario() faz.
+  
   const { rows: userRows } = await pool.query(
     `SELECT u.id, u.email, u.cliente_id, u.role, u.token_version,
             c.nome, c.telefone, c.servico_contratado, c.dia_vencimento, c.foto_url
@@ -502,7 +499,6 @@ export async function definirSenhaComToken(token, novaSenha) {
     [invite.usuario_id]
   );
   const usuario = userRows[0];
-
   const jwtToken = jwt.sign(
     {
       userId: usuario.id,
@@ -514,7 +510,6 @@ export async function definirSenhaComToken(token, novaSenha) {
     JWT_SECRET,
     { expiresIn: '7d' }
   );
-
   return {
     token: jwtToken,
     usuario: {
