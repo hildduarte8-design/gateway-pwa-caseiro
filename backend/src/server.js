@@ -21,6 +21,7 @@ import crypto from 'crypto';
 import { addDays } from 'date-fns';
 import { Resend } from 'resend';
 
+const { registrarLog } = require('./services/logService');
 const express = require('express');
 const cors = require('cors');
 const crypto = require('crypto');
