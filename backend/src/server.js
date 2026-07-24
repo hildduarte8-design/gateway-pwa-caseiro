@@ -21,8 +21,6 @@ import crypto from 'crypto';
 import { addDays, addHours } from 'date-fns';
 import { Resend } from 'resend';
 
-const { registrarLog } = require('./services/logService');
-
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 10,
