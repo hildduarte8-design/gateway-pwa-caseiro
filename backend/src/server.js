@@ -18,13 +18,10 @@ import multer from 'multer';
 import rateLimit from 'express-rate-limit';
 import pg from 'pg';
 import crypto from 'crypto';
-import { addDays } from 'date-fns';
+import { addDays, addHours } from 'date-fns';
 import { Resend } from 'resend';
 
 const { registrarLog } = require('./services/logService');
-const express = require('express');
-const cors = require('cors');
-const crypto = require('crypto');
 
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -224,7 +221,7 @@ app.post('/api/admin/clientes', autenticar, exigirGestor, async (req, res) => {
 });
 
 // ============================================
-// ADMIN — REATIVA ACESSO PARA CRIAR NOVA CONTA — COM AUDITORIA
+// ADMIN — REENVIAR TOKEN AO CLIENTE — COM AUDITORIA
 // ============================================
 app.post('/api/admin/clientes/:id/reenviar-acesso', autenticar, exigirGestor, async (req, res) => {
   try {
@@ -301,7 +298,6 @@ app.post('/api/admin/clientes/:id/reenviar-acesso', autenticar, exigirGestor, as
     res.status(500).json({ message: 'Erro ao reenviar link de acesso.' });
   }
 });
-
 
 // ============================================
 // ADMIN — LISTAR CLIENTES (painel)
@@ -489,85 +485,6 @@ app.put('/api/admin/clientes/:id/reativar', autenticar, exigirGestor, async (req
   } catch (err) {
     console.error('[PUT /api/admin/clientes/:id/reativar]', err);
     res.status(500).json({ message: 'Erro ao reativar cliente.' });
-  }
-});
-
-// ============================================
-// ADMIN — REENVIAR TOKEN AO CLIENTE — COM AUDITORIA
-// ============================================
-app.post('/api/admin/clientes/:id/reenviar-acesso', autenticar, exigirGestor, async (req, res) => {
-  try {
-    const clienteId = parseInt(req.params.id, 10);
-
-    if (!clienteId || isNaN(clienteId)) {
-      return res.status(400).json({ message: 'ID do cliente inválido.' });
-    }
-
-    // 1. Busca o cliente e seu usuario_id
-    const resultadoCliente = await pool.query(
-      'SELECT id, usuario_id, nome, email FROM clientes WHERE id = $1',
-      [clienteId]
-    );
-
-    if (resultadoCliente.rows.length === 0) {
-      return res.status(404).json({ message: 'Cliente não encontrado.' });
-    }
-
-    const cliente = resultadoCliente.rows[0];
-    const usuarioId = cliente.usuario_id;
-
-    // 2. Verifica status - só reenviar se ainda está aguardando primeira senha
-    const resultadoUsuario = await pool.query(
-      'SELECT status FROM usuarios WHERE id = $1',
-      [usuarioId]
-    );
-
-    if (resultadoUsuario.rows.length === 0) {
-      return res.status(404).json({ message: 'Usuário não encontrado.' });
-    }
-
-    const usuario = resultadoUsuario.rows[0];
-
-    if (usuario.status !== 'aguardando_primeira_senha') {
-      return res.status(409).json({
-        message: 'Este cliente já criou sua senha e realizou login. Não é possível reenviar o link de acesso.',
-      });
-    }
-
-    // 3. Apaga o token antigo
-    await pool.query(
-      'DELETE FROM invite_tokens WHERE usuario_id = $1',
-      [usuarioId]
-    );
-
-    // 4. Gera novo token com 24h de validade (metade dos 2 dias originais)
-    const tokenAcesso = crypto.randomBytes(32).toString('hex');
-    const expiraEm = addHours(new Date(), 24);
-
-    await pool.query(
-      `INSERT INTO invite_tokens (token, cliente_id, usuario_id, email, expira_em, criado_por_gestor_id)
-       VALUES ($1, $2, $3, $4, $5, $6)`,
-      [tokenAcesso, clienteId, usuarioId, cliente.email, expiraEm, req.usuario.userId]
-    );
-
-    // 5. Registra auditoria
-    await registrarLog(
-      req.usuario.userId,
-      'REENVIAR_TOKEN_ACESSO',
-      `Reenviou link de primeiro acesso para o cliente "${cliente.nome}" (email: ${cliente.email}).`
-    );
-
-    // 6. Retorna o novo token
-    res.status(200).json({
-      message: 'Link de acesso reenviado com sucesso.',
-      data: {
-        tokenAcesso,
-        expiraEm,
-      },
-    });
-  } catch (err) {
-    console.error('[POST /api/admin/clientes/:id/reenviar-acesso]', err);
-    res.status(500).json({ message: 'Erro ao reenviar link de acesso.' });
   }
 });
 
