@@ -21,6 +21,10 @@ import crypto from 'crypto';
 import { addDays } from 'date-fns';
 import { Resend } from 'resend';
 
+const express = require('express');
+const cors = require('cors');
+const crypto = require('crypto');
+
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 10,
