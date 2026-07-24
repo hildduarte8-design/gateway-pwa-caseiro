@@ -18,6 +18,7 @@ interface MenuAcoesClienteProps {
   onRemover: () => void
   onReativarAssinatura: () => void
   onReenviarAcesso?: () => void // Callback pra recarregar lista após reenvio
+  
 }
 
 export default function MenuAcoesCliente({
