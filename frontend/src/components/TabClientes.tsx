@@ -464,23 +464,24 @@ setConviteAberto({
                         📄 Cobranças
                       </button>
                       <MenuAcoesCliente
-                        clienteId={cliente.id}
-                        clienteNome={cliente.nome}
-                        telefone={cliente.telefone}
-                        token={token}
-                        statusCliente={cliente.statusCliente}
-                        notificando={notificandoId === cliente.id}
-                        subscription={cliente.subscription}
-                        diaVencimento={cliente.diaVencimento}
-                        valorMensalidade={cliente.valorMensalidade}
-                        onNotificar={() => enviarAlertaManual(cliente.id, cliente.nome)}
-                        onEditar={() => {
-                          setEditandoId(cliente.id)
-                          setFormEdicao(cliente)
-                        }}
-                        onRemover={() => removerCliente(cliente.id, cliente.nome)}
-                        onReativarAssinatura={buscarClientes}
-                      />
+  clienteId={cliente.id}
+  clienteNome={cliente.nome}
+  telefone={cliente.telefone}
+  token={token}
+  statusCliente={cliente.statusCliente}
+  notificando={notificandoId === cliente.id}
+  subscription={cliente.subscription}
+  diaVencimento={cliente.diaVencimento}
+  valorMensalidade={cliente.valorMensalidade}
+  onNotificar={() => enviarAlertaManual(cliente.id, cliente.nome)}
+  onEditar={() => {
+    setEditandoId(cliente.id)
+    setFormEdicao(cliente)
+  }}
+  onRemover={() => removerCliente(cliente.id, cliente.nome)}
+  onReativarAssinatura={buscarClientes}
+  onReenviarAcesso={buscarClientes}  {/* ← ADICIONA ESSA LINHA */}
+/>
                     </div>
                   </div>
                 )}
