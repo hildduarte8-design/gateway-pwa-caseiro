@@ -419,9 +419,9 @@ export async function criarClienteComUsuario({
     // ✅ NOVO: Salva o token de primeiro acesso na tabela invite_tokens
     if (tokenAcesso) {
       await client.query(
-        `INSERT INTO invite_tokens (token, usuario_id, expira_em, usado)
-         VALUES ($1, $2, $3, false)`,
-        [tokenAcesso, usuarioResult.rows[0].id, expiracaoToken]
+        `INSERT INTO invite_tokens (token, usuario_id, cliente_id, expira_em, usado)
+         VALUES ($1, $2, $3, $4, false)`,
+        [tokenAcesso, usuarioResult.rows[0].id, clienteId, expiracaoToken]
       );
     }
 
@@ -453,6 +453,18 @@ export async function criarClienteComUsuario({
       asaasInfo = { erro: err.message };
     }
   }
+
+  // A senha provisória só existe em texto puro neste retorno — nunca fica
+  // salva em lugar nenhum além do hash. É responsabilidade da rota que
+  // chama esta função mostrar isso UMA vez pro gestor repassar ao cliente.
+  return {
+    cliente: { id: clienteId, nome, matricula: matriculaGerada },
+    usuario: usuarioResult.rows[0],
+    senhaProvisoria,
+    tokenAcesso,       // ✅ NOVO: agora retorna o token pra rota conseguir mandar no WhatsApp
+    asaas: asaasInfo,
+  };
+}
 
   // A senha provisória só existe em texto puro neste retorno — nunca fica
   // salva em lugar nenhum além do hash. É responsabilidade da rota que
