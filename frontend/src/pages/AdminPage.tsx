@@ -117,7 +117,7 @@ export default function AdminPage() {
           <div className="bg-white dark:bg-slate-800/60 p-4 rounded-xl border border-gray-100 dark:border-slate-800 shadow-sm">
             <p className="text-xs text-gray-500 dark:text-gray-400 mb-0.5">Taxa de Inadimplência</p>
             <p className="text-xl font-black text-red-600 dark:text-red-400">
-              {(stats.taxaInadimplencia || 0).toFixed(1)}%
+              {Number(stats.taxaInadimplencia || 0).toFixed(1)}%
             </p>
           </div>
         </div>
