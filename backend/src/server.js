@@ -68,7 +68,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/admin', adminRoutes);
 
 // Cobranças & Webhooks (mix de público e protegido)
-app.use('/api', cobrancasRoutes);
+app.use('/api/cobrancas', cobrancasRoutes);  // ← adicionar '/cobrancas'
 
 // Push & Notificações
 app.use('/api', pushRoutes);

@@ -16,8 +16,8 @@ router.get('/:customerId', autenticar, async (req, res) => {
 
     const { rows } = await pool.query(
       `SELECT * FROM cobrancas
-       WHERE customer_id = $1
-       ORDER BY data_criacao DESC`,
+       WHERE cliente_id = $1
+       ORDER BY criado_em DESC`,
       [customerId]
     );
 
@@ -27,7 +27,6 @@ router.get('/:customerId', autenticar, async (req, res) => {
     res.status(500).json({ message: 'Erro ao listar cobranças.' });
   }
 });
-
 // ============ PAGAMENTOS (PÚBLICOS) ============
 
 // Gerar link de pagamento (checkout)
