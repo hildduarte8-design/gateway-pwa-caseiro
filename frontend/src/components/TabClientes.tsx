@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import type { FormEvent } from 'react'
 import { formatarCPFouCNPJ, formatarValor, formatarTelefone, limparFormato, converterValorParaBackend } from '../utils/formatters'
 import MenuAcoesCliente from './MenuAcoesCliente'
@@ -38,6 +38,7 @@ export default function TabClientes({ token, onMensagem, onUpdateAnalytics }: Ta
   const [paginaAtual, setPaginaAtual] = useState(1)
   const itensPorPagina = 5
   const [mostrarFormNovaConta, setMostrarFormNovaConta] = useState(false)
+  const formRef = useRef<HTMLFormElement>(null)
   const [novaContaForm, setNovaContaForm] = useState({
     nome: '', telefone: '', servicoContratado: '', diaVencimento: '', email: '',
     cpfCnpj: '', valorMensalidade: '',
@@ -76,6 +77,15 @@ export default function TabClientes({ token, onMensagem, onUpdateAnalytics }: Ta
   useEffect(() => {
     buscarClientes()
   }, [])
+
+  // 🔧 AUTO-SCROLL quando abre formulário
+  useEffect(() => {
+    if (mostrarFormNovaConta && formRef.current) {
+      setTimeout(() => {
+        formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      }, 100)
+    }
+  }, [mostrarFormNovaConta])
 
  // ============ CRIAR CLIENTE ============
 const handleCriarConta = async (e: FormEvent) => {
@@ -275,58 +285,65 @@ setConviteAberto({
     >
       🔄 Atualizar
     </button>
+    {/* 🔧 QUICK WIN 1: Destaque no botão "Criar nova conta" */}
     <button
       onClick={() => setMostrarFormNovaConta(!mostrarFormNovaConta)}
-      className="text-sm font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 dark:hover:text-indigo-300 transition-colors"
+      className={`px-4 py-2 rounded-lg font-semibold text-sm transition-all ${
+        mostrarFormNovaConta
+          ? 'bg-gray-200 dark:bg-slate-700 text-gray-900 dark:text-white hover:bg-gray-300 dark:hover:bg-slate-600'
+          : 'bg-indigo-600 text-white hover:bg-indigo-700 shadow-lg shadow-indigo-500/50 dark:shadow-indigo-600/50 hover:scale-105'
+      }`}
     >
-      {mostrarFormNovaConta ? 'Cancelar' : '+ Criar nova conta'}
+      {mostrarFormNovaConta ? '✕ Cancelar' : '➕ Criar nova conta'}
     </button>
   </div>
 </div>
 
      {/* ============ FORMULÁRIO DE CRIAÇÃO ============ */}
       {mostrarFormNovaConta && (
-        <form onSubmit={handleCriarConta} className="mb-6 p-4 bg-indigo-50 dark:bg-indigo-900/20 border-2 border-indigo-200 dark:border-indigo-800/50 rounded-lg space-y-3 transition-colors">
+        <form ref={formRef} onSubmit={handleCriarConta} className="mb-6 p-4 bg-indigo-50 dark:bg-indigo-900/20 border-2 border-indigo-200 dark:border-indigo-800/50 rounded-lg space-y-3 transition-colors">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1">Nome</label>
+              <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1 text-sm">Nome</label>
               <input
                 required
                 value={novaContaForm.nome}
                 onChange={(e) => setNovaContaForm({ ...novaContaForm, nome: e.target.value })}
-                className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-sm focus:border-indigo-500 focus:outline-none"
+                className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-base focus:border-indigo-500 focus:outline-none"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1">Telefone</label>
+              <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1 text-sm">Telefone</label>
               <input
                 value={novaContaForm.telefone}
                 onChange={(e) => setNovaContaForm({ ...novaContaForm, telefone: formatarTelefone(e.target.value) })}
-                placeholder="(55) 00000-0000"
-                className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-sm focus:border-indigo-500 focus:outline-none"
+                placeholder="(11) 99999-9999"
+                className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-base focus:border-indigo-500 focus:outline-none"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1">CPF/CNPJ</label>
+              <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1 text-sm">CPF/CNPJ</label>
+              {/* 🔧 QUICK WIN 3: Teclado numérico no CPF */}
               <input
+                inputMode="numeric"
                 value={novaContaForm.cpfCnpj}
                 onChange={(e) => setNovaContaForm({ ...novaContaForm, cpfCnpj: formatarCPFouCNPJ(e.target.value) })}
                 placeholder="000.000.000-00 ou 00.000.000/0000-00"
-                className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-sm focus:border-indigo-500 focus:outline-none"
+                className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-base focus:border-indigo-500 focus:outline-none"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1">Valor Mensalidade (R$)</label>
+              <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1 text-sm">Valor Mensalidade (R$)</label>
               <input
                 type="text"
                 value={novaContaForm.valorMensalidade}
                 onChange={(e) => setNovaContaForm({ ...novaContaForm, valorMensalidade: formatarValor(e.target.value) })}
                 placeholder="0,00"
-                className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-sm focus:border-indigo-500 focus:outline-none"
+                className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-base focus:border-indigo-500 focus:outline-none"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1">Dia de Vencimento</label>
+              <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1 text-sm">Dia de Vencimento</label>
               <input
                 type="number"
                 min="1"
@@ -334,28 +351,29 @@ setConviteAberto({
                 value={novaContaForm.diaVencimento}
                 onChange={(e) => setNovaContaForm({ ...novaContaForm, diaVencimento: e.target.value })}
                 placeholder="Ex: 5"
-                className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-sm focus:border-indigo-500 focus:outline-none"
+                className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-base focus:border-indigo-500 focus:outline-none"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1">Email</label>
+              <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1 text-sm">Email</label>
               <input
                 type="email"
                 required
                 value={novaContaForm.email}
                 onChange={(e) => setNovaContaForm({ ...novaContaForm, email: e.target.value })}
-                className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-sm focus:border-indigo-500 focus:outline-none"
+                className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-base focus:border-indigo-500 focus:outline-none"
               />
             </div>
           </div>
-          <p className="text-xs text-gray-500 dark:text-gray-400">
-            Preenchendo CPF/CNPJ, Valor Mensalidade e Dia de Vencimento, o sistema cria automaticamente uma assinatura recorrente no Asaas.
+          {/* 🔧 QUICK WIN 2: Aumentar fonte nas instruções */}
+          <p className="text-sm text-gray-500 dark:text-gray-400 leading-relaxed">
+            Preenchendo <strong>CPF/CNPJ, Valor Mensalidade e Dia de Vencimento</strong>, o sistema cria automaticamente uma assinatura recorrente no Asaas.
           </p>
-          <p className="text-xs text-gray-500 dark:text-gray-400">
-            Uma senha temporária será gerada automaticamente e enviada ao cliente pelo WhatsApp.
+          <p className="text-sm text-gray-500 dark:text-gray-400 leading-relaxed">
+            Uma senha temporária será gerada automaticamente e enviada ao cliente pelo <strong>WhatsApp</strong>.
           </p>
-          <button type="submit" disabled={criandoConta} className="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold px-4 py-2 rounded-lg transition disabled:opacity-50">
-            {criandoConta ? 'Criando...' : 'Criar Conta'}
+          <button type="submit" disabled={criandoConta} className="bg-indigo-600 hover:bg-indigo-700 text-white text-base font-semibold px-6 py-2 rounded-lg transition disabled:opacity-50 w-full">
+            {criandoConta ? 'Criando...' : '➕ Criar Conta'}
           </button>
         </form>
       )}
@@ -366,7 +384,7 @@ setConviteAberto({
           <input
             type="text"
             placeholder="Buscar por nome, email ou telefone..."
-            className="w-full px-4 py-3 bg-gray-50 dark:bg-slate-800 border-2 border-gray-200 dark:border-slate-700 rounded-lg text-sm focus:border-indigo-500 outline-none transition-all text-gray-900 dark:text-white"
+            className="w-full px-4 py-3 bg-gray-50 dark:bg-slate-800 border-2 border-gray-200 dark:border-slate-700 rounded-lg text-base focus:border-indigo-500 outline-none transition-all text-gray-900 dark:text-white"
             value={filtroBusca}
             onChange={(e) => {
               setFiltroBusca(e.target.value)
@@ -382,7 +400,7 @@ setConviteAberto({
       ) : erro ? (
         <p className="text-red-600">{erro}</p>
       ) : clientes.length === 0 ? (
-        <EmptyState icone="👥" titulo="Nenhum cliente" subtitulo='Use "+ Criar nova conta"' />
+        <EmptyState icone="👥" titulo="Nenhum cliente" subtitulo='Use "➕ Criar nova conta"' />
       ) : clientesFiltrados.length === 0 ? (
         <EmptyState icone="🔍" titulo="Nenhum encontrado" subtitulo="Tente outro termo." />
       ) : (
@@ -397,19 +415,19 @@ setConviteAberto({
                         value={formEdicao.nome || ''}
                         onChange={(e) => setFormEdicao({ ...formEdicao, nome: e.target.value })}
                         placeholder="Nome do cliente"
-                        className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-sm"
+                        className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-base"
                       />
                       <input
                         value={formEdicao.telefone || ''}
                         onChange={(e) => setFormEdicao({ ...formEdicao, telefone: formatarTelefone(e.target.value) })}
-                        placeholder="(55) 00000-0000"
-                        className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-sm"
+                        placeholder="(11) 99999-9999"
+                        className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-base"
                       />
                       <input
                         value={formEdicao.servicoContratado || ''}
                         onChange={(e) => setFormEdicao({ ...formEdicao, servicoContratado: e.target.value })}
                         placeholder="Ex: Rastreamento Veicular"
-                        className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-sm"
+                        className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-base"
                       />
                       <input
                         type="number"
@@ -418,30 +436,30 @@ setConviteAberto({
                         value={formEdicao.diaVencimento ?? ''}
                         onChange={(e) => setFormEdicao({ ...formEdicao, diaVencimento: e.target.value ? parseInt(e.target.value) : undefined })}
                         placeholder="1-28"
-                        className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-sm"
+                        className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-base"
                       />
                       <input
                         value={formEdicao.cpfCnpj || ''}
                         onChange={(e) => setFormEdicao({ ...formEdicao, cpfCnpj: formatarCPFouCNPJ(e.target.value) })}
                         placeholder="000.000.000-00 ou 00.000.000/0000-00"
-                        className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-sm"
+                        className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-base"
                       />
                       <input
                         type="text"
                         value={formEdicao.valorMensalidade || ''}
                         onChange={(e) => setFormEdicao({ ...formEdicao, valorMensalidade: formatarValor(e.target.value) })}
                         placeholder="0,00"
-                        className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-sm"
+                        className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-base"
                       />
                     </div>
-                    <p className="text-xs text-gray-500 dark:text-gray-400">
+                    <p className="text-sm text-gray-500 dark:text-gray-400">
                       Alterar CPF/CNPJ, valor ou dia de vencimento atualiza automaticamente a assinatura no Asaas.
                     </p>
                     <div className="flex gap-2">
-                      <button onClick={() => salvarEdicao(cliente.id)} disabled={salvando} className="bg-indigo-600 text-white text-sm font-semibold px-4 py-2 rounded-lg">
+                      <button onClick={() => salvarEdicao(cliente.id)} disabled={salvando} className="bg-indigo-600 text-white text-base font-semibold px-4 py-2 rounded-lg">
                         {salvando ? 'Salvando...' : 'Salvar'}
                       </button>
-                      <button onClick={cancelarEdicao} className="bg-gray-100 dark:bg-slate-800 text-gray-700 dark:text-gray-300 text-sm px-4 py-2 rounded-lg">
+                      <button onClick={cancelarEdicao} className="bg-gray-100 dark:bg-slate-800 text-gray-700 dark:text-gray-300 text-base px-4 py-2 rounded-lg">
                         Cancelar
                       </button>
                     </div>
@@ -450,7 +468,7 @@ setConviteAberto({
                   <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                     <div>
                       <div className="flex items-center gap-2">
-                        <p className="font-bold text-gray-800 dark:text-white">{cliente.nome}</p>
+                        <p className="font-bold text-gray-800 dark:text-white text-lg">{cliente.nome}</p>
                         {!cliente.asaasCustomerId && (
                           <span title="Sem assinatura configurada no Asaas" className="text-xs">🧾⚠️</span>
                         )}
@@ -458,8 +476,8 @@ setConviteAberto({
                           <span title="Cliente com cobrança atrasada" className="text-xs">🔴</span>
                         )}
                       </div>
-                      <p className="text-sm text-gray-500">{cliente.email}</p>
-                      <div className="text-xs text-gray-600 dark:text-gray-400 mt-1">
+                      <p className="text-base text-gray-500">{cliente.email}</p>
+                      <div className="text-sm text-gray-600 dark:text-gray-400 mt-1">
                         <span>{cliente.telefone || '—'}</span>
                         <span className="ml-4">{cliente.servicoContratado || '—'}</span>
                         <span className="ml-4">Dia {cliente.diaVencimento || '—'}</span>
@@ -468,7 +486,7 @@ setConviteAberto({
                     <div className="flex gap-2 flex-wrap">
                       <button
                         onClick={() => setHistoricoCliente({ id: cliente.id, nome: cliente.nome })}
-                        className="bg-amber-50 text-amber-700 text-xs font-semibold px-3 py-2 rounded-lg hover:bg-amber-100 transition-colors"
+                        className="bg-amber-50 text-amber-700 text-base font-semibold px-3 py-2 rounded-lg hover:bg-amber-100 transition-colors"
                       >
                         📄 Cobranças
                       </button>
@@ -503,7 +521,7 @@ setConviteAberto({
               <button disabled={paginaAtual === 1} onClick={() => setPaginaAtual((p) => p - 1)} className="px-4 py-2 bg-indigo-50 text-indigo-600 rounded-lg disabled:opacity-50 hover:bg-indigo-100 transition-colors">
                 Anterior
               </button>
-              <span className="text-sm font-bold text-gray-600">
+              <span className="text-base font-bold text-gray-600">
                 Pág {paginaAtual} de {totalPaginas}
               </span>
               <button disabled={paginaAtual === totalPaginas} onClick={() => setPaginaAtual((p) => p + 1)} className="px-4 py-2 bg-indigo-50 text-indigo-600 rounded-lg disabled:opacity-50 hover:bg-indigo-100 transition-colors">
