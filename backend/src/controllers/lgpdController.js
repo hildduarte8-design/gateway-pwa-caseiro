@@ -1,55 +1,27 @@
-import { pool } from '../db.js';
+// backend/src/controllers/lgpdController.js
+//
+// Este arquivo é intencionalmente um WRAPPER FINO.
+// Toda a lógica real de expurgo LGPD mora em authService.js (função expurgarCliente),
+// porque ela já precisa de acesso direto ao pool de conexões e à transação do banco.
+//
+// Este controller existe separado só por ORGANIZAÇÃO: se no futuro você precisar
+// de mais rotas relacionadas a LGPD (exportar dados do cliente, relatório de
+// conformidade, log de solicitações de exclusão, etc), o lugar certo pra
+// colocar essas funções é AQUI — sem inchar authService.js com responsabilidades
+// que não são de autenticação/cliente.
 
-export const expurgarDadosCliente = async (id) => {
-  const clientReq = await pool.connect();
+import { expurgarCliente } from '../services/authService.js';
 
-  try {
-    await clientReq.query('BEGIN');
+// ============================================
+// EXPURGO DE DADOS (Direito ao Esquecimento — LGPD Art. 18, VI)
+// ============================================
+export async function expurgarDadosCliente(clienteId) {
+  return expurgarCliente(clienteId);
+}
 
-    const clienteRes = await clientReq.query('SELECT * FROM clientes WHERE id = $1', [id]);
-    if (clienteRes.rows.length === 0) {
-      throw new Error('Cliente não encontrado');
-    }
-
-    await clientReq.query(`
-      UPDATE clientes
-      SET 
-        nome = 'Titular Expurgado (LGPD)',
-        telefone = 'EXP-' || id,
-        atualizado_em = NOW()
-      WHERE id = $1
-    `, [id]);
-
-    try {
-      await clientReq.query(`UPDATE clientes SET cpf_cnpj = 'EXP-' || id WHERE id = $1`, [id]);
-    } catch(e) {
-      try {
-        await clientReq.query(`UPDATE clientes SET cpf = 'EXP-' || id WHERE id = $1`, [id]);
-      } catch(e2) {}
-    }
-
-    await clientReq.query(`
-      UPDATE usuarios
-      SET email = 'expurgado-' || id || '@lgpd.local', senha_hash = 'expurgado', status = 'desativado'
-      WHERE cliente_id = $1
-    `, [id]);
-
-    const usuarioRes = await clientReq.query('SELECT id FROM usuarios WHERE cliente_id = $1', [id]);
-    if (usuarioRes.rows.length > 0) {
-      await clientReq.query('DELETE FROM invite_tokens WHERE usuario_id = $1', [usuarioRes.rows[0].id]);
-    }
-
-    await clientReq.query('COMMIT');
-    return { sucesso: true };
-  } catch (error) {
-    await clientReq.query('ROLLBACK');
-    console.error('Erro no expurgo LGPD:', error);
-    throw error;
-  } finally {
-    clientReq.release();
-  }
-};
-
-export const gerarPortabilidadeCliente = async (id) => {
-  return { message: 'Portabilidade em desenvolvimento' };
-};
+// ============================================
+// 🔜 Espaço reservado pra futuras rotas LGPD, por exemplo:
+//
+// export async function exportarDadosCliente(clienteId) { ... }
+// export async function registrarSolicitacaoAcesso(clienteId) { ... }
+// ============================================
