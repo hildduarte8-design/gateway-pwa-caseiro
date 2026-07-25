@@ -51,15 +51,6 @@ export default function ModalReenviarAcesso({
       }
 
       setNovoToken(dados.data.tokenAcesso)
-      
-      // 🔧 BUGFIX: Fecha a modal PRIMEIRO, depois atualiza a lista
-      // Antes: onReenviar() era chamado enquanto modal estava aberta
-      //        → Re-render em TabClientes → Re-mount da Modal → Novo POST → Loop infinito
-      // Agora: Fecha Modal → Atualiza lista separadamente
-      setTimeout(() => {
-        onFechar()
-        onReenviar()  // Só depois que fechou
-      }, 1000)
     } catch (err) {
       console.error('[ModalReenviarAcesso]', err)
       setErro('Erro ao conectar com o servidor.')
@@ -142,7 +133,10 @@ export default function ModalReenviarAcesso({
         )}
 
         <button
-          onClick={onFechar}
+          onClick={() => {
+            onReenviar()  // Atualiza lista
+            onFechar()    // Depois fecha modal
+          }}
           disabled={carregando}
           className="w-full px-4 py-2 bg-gray-200 dark:bg-slate-700 text-gray-900 dark:text-white rounded-lg font-medium hover:bg-gray-300 dark:hover:bg-slate-600 transition-colors disabled:opacity-50"
         >
