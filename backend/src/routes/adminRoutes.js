@@ -241,9 +241,9 @@ router.post('/clientes/:id/reenviar-acesso', async (req, res) => {
   try {
     const clienteId = parseInt(req.params.id);
 
-    // Busca o usuário associado ao cliente
+    // Busca o usuário associado ao cliente (agora também pega o email)
     const { rows: usuarioRows } = await pool.query(
-      `SELECT id FROM usuarios WHERE cliente_id = $1`,
+      `SELECT id, email FROM usuarios WHERE cliente_id = $1`,
       [clienteId]
     );
 
@@ -252,6 +252,7 @@ router.post('/clientes/:id/reenviar-acesso', async (req, res) => {
     }
 
     const usuarioId = usuarioRows[0].id;
+    const usuarioEmail = usuarioRows[0].email;
 
     // Deleta token antigo se existir
     await pool.query(
@@ -264,8 +265,9 @@ router.post('/clientes/:id/reenviar-acesso', async (req, res) => {
     const expiracaoToken = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24h
 
     await pool.query(
-      `INSERT INTO invite_tokens (token, usuario_id, expira_em, usado) VALUES ($1, $2, $3, false)`,
-      [novoToken, usuarioId, expiracaoToken]
+      `INSERT INTO invite_tokens (token, usuario_id, cliente_id, email, expira_em, usado)
+       VALUES ($1, $2, $3, $4, $5, false)`,
+      [novoToken, usuarioId, clienteId, usuarioEmail, expiracaoToken]
     );
 
     await registrarLog(req.user.userId, `Reenviou token de acesso para cliente ID ${clienteId}`, 'token_reenviado', clienteId);
