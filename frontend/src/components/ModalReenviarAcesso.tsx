@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 
 interface ModalReenviarAcessoProps {
   clienteId: number
@@ -19,9 +19,14 @@ export default function ModalReenviarAcesso({
   const [erro, setErro] = useState<string | null>(null)
   const [novoToken, setNovoToken] = useState<string | null>(null)
   const [copiado, setCopiado] = useState(false)
+  const jaRequisitouRef = useRef(false)
 
   useEffect(() => {
-    reenviarToken()
+    // 🔧 Só faz a requisição UMA VEZ, mesmo se o componente remountar
+    if (!jaRequisitouRef.current) {
+      jaRequisitouRef.current = true
+      reenviarToken()
+    }
   }, [])
 
   const reenviarToken = async () => {
@@ -46,13 +51,14 @@ export default function ModalReenviarAcesso({
       }
 
       setNovoToken(dados.data.tokenAcesso)
-      onReenviar()
       
-      // 🔧 BUGFIX: Fecha a modal após 1 segundo (tempo suficiente pra ver "sucesso")
-      // Antes: Modal ficava aberta indefinidamente enquanto a lista refrescava
-      // Agora: Modal fecha e o usuário vê a lista sendo atualizada normalmente
+      // 🔧 BUGFIX: Fecha a modal PRIMEIRO, depois atualiza a lista
+      // Antes: onReenviar() era chamado enquanto modal estava aberta
+      //        → Re-render em TabClientes → Re-mount da Modal → Novo POST → Loop infinito
+      // Agora: Fecha Modal → Atualiza lista separadamente
       setTimeout(() => {
         onFechar()
+        onReenviar()  // Só depois que fechou
       }, 1000)
     } catch (err) {
       console.error('[ModalReenviarAcesso]', err)
