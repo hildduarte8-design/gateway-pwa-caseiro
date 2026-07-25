@@ -335,10 +335,14 @@ router.get('/cobranca/:cobrancaId/whatsapp', async (req, res) => {
 // Exportar clientes em CSV
 router.get('/exportar-clientes', async (req, res) => {
   try {
+    // 🔧 BUGFIX:
+    // - Trocar c.ativo (coluna não existe) por c.deletado_em IS NULL (soft-delete correto)
+    // - Trocar c.email (pertence a usuarios) por u.email após JOIN
     const { rows } = await pool.query(
-      `SELECT c.id, c.matricula, c.nome, c.telefone, c.email, c.servico_contratado, c.dia_vencimento, c.valor_mensalidade
+      `SELECT c.id, c.matricula, c.nome, c.telefone, u.email, c.servico_contratado, c.dia_vencimento, c.valor_mensalidade
        FROM clientes c
-       WHERE c.ativo = true
+       LEFT JOIN usuarios u ON u.cliente_id = c.id
+       WHERE c.deletado_em IS NULL
        ORDER BY c.nome ASC`
     );
 
