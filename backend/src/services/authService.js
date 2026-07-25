@@ -287,6 +287,7 @@ export async function reativarCliente(clienteId) {
 
   return reativatedRows[0];
 }
+
 // ============================================
 // RECUPERAÇÃO DE SENHA — GERAR TOKEN
 // ============================================
@@ -486,63 +487,102 @@ export async function trocarSenhaInicial(usuarioId, novaSenha) {
 // Valida o token de uso único, define a senha nova e já
 // retorna login completo (token JWT + dados do usuário),
 // exatamente no mesmo formato de loginUsuario().
+// 
+// 🔧 BUGFIX: Adicionado try/catch para capturar erros de forma
+// amigável em vez de retornar 500 genérico.
 // ============================================
 export async function definirSenhaComToken(token, novaSenha) {
-  if (!novaSenha || novaSenha.length < 8) {
-    throw new Error('A nova senha precisa ter no mínimo 8 caracteres.');
+  try {
+    if (!novaSenha || novaSenha.length < 8) {
+      throw new Error('A nova senha precisa ter no mínimo 8 caracteres.');
+    }
+
+    const { rows } = await pool.query(
+      `SELECT id, usuario_id, expira_em, usado FROM invite_tokens WHERE token = $1`,
+      [token]
+    );
+
+    if (rows.length === 0) {
+      throw new Error('Link inválido.');
+    }
+
+    const invite = rows[0];
+
+    if (invite.usado) {
+      throw new Error('Este link já foi utilizado.');
+    }
+
+    if (new Date() > new Date(invite.expira_em)) {
+      throw new Error('Este link expirou. Peça um novo ao seu gestor.');
+    }
+
+    if (!invite.usuario_id) {
+      throw new Error('Link inválido.');
+    }
+
+    const novoHash = await bcrypt.hash(novaSenha, SALT_ROUNDS);
+
+    await pool.query(
+      `UPDATE usuarios SET senha_hash = $1, primeiro_acesso = false, token_version = token_version + 1 WHERE id = $2`,
+      [novoHash, invite.usuario_id]
+    );
+
+    await pool.query(
+      `UPDATE usuarios SET status = $1 WHERE id = $2`,
+      ['ativo', invite.usuario_id]
+    );
+
+    await pool.query(
+      `UPDATE invite_tokens SET usado = TRUE, usado_em = NOW() WHERE id = $1`,
+      [invite.id]
+    );
+
+    const { rows: userRows } = await pool.query(
+      `SELECT u.id, u.email, u.cliente_id, u.role, u.token_version,
+              c.nome, c.telefone, c.servico_contratado, c.dia_vencimento, c.foto_url
+       FROM usuarios u
+       JOIN clientes c ON u.cliente_id = c.id
+       WHERE u.id = $1`,
+      [invite.usuario_id]
+    );
+
+    if (!userRows.length) {
+      throw new Error('Usuário não encontrado após definição de senha.');
+    }
+
+    const usuario = userRows[0];
+    const jwtToken = jwt.sign(
+      {
+        userId: usuario.id,
+        clienteId: usuario.cliente_id,
+        email: usuario.email,
+        role: usuario.role,
+        tokenVersion: usuario.token_version,
+      },
+      JWT_SECRET,
+      { expiresIn: '7d' }
+    );
+
+    return {
+      token: jwtToken,
+      usuario: {
+        id: usuario.id,
+        email: usuario.email,
+        clienteId: usuario.cliente_id,
+        nome: usuario.nome,
+        telefone: usuario.telefone,
+        servicoContratado: usuario.servico_contratado,
+        diaVencimento: usuario.dia_vencimento,
+        fotoUrl: usuario.foto_url,
+        role: usuario.role,
+        primeiroAcesso: false,
+      },
+    };
+  } catch (error) {
+    console.error('[definirSenhaComToken] Erro:', error.message);
+    // Re-throw pra rota conseguir capturar e devolver como 400/500 apropriado
+    throw error;
   }
-  const { rows } = await pool.query(
-    `SELECT id, usuario_id, expira_em, usado FROM invite_tokens WHERE token = $1`,
-    [token]
-  );
-  if (rows.length === 0) throw new Error('Link inválido.');
-  const invite = rows[0];
-  if (invite.usado) throw new Error('Este link já foi utilizado.');
-  if (new Date() > new Date(invite.expira_em)) throw new Error('Este link expirou. Peça um novo ao seu gestor.');
-  if (!invite.usuario_id) throw new Error('Link inválido.');
-  const novoHash = await bcrypt.hash(novaSenha, SALT_ROUNDS);
-  await pool.query(
-    `UPDATE usuarios SET senha_hash = $1, primeiro_acesso = false, token_version = token_version + 1 WHERE id = $2`,
-    [novoHash, invite.usuario_id]
-  );
-  // ← Aqui: trocar usuarioId por invite.usuario_id
-  await pool.query('UPDATE usuarios SET status = $1 WHERE id = $2', ['ativo', invite.usuario_id]);
-  await pool.query(`UPDATE invite_tokens SET usado = TRUE, usado_em = NOW() WHERE id = $1`, [invite.id]);
-  
-  const { rows: userRows } = await pool.query(
-    `SELECT u.id, u.email, u.cliente_id, u.role, u.token_version,
-            c.nome, c.telefone, c.servico_contratado, c.dia_vencimento, c.foto_url
-     FROM usuarios u JOIN clientes c ON u.cliente_id = c.id
-     WHERE u.id = $1`,
-    [invite.usuario_id]
-  );
-  const usuario = userRows[0];
-  const jwtToken = jwt.sign(
-    {
-      userId: usuario.id,
-      clienteId: usuario.cliente_id,
-      email: usuario.email,
-      role: usuario.role,
-      tokenVersion: usuario.token_version,
-    },
-    JWT_SECRET,
-    { expiresIn: '7d' }
-  );
-  return {
-    token: jwtToken,
-    usuario: {
-      id: usuario.id,
-      email: usuario.email,
-      clienteId: usuario.cliente_id,
-      nome: usuario.nome,
-      telefone: usuario.telefone,
-      servicoContratado: usuario.servico_contratado,
-      diaVencimento: usuario.dia_vencimento,
-      fotoUrl: usuario.foto_url,
-      role: usuario.role,
-      primeiroAcesso: false,
-    },
-  };
 }
 
 // ============================================
