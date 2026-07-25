@@ -88,8 +88,8 @@ router.get('/clientes-desativados', async (req, res) => {
       `SELECT c.*, u.email, u.status as "statusCliente"
        FROM clientes c
        LEFT JOIN usuarios u ON c.id = u.cliente_id
-       WHERE c.ativo = false
-       ORDER BY c.nome ASC`
+       WHERE c.deletado_em IS NOT NULL
+       ORDER BY c.deletado_em DESC`
     );
     res.json({ data: rows });
   } catch (err) {
