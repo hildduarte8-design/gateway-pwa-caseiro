@@ -1,4 +1,4 @@
-import { Routes, Route, Navigate } from 'react-router-dom'
+import { Routes, Route, Navigate, useSearchParams } from 'react-router-dom'
 import { useState } from 'react'
 import { Usuario } from './types/cobranca'
 import LoginPage from './pages/LoginPage'
@@ -10,6 +10,46 @@ import { ThemeProvider } from './contexts/ThemeContext'
 import AppLayout from './layouts/AppLayout'
 import PrimeiroAcessoPage from './pages/PrimeiroAcessoPage'
 
+// ============================================================
+// WRAPPER COMPONENTS — EXTRAEM QUERY PARAMS COM useSearchParams()
+// Isso resolve o bug do "Link Inválido" onde window.location.search
+// estava vazio no mount do componente
+// ============================================================
+
+function ResetPasswordRoute({ onConcluido }: { onConcluido: () => void }) {
+  const [searchParams] = useSearchParams()
+  const token = searchParams.get('resetToken') || ''
+  return <ResetPasswordPage token={token} onConcluido={onConcluido} />
+}
+
+function PrimeiroAcessoRoute({
+  usuario,
+  handleLogin,
+  destinoPosLogin,
+}: {
+  usuario: Usuario | null
+  handleLogin: (u: Usuario, token: string) => void
+  destinoPosLogin: string
+}) {
+  const [searchParams] = useSearchParams()
+  const token = searchParams.get('token') || ''
+
+  return usuario ? (
+    <Navigate to={destinoPosLogin} replace />
+  ) : (
+    <PrimeiroAcessoPage token={token} onLogin={handleLogin} />
+  )
+}
+
+function AceitarConviteRoute({ onConcluido }: { onConcluido: () => void }) {
+  const [searchParams] = useSearchParams()
+  const token = searchParams.get('token') || ''
+  return <AceitarConvitePage token={token} onConcluido={onConcluido} />
+}
+
+// ============================================================
+// APP PRINCIPAL
+// ============================================================
 export default function App() {
   const [usuario, setUsuario] = useState<Usuario | null>(() => {
     const saved = localStorage.getItem('usuario')
@@ -50,59 +90,48 @@ export default function App() {
           <Route
             path="/login"
             element={
-              usuario
-                ? <Navigate to={destinoPosLogin} replace />
-                : <LoginPage onLogin={handleLogin} />
+              usuario ? (
+                <Navigate to={destinoPosLogin} replace />
+              ) : (
+                <LoginPage onLogin={handleLogin} />
+              )
             }
           />
 
           <Route
             path="/reset-password"
-            element={
-              <ResetPasswordPage
-                token={new URLSearchParams(window.location.search).get('resetToken') || ''}
-                onConcluido={() => window.location.href = '/login'}
-              />
-            }
+            element={<ResetPasswordRoute onConcluido={() => (window.location.href = '/login')} />}
           />
 
           <Route
             path="/primeiro-acesso"
             element={
-              usuario
-                ? <Navigate to={destinoPosLogin} replace />
-                : (
-                  <PrimeiroAcessoPage
-                    token={new URLSearchParams(window.location.search).get('token') || ''}
-                    onLogin={handleLogin}
-                  />
-                )
+              <PrimeiroAcessoRoute
+                usuario={usuario}
+                handleLogin={handleLogin}
+                destinoPosLogin={destinoPosLogin}
+              />
             }
           />
 
           <Route
             path="/aceitar-convite"
-            element={
-              <AceitarConvitePage
-                token={new URLSearchParams(window.location.search).get('token') || ''}
-                onConcluido={() => window.location.href = '/login'}
-              />
-            }
+            element={<AceitarConviteRoute onConcluido={() => (window.location.href = '/login')} />}
           />
 
           {/* ============ ROTAS PROTEGIDAS ============ */}
           <Route
             path="/*"
             element={
-              usuario
-                ? (
-                  <AppLayout
-                    usuario={usuario}
-                    onLogout={handleLogout}
-                    onAtualizarUsuario={handleAtualizarUsuario}
-                  />
-                )
-                : <Navigate to="/login" replace />
+              usuario ? (
+                <AppLayout
+                  usuario={usuario}
+                  onLogout={handleLogout}
+                  onAtualizarUsuario={handleAtualizarUsuario}
+                />
+              ) : (
+                <Navigate to="/login" replace />
+              )
             }
           />
         </Routes>
