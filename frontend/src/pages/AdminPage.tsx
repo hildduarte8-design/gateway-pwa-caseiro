@@ -14,6 +14,7 @@ interface AnalyticsStats {
 const BACKEND_URL = import.meta.env.VITE_API_URL || 'http://localhost:3333'
 
 export default function AdminPage() {
+  console.log('AdminPage renderizou às', new Date().toLocaleTimeString())
   const [abaAtiva, setAbaAtiva] = useState<'clientes' | 'auditoria' | 'desativados'>('clientes')
   const [stats, setStats] = useState<AnalyticsStats>({
     totalEmitido: 0,
