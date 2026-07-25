@@ -416,12 +416,12 @@ export async function criarClienteComUsuario({
       [clienteId, email, senhaHash]
     );
 
-    // ✅ NOVO: Salva o token de primeiro acesso na tabela invite_tokens
+   // ✅ Salva o token de primeiro acesso na tabela invite_tokens
     if (tokenAcesso) {
       await client.query(
-        `INSERT INTO invite_tokens (token, usuario_id, cliente_id, expira_em, usado)
-         VALUES ($1, $2, $3, $4, false)`,
-        [tokenAcesso, usuarioResult.rows[0].id, clienteId, expiracaoToken]
+        `INSERT INTO invite_tokens (token, usuario_id, cliente_id, email, expira_em, usado)
+         VALUES ($1, $2, $3, $4, $5, false)`,
+        [tokenAcesso, usuarioResult.rows[0].id, clienteId, email, expiracaoToken]
       );
     }
 
