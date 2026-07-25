@@ -378,15 +378,23 @@ function gerarSenhaProvisoria(tamanho = 8) {
 // aleatória (nunca a matrícula), tudo dentro de uma transação
 // para evitar estado parcial no banco.
 // ============================================
-export async function criarClienteComUsuario({ nome, telefone, servicoContratado, diaVencimento, email, subscription, cpfCnpj, valorMensalidade }) {
+export async function criarClienteComUsuario({
+  nome,
+  telefone,
+  servicoContratado,
+  diaVencimento,
+  email,
+  subscription,
+  cpfCnpj,
+  valorMensalidade,
+  tokenAcesso,       // ✅ NOVO
+  expiracaoToken,    // ✅ NOVO
+}) {
   const client = await pool.connect();
   let clienteId, matriculaGerada, senhaProvisoria, usuarioResult;
-
   try {
     await client.query('BEGIN');
-
     const subscriptionJson = JSON.stringify(subscription || 'ativa');
-
     const clienteResult = await client.query(
       `INSERT INTO clientes (nome, telefone, servico_contratado, dia_vencimento, subscription, cpf_cnpj, valor_mensalidade)
        VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
@@ -407,6 +415,15 @@ export async function criarClienteComUsuario({ nome, telefone, servicoContratado
        VALUES ($1, $2, $3, true) RETURNING id, cliente_id, email`,
       [clienteId, email, senhaHash]
     );
+
+    // ✅ NOVO: Salva o token de primeiro acesso na tabela invite_tokens
+    if (tokenAcesso) {
+      await client.query(
+        `INSERT INTO invite_tokens (token, usuario_id, expira_em, usado)
+         VALUES ($1, $2, $3, false)`,
+        [tokenAcesso, usuarioResult.rows[0].id, expiracaoToken]
+      );
+    }
 
     await client.query('COMMIT');
   } catch (err) {
@@ -444,6 +461,7 @@ export async function criarClienteComUsuario({ nome, telefone, servicoContratado
     cliente: { id: clienteId, nome, matricula: matriculaGerada },
     usuario: usuarioResult.rows[0],
     senhaProvisoria,
+    tokenAcesso,       // ✅ NOVO: agora retorna o token pra rota conseguir mandar no WhatsApp
     asaas: asaasInfo,
   };
 }
