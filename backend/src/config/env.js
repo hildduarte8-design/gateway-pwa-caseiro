@@ -13,40 +13,35 @@ import dotenv from 'dotenv';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-// Calcula o path correto pra raiz
-const envPath = path.resolve(__dirname, '../../../.env');
+// Calcula os paths corretos
+const envPathBackend = path.resolve(__dirname, '../../.env');      // backend/.env
+const envPathRaiz = path.resolve(__dirname, '../../../.env');      // /.env (raiz)
 
 console.log(`
 ╔════════════════════════════════════════════════╗
 ║          DEBUG - PROCURANDO .ENV               ║
 ╠════════════════════════════════════════════════╣
 ║ __dirname:           ${__dirname}
-║ envPath:             ${envPath}
-║ Arquivo existe:      ${fs.existsSync(envPath) ? '✅ SIM' : '❌ NÃO'}
+║ envBackend:          ${envPathBackend}
+║ Existe em backend/:  ${fs.existsSync(envPathBackend) ? '✅ SIM' : '❌ NÃO'}
+║ envRaiz:             ${envPathRaiz}
+║ Existe em /:         ${fs.existsSync(envPathRaiz) ? '✅ SIM' : '❌ NÃO'}
 ╚════════════════════════════════════════════════╝
 `);
 
-// Se não existe, tenta da raiz do projeto
-if (!fs.existsSync(envPath)) {
-  console.warn('⚠️  .env não encontrado em:', envPath);
-  console.warn('Tentando alternativa...');
-  
-  // Tenta procurar o .env em outros lugares
-  const alternativas = [
-    path.resolve(__dirname, '../../../../.env'),  // 4 níveis (caso structure seja diferente)
-    path.resolve(__dirname, '../../.env'),         // 2 níveis
-    path.resolve(process.cwd(), '.env'),           // Diretório de execução atual
-  ];
-  
-  for (const alt of alternativas) {
-    if (fs.existsSync(alt)) {
-      console.log('✅ Encontrado em:', alt);
-      dotenv.config({ path: alt });
-      break;
-    }
-  }
+// PRIORIDADE: procura em backend/.env primeiro, depois raiz
+let envLoaded = false;
+
+if (fs.existsSync(envPathBackend)) {
+  console.log('✅ Carregando de backend/.env');
+  dotenv.config({ path: envPathBackend });
+  envLoaded = true;
+} else if (fs.existsSync(envPathRaiz)) {
+  console.log('⚠️  .env não encontrado em backend/, usando /.env');
+  dotenv.config({ path: envPathRaiz });
+  envLoaded = true;
 } else {
-  dotenv.config({ path: envPath });
+  console.warn('⚠️  Nenhum arquivo .env encontrado! Usando variáveis de ambiente do sistema.');
 }
 
 // Variáveis obrigatórias
