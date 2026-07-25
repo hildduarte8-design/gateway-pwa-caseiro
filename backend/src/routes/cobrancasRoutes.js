@@ -27,6 +27,7 @@ router.get('/:customerId', autenticar, async (req, res) => {
     res.status(500).json({ message: 'Erro ao listar cobranças.' });
   }
 });
+
 // ============ PAGAMENTOS (PÚBLICOS) ============
 
 // Gerar link de pagamento (checkout)
@@ -95,7 +96,7 @@ router.post('/webhook/mercado-pago', async (req, res) => {
       console.log(`[MP Webhook] Pagamento ${id} recebido: ${type}`);
 
       // Você pode atualizar o status da cobrança no banco aqui
-      // await pool.query('UPDATE cobrancas SET status = ... WHERE asaas_id = ...', [...])
+      // await pool.query('UPDATE cobrancas SET status = ... WHERE asaas_payment_id = ...', [...])
     }
 
     // Responde imediatamente ao webhook
@@ -133,9 +134,10 @@ router.post('/webhook/asaas', async (req, res) => {
       case 'PAYMENT_RECEIVED':
         // Cobrança foi paga
         console.log(`[Asaas] Pagamento confirmado: ${data.id}`);
-        // Atualiza status no banco
+        // 🔧 BUGFIX: Remover data_pagamento (coluna não existe)
+        //             Trocar asaas_id por asaas_payment_id (coluna correta)
         await pool.query(
-          `UPDATE cobrancas SET status = 'PAID', data_pagamento = NOW() WHERE asaas_id = $1`,
+          `UPDATE cobrancas SET status = 'PAID' WHERE asaas_payment_id = $1`,
           [data.id]
         );
         break;
@@ -144,7 +146,7 @@ router.post('/webhook/asaas', async (req, res) => {
         console.log(`[Asaas] Pagamento vencido: ${data.id}`);
         // Marca como vencida
         await pool.query(
-          `UPDATE cobrancas SET status = 'OVERDUE' WHERE asaas_id = $1`,
+          `UPDATE cobrancas SET status = 'OVERDUE' WHERE asaas_payment_id = $1`,
           [data.id]
         );
         break;
@@ -188,9 +190,9 @@ router.post('/forcar-pagamento', autenticar, exigirGestor, async (req, res) => {
 
     const cobranca = rows[0];
 
-    // Atualiza status
+    // 🔧 BUGFIX: Remover data_pagamento (coluna não existe na tabela cobrancas)
     await pool.query(
-      `UPDATE cobrancas SET status = 'PAID', data_pagamento = NOW() WHERE id = $1`,
+      `UPDATE cobrancas SET status = 'PAID' WHERE id = $1`,
       [cobrancaId]
     );
 
