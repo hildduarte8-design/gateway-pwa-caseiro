@@ -5,16 +5,15 @@ import TabAuditoria from '../components/TabAuditoria'
 import TabDesativados from '../components/TabDesativados'
 
 interface AnalyticsStats {
-  totalEmitido: number
-  totalRecebido: number
-  percentualRecebido: number
-  taxaInadimplencia: number
+  totalEmitido?: number
+  totalRecebido?: number
+  percentualRecebido?: number
+  taxaInadimplencia?: number
 }
 
 const BACKEND_URL = import.meta.env.VITE_API_URL || 'http://localhost:3333'
 
 export default function AdminPage() {
-  console.log('AdminPage renderizou às', new Date().toLocaleTimeString())
   const [abaAtiva, setAbaAtiva] = useState<'clientes' | 'auditoria' | 'desativados'>('clientes')
   const [stats, setStats] = useState<AnalyticsStats>({
     totalEmitido: 0,
@@ -23,25 +22,40 @@ export default function AdminPage() {
     taxaInadimplencia: 0
   })
   const [mensagem, setMensagem] = useState<{ tipo: 'erro' | 'sucesso'; texto: string } | null>(null)
+  const [carregandoAnalytics, setCarregandoAnalytics] = useState(false)
 
   const token = localStorage.getItem('token')
 
+  console.log('AdminPage renderizou às', new Date().toLocaleTimeString())
+
   const buscarAnalytics = async () => {
+    // Evita chamadas paralelas
+    if (carregandoAnalytics) return
+
+    setCarregandoAnalytics(true)
     try {
       const response = await fetch(`${BACKEND_URL}/api/admin/analytics`, {
         headers: { Authorization: `Bearer ${token}` },
       })
       if (response.ok) {
         const data = await response.json()
-        setStats(data.data)
+        setStats(data.data || {
+          totalEmitido: 0,
+          totalRecebido: 0,
+          percentualRecebido: 0,
+          taxaInadimplencia: 0
+        })
       }
     } catch (err) {
       console.error('Erro ao buscar analytics:', err)
+    } finally {
+      setCarregandoAnalytics(false)
     }
   }
 
-
-  
+  useEffect(() => {
+    buscarAnalytics()
+  }, [])
 
   return (
     <div>
@@ -91,19 +105,19 @@ export default function AdminPage() {
           <div className="bg-white dark:bg-slate-800/60 p-4 rounded-xl border border-gray-100 dark:border-slate-800 shadow-sm">
             <p className="text-xs text-gray-500 dark:text-gray-400 mb-0.5">Faturamento Emitido</p>
             <p className="text-xl font-black text-gray-800 dark:text-white">
-              R$ {stats.totalEmitido.toFixed(2).replace('.', ',')}
+              R$ {(stats.totalEmitido || 0).toFixed(2).replace('.', ',')}
             </p>
           </div>
           <div className="bg-white dark:bg-slate-800/60 p-4 rounded-xl border border-gray-100 dark:border-slate-800 shadow-sm">
             <p className="text-xs text-gray-500 dark:text-gray-400 mb-0.5">Total Recebido</p>
             <p className="text-xl font-black text-green-600 dark:text-green-400">
-              R$ {stats.totalRecebido.toFixed(2).replace('.', ',')}
+              R$ {(stats.totalRecebido || 0).toFixed(2).replace('.', ',')}
             </p>
           </div>
           <div className="bg-white dark:bg-slate-800/60 p-4 rounded-xl border border-gray-100 dark:border-slate-800 shadow-sm">
             <p className="text-xs text-gray-500 dark:text-gray-400 mb-0.5">Taxa de Inadimplência</p>
             <p className="text-xl font-black text-red-600 dark:text-red-400">
-              {stats.taxaInadimplencia}%
+              {(stats.taxaInadimplencia || 0).toFixed(1)}%
             </p>
           </div>
         </div>
@@ -111,12 +125,12 @@ export default function AdminPage() {
         <div>
           <div className="flex justify-between items-center text-xs font-bold text-gray-500 dark:text-gray-400 mb-1.5">
             <span>Progresso de Arrecadação</span>
-            <span className="text-indigo-600 dark:text-indigo-400">{stats.percentualRecebido}% recebido</span>
+            <span className="text-indigo-600 dark:text-indigo-400">{(stats.percentualRecebido || 0).toFixed(0)}% recebido</span>
           </div>
           <div className="w-full h-3 bg-gray-200 dark:bg-slate-700 rounded-full overflow-hidden transition-colors">
             <div
               className="h-full bg-gradient-to-r from-indigo-500 to-emerald-500 transition-all duration-500"
-              style={{ width: `${stats.percentualRecebido}%` }}
+              style={{ width: `${stats.percentualRecebido || 0}%` }}
             />
           </div>
         </div>
@@ -140,7 +154,7 @@ export default function AdminPage() {
         <TabClientes
           token={token || ''}
           onMensagem={setMensagem}
-          onUpdateAnalytics={buscarAnalytics}
+          //onUpdateAnalytics={buscarAnalytics}  //
         />
       )}
 
