@@ -466,18 +466,6 @@ export async function criarClienteComUsuario({
   };
 }
 
-  // A senha provisória só existe em texto puro neste retorno — nunca fica
-  // salva em lugar nenhum além do hash. É responsabilidade da rota que
-  // chama esta função mostrar isso UMA vez pro gestor repassar ao cliente.
-  return {
-    cliente: { id: clienteId, nome, matricula: matriculaGerada },
-    usuario: usuarioResult.rows[0],
-    senhaProvisoria,
-    tokenAcesso,       // ✅ NOVO: agora retorna o token pra rota conseguir mandar no WhatsApp
-    asaas: asaasInfo,
-  };
-}
-
 // ============================================
 // CLIENTE — TROCAR SENHA NO PRIMEIRO ACESSO
 // ============================================
