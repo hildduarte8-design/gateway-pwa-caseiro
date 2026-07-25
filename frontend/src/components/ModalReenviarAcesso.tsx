@@ -47,6 +47,13 @@ export default function ModalReenviarAcesso({
 
       setNovoToken(dados.data.tokenAcesso)
       onReenviar()
+      
+      // 🔧 BUGFIX: Fecha a modal após 1 segundo (tempo suficiente pra ver "sucesso")
+      // Antes: Modal ficava aberta indefinidamente enquanto a lista refrescava
+      // Agora: Modal fecha e o usuário vê a lista sendo atualizada normalmente
+      setTimeout(() => {
+        onFechar()
+      }, 1000)
     } catch (err) {
       console.error('[ModalReenviarAcesso]', err)
       setErro('Erro ao conectar com o servidor.')
