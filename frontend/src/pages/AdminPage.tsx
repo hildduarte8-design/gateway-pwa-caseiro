@@ -154,7 +154,7 @@ export default function AdminPage() {
         <TabClientes
           token={token || ''}
           onMensagem={setMensagem}
-          //onUpdateAnalytics={buscarAnalytics}  //
+          onUpdateAnalytics={buscarAnalytics}
         />
       )}
 
