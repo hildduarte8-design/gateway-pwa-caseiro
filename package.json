@@ -1,5 +1,40 @@
 {
+  "name": "gateway-imperial-backend",
+  "version": "1.0.0",
+  "description": "Backend do Gateway Imperial - Sistema de Cobrança White-label",
+  "type": "module",
+  "main": "backend/src/server.js",
+  "scripts": {
+    "start": "node backend/src/server.js",
+    "dev": "node --watch backend/src/server.js",
+    "build": "echo 'Backend is ready to start'"
+  },
+  "keywords": [
+    "gateway",
+    "cobranca",
+    "asaas",
+    "mercado-pago",
+    "white-label"
+  ],
+  "author": "Hild",
+  "license": "MIT",
   "dependencies": {
-    "helmet": "^8.2.0"
+    "cors": "^2.8.5",
+    "date-fns": "^3.6.0",
+    "dotenv": "^16.4.5",
+    "express": "^4.18.2",
+    "express-rate-limit": "^7.1.5",
+    "file-type": "^22.0.1",
+    "helmet": "^8.2.0",
+    "multer": "^2.2.0",
+    "pg": "^8.11.3",
+    "resend": "^6.18.0",
+    "zod": "^3.22.4"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
   }
 }
