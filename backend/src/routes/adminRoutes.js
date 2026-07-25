@@ -20,20 +20,20 @@ router.get('/analytics', async (req, res) => {
     const mesAtual = new Date().getMonth() + 1;
     const anoAtual = new Date().getFullYear();
 
-    // Total emitido este mês
+    // Total emitido este mês (baseado em quando a cobrança foi criada)
     const emitidoResult = await pool.query(
       `SELECT COALESCE(SUM(valor), 0) as total FROM cobrancas 
-       WHERE EXTRACT(MONTH FROM data_criacao) = $1 
-       AND EXTRACT(YEAR FROM data_criacao) = $2`,
+       WHERE EXTRACT(MONTH FROM criado_em) = $1 
+       AND EXTRACT(YEAR FROM criado_em) = $2`,
       [mesAtual, anoAtual]
     );
 
-    // Total recebido este mês
+    // Total recebido este mês (cobranças com status PAID, criadas este mês)
     const recebidoResult = await pool.query(
       `SELECT COALESCE(SUM(valor), 0) as total FROM cobrancas 
        WHERE status = 'PAID' 
-       AND EXTRACT(MONTH FROM data_pagamento) = $1 
-       AND EXTRACT(YEAR FROM data_pagamento) = $2`,
+       AND EXTRACT(MONTH FROM criado_em) = $1 
+       AND EXTRACT(YEAR FROM criado_em) = $2`,
       [mesAtual, anoAtual]
     );
 
@@ -59,7 +59,7 @@ router.get('/analytics', async (req, res) => {
 router.get('/logs', async (req, res) => {
   try {
     const { rows } = await pool.query(
-      `SELECT * FROM logs ORDER BY data_criacao DESC LIMIT 100`
+      `SELECT * FROM logs_auditoria ORDER BY criado_em DESC LIMIT 100`
     );
     res.json({ data: rows });
   } catch (err) {
