@@ -40,9 +40,8 @@ export default function AdminPage() {
     }
   }
 
-  useEffect(() => {
-    buscarAnalytics()
-  }, [])
+
+  
 
   return (
     <div>
