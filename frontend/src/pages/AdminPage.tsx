@@ -3,6 +3,7 @@ import Header from '../components/Header'
 import TabClientes from '../components/TabClientes'
 import TabAuditoria from '../components/TabAuditoria'
 import TabDesativados from '../components/TabDesativados'
+import { TabServicos } from '../components/TabServicos';
 
 interface AnalyticsStats {
   totalEmitido?: number
@@ -14,7 +15,7 @@ interface AnalyticsStats {
 const BACKEND_URL = import.meta.env.VITE_API_URL || 'http://localhost:3333'
 
 export default function AdminPage() {
-  const [abaAtiva, setAbaAtiva] = useState<'clientes' | 'auditoria' | 'desativados'>('clientes')
+  const [abaAtiva, setAbaAtiva] = useState<'clientes' | 'auditoria' | 'desativados' | 'servicos'>('clientes')
   const [stats, setStats] = useState<AnalyticsStats>({
     totalEmitido: 0,
     totalRecebido: 0,
@@ -94,6 +95,16 @@ export default function AdminPage() {
           >
             Desativados
           </button>
+          <button
+  onClick={() => setAbaAtiva('servicos')}
+  className={`px-4 py-2 font-semibold rounded-t-lg transition ${
+    abaAtiva === 'servicos'
+      ? 'bg-indigo-600 text-white'
+      : 'bg-gray-200 dark:bg-slate-700 text-gray-900 dark:text-gray-300'
+  }`}
+>
+  ⚙️ Serviços
+</button>
         </div>
       </div>
 
@@ -169,6 +180,14 @@ export default function AdminPage() {
           onUpdateAnalytics={buscarAnalytics}
         />
       )}
+
+        {abaAtiva === 'servicos' && (
+  <TabServicos
+    token={token}
+    onMensagem={onMensagem}
+    BACKEND_URL={BACKEND_URL}
+  />
+)}
     </div>
   </div>
   )
