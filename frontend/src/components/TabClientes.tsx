@@ -81,22 +81,22 @@ export default function TabClientes({ token, onMensagem, onUpdateAnalytics }: Ta
   // 🔧 AUTO-SCROLL inteligente quando abre formulário
   // Aguarda o DOM renderizar completamente antes de calcular a posição
   useEffect(() => {
-    if (mostrarFormNovaConta && formRef.current) {
-      // Espera 150ms pra garantir que o form foi renderizado
-      const timeout = setTimeout(() => {
-        if (formRef.current) {
-          const formTop = formRef.current.getBoundingClientRect().top + window.scrollY
-          const headerBuffer = 120 // Header height + padding
-          
-          window.scrollTo({
-            top: Math.max(0, formTop - headerBuffer),
-            behavior: 'smooth',
-          })
-        }
-      }, 150)
-      
-      return () => clearTimeout(timeout)
-    }
+    if (!mostrarFormNovaConta || !formRef.current) return
+    
+    // Espera 150ms pra garantir que o form foi renderizado
+    const timeout = setTimeout(() => {
+      if (formRef.current) {
+        const formTop = formRef.current.getBoundingClientRect().top + window.scrollY
+        const headerBuffer = 120 // Header height + padding
+        
+        window.scrollTo({
+          top: Math.max(0, formTop - headerBuffer),
+          behavior: 'smooth',
+        })
+      }
+    }, 150)
+    
+    return () => clearTimeout(timeout)
   }, [mostrarFormNovaConta])
 
  // ============ CRIAR CLIENTE ============
