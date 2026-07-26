@@ -301,7 +301,7 @@ setConviteAberto({
 
      {/* ============ FORMULÁRIO DE CRIAÇÃO ============ */}
       {mostrarFormNovaConta && (
-        <form ref={formRef} onSubmit={handleCriarConta} className="mb-6 p-4 bg-indigo-50 dark:bg-indigo-900/20 border-2 border-indigo-200 dark:border-indigo-800/50 rounded-lg space-y-3 transition-colors scroll-mt-20">
+        <form ref={formRef} onSubmit={handleCriarConta} className="mb-6 p-4 bg-indigo-50 dark:bg-indigo-900/20 border-2 border-indigo-200 dark:border-indigo-800/50 rounded-lg space-y-3 transition-colors">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1 text-sm">Nome</label>
@@ -315,6 +315,8 @@ setConviteAberto({
             <div>
               <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1 text-sm">Telefone</label>
               <input
+                type="tel"
+                inputMode="tel"
                 value={novaContaForm.telefone}
                 onChange={(e) => setNovaContaForm({ ...novaContaForm, telefone: formatarTelefone(e.target.value) })}
                 placeholder="(11) 99999-9999"
@@ -335,7 +337,9 @@ setConviteAberto({
             <div>
               <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1 text-sm">Valor Mensalidade (R$)</label>
               <input
-                type="text"
+                type="number"
+                inputMode="decimal"
+                step="0.01"
                 value={novaContaForm.valorMensalidade}
                 onChange={(e) => setNovaContaForm({ ...novaContaForm, valorMensalidade: formatarValor(e.target.value) })}
                 placeholder="0,00"
