@@ -79,7 +79,7 @@ export default function TabClientes({ token, onMensagem, onUpdateAnalytics }: Ta
   }, [])
 
   // 🔧 AUTO-SCROLL inteligente quando abre formulário
-  // Scroll com retry garantido — funciona em qualquer velocidade de render
+  // Usa scrollIntoView que funciona em qualquer contexto (window ou container)
   useEffect(() => {
     if (!mostrarFormNovaConta || !formRef.current) {
       console.log('[useEffect] Early return:', { mostrarFormNovaConta, formRefNull: !formRef.current })
@@ -94,27 +94,15 @@ export default function TabClientes({ token, onMensagem, onUpdateAnalytics }: Ta
         return
       }
       
-      const formElement = formRef.current
-      const rect = formElement.getBoundingClientRect()
-      const formTop = rect.top + window.scrollY
-      const headerBuffer = 120
-      const targetScroll = Math.max(0, formTop - headerBuffer)
+      console.log('[doScroll] Chamando scrollIntoView...')
       
-      console.log('[doScroll] Cálculos:', {
-        'rect.top': rect.top,
-        'window.scrollY': window.scrollY,
-        'formTop': formTop,
-        'headerBuffer': headerBuffer,
-        'targetScroll': targetScroll,
-        'windowHeight': window.innerHeight,
-      })
-      
-      window.scrollTo({
-        top: targetScroll,
+      // scrollIntoView funciona em qualquer contexto (window ou container scrollável)
+      formRef.current.scrollIntoView({
         behavior: 'smooth',
+        block: 'start', // Alinha ao topo
       })
       
-      console.log('[doScroll] window.scrollTo chamado com:', targetScroll)
+      console.log('[doScroll] scrollIntoView chamado')
     }
 
     // Tenta logo, depois em 200ms, depois em 500ms pra garantir
