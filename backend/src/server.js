@@ -23,6 +23,7 @@ import adminRoutes from './routes/adminRoutes.js';
 import cobrancasRoutes from './routes/cobrancasRoutes.js';
 import pushRoutes from './routes/pushRoutes.js';
 import healthRoutes from './routes/healthRoutes.js';
+import servicosRoutes from './routes/servicosRoutes.js';
 
 // ============ IMPORTS DE SERVIÇOS (mantém apenas o essencial) ============
 import { iniciarCronCobrancas } from './services/cronService.js';
@@ -69,6 +70,7 @@ app.use('/api/admin', adminRoutes);
 
 // Cobranças & Webhooks (mix de público e protegido)
 app.use('/api/cobrancas', cobrancasRoutes);  // ← adicionar '/cobrancas'
+app.use('/api/servicos', servicosRoutes);
 
 // Push & Notificações
 app.use('/api', pushRoutes);
