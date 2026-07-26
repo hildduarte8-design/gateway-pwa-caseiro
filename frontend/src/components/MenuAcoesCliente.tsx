@@ -3,13 +3,10 @@ import { useState, useRef, useEffect } from 'react'
 interface MenuAcoesClienteProps {
   clienteId: number
   clienteNome: string
-  telefone: string
   token: string
   statusCliente?: string | null
   notificando: boolean
   subscription?: string
-  diaVencimento?: number | null
-  valorMensalidade?: number | string | null
   onNotificar: () => void
   onEditar: () => void
   onRemover: () => void
@@ -22,13 +19,10 @@ const BACKEND_URL = import.meta.env.VITE_API_URL || 'http://localhost:3333'
 export default function MenuAcoesCliente({
   clienteId,
   clienteNome,
-  telefone,
   token,
   statusCliente,
   notificando,
   subscription,
-  diaVencimento,
-  valorMensalidade,
   onNotificar,
   onEditar,
   onRemover,
@@ -71,6 +65,8 @@ export default function MenuAcoesCliente({
 
   // Fechar menu ao clicar fora
   useEffect(() => {
+    if (!menuAberto) return
+
     const handleClickFora = (e: MouseEvent) => {
       if (
         botaoRef.current &&
@@ -82,10 +78,8 @@ export default function MenuAcoesCliente({
       }
     }
 
-    if (menuAberto) {
-      document.addEventListener('click', handleClickFora)
-      return () => document.removeEventListener('click', handleClickFora)
-    }
+    document.addEventListener('click', handleClickFora)
+    return () => document.removeEventListener('click', handleClickFora)
   }, [menuAberto])
 
   const reativarCliente = async () => {
