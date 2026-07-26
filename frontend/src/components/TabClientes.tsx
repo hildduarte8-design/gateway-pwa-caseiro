@@ -299,9 +299,9 @@ setConviteAberto({
   </div>
 </div>
 
-    {/* ============ FORMULÁRIO DE CRIAÇÃO ============ */}
+     {/* ============ FORMULÁRIO DE CRIAÇÃO ============ */}
       {mostrarFormNovaConta && (
-        <form ref={formRef} onSubmit={handleCriarConta} className="mb-6 p-4 bg-indigo-50 dark:bg-indigo-900/20 border-2 border-indigo-200 dark:border-indigo-800/50 rounded-lg space-y-3 transition-colors">
+        <form ref={formRef} onSubmit={handleCriarConta} className="mb-6 p-4 bg-indigo-50 dark:bg-indigo-900/20 border-2 border-indigo-200 dark:border-indigo-800/50 rounded-lg space-y-3 transition-colors scroll-mt-20">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1 text-sm">Nome</label>
@@ -315,8 +315,6 @@ setConviteAberto({
             <div>
               <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1 text-sm">Telefone</label>
               <input
-                type="tel"
-                inputMode="tel"
                 value={novaContaForm.telefone}
                 onChange={(e) => setNovaContaForm({ ...novaContaForm, telefone: formatarTelefone(e.target.value) })}
                 placeholder="(11) 99999-9999"
@@ -337,9 +335,7 @@ setConviteAberto({
             <div>
               <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1 text-sm">Valor Mensalidade (R$)</label>
               <input
-                type="number"
-                inputMode="decimal"
-                step="0.01"
+                type="text"
                 value={novaContaForm.valorMensalidade}
                 onChange={(e) => setNovaContaForm({ ...novaContaForm, valorMensalidade: formatarValor(e.target.value) })}
                 placeholder="0,00"
@@ -380,6 +376,22 @@ setConviteAberto({
             {criandoConta ? 'Criando...' : '➕ Criar Conta'}
           </button>
         </form>
+      )}
+
+      {/* ============ BARRA DE BUSCA ============ */}
+      {!carregando && !erro && clientes.length > 0 && (
+        <div className="mb-6">
+          <input
+            type="text"
+            placeholder="Buscar por nome, email ou telefone..."
+            className="w-full px-4 py-3 bg-gray-50 dark:bg-slate-800 border-2 border-gray-200 dark:border-slate-700 rounded-lg text-base focus:border-indigo-500 outline-none transition-all text-gray-900 dark:text-white"
+            value={filtroBusca}
+            onChange={(e) => {
+              setFiltroBusca(e.target.value)
+              setPaginaAtual(1)
+            }}
+          />
+        </div>
       )}
 
       {/* ============ LISTAGEM DE CLIENTES ============ */}
