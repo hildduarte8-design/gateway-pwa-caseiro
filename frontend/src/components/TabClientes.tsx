@@ -78,11 +78,22 @@ export default function TabClientes({ token, onMensagem, onUpdateAnalytics }: Ta
     buscarClientes()
   }, [])
 
-  // 🔧 AUTO-SCROLL quando abre formulário
+  // 🔧 AUTO-SCROLL inteligente quando abre formulário
+  // Detecta a altura real do Header + buffer de segurança
+  // Funciona em qualquer tamanho de tela (mobile, tablet, desktop)
   useEffect(() => {
     if (mostrarFormNovaConta && formRef.current) {
       setTimeout(() => {
-        formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+        const header = document.querySelector('header[style*="backgroundColor"]')
+        const headerHeight = header?.clientHeight || 80
+        const buffer = 16 // Espaço extra de segurança
+        const offset = headerHeight + buffer
+        
+        const elementTop = formRef.current!.getBoundingClientRect().top + window.scrollY
+        window.scrollTo({
+          top: elementTop - offset,
+          behavior: 'smooth',
+        })
       }, 100)
     }
   }, [mostrarFormNovaConta])
