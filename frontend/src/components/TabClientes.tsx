@@ -81,26 +81,55 @@ export default function TabClientes({ token, onMensagem, onUpdateAnalytics }: Ta
   // 🔧 AUTO-SCROLL inteligente quando abre formulário
   // Scroll com retry garantido — funciona em qualquer velocidade de render
   useEffect(() => {
-    if (!mostrarFormNovaConta || !formRef.current) return
+    if (!mostrarFormNovaConta || !formRef.current) {
+      console.log('[useEffect] Early return:', { mostrarFormNovaConta, formRefNull: !formRef.current })
+      return
+    }
+
+    console.log('[useEffect] Tentando scroll para formulário...')
 
     const doScroll = () => {
-      if (!formRef.current) return
+      if (!formRef.current) {
+        console.log('[doScroll] formRef.current é null!')
+        return
+      }
       
       const formElement = formRef.current
-      const formTop = formElement.getBoundingClientRect().top + window.scrollY
+      const rect = formElement.getBoundingClientRect()
+      const formTop = rect.top + window.scrollY
       const headerBuffer = 120
       const targetScroll = Math.max(0, formTop - headerBuffer)
+      
+      console.log('[doScroll] Cálculos:', {
+        'rect.top': rect.top,
+        'window.scrollY': window.scrollY,
+        'formTop': formTop,
+        'headerBuffer': headerBuffer,
+        'targetScroll': targetScroll,
+        'windowHeight': window.innerHeight,
+      })
       
       window.scrollTo({
         top: targetScroll,
         behavior: 'smooth',
       })
+      
+      console.log('[doScroll] window.scrollTo chamado com:', targetScroll)
     }
 
     // Tenta logo, depois em 200ms, depois em 500ms pra garantir
+    console.log('[useEffect] Tentativa 1 (imediata)')
     doScroll()
-    const timeout1 = setTimeout(doScroll, 200)
-    const timeout2 = setTimeout(doScroll, 500)
+    
+    const timeout1 = setTimeout(() => {
+      console.log('[useEffect] Tentativa 2 (200ms)')
+      doScroll()
+    }, 200)
+    
+    const timeout2 = setTimeout(() => {
+      console.log('[useEffect] Tentativa 3 (500ms)')
+      doScroll()
+    }, 500)
 
     return () => {
       clearTimeout(timeout1)
