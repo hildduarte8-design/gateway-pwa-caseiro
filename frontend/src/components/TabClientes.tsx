@@ -79,20 +79,23 @@ export default function TabClientes({ token, onMensagem, onUpdateAnalytics }: Ta
   }, [])
 
   // 🔧 AUTO-SCROLL inteligente quando abre formulário
-  // Scrolls para o formulário com margem segura do Header sticky
+  // Aguarda o DOM renderizar completamente antes de calcular a posição
   useEffect(() => {
     if (mostrarFormNovaConta && formRef.current) {
-      // Aguarda um frame pra garantir que o DOM foi atualizado
-      requestAnimationFrame(() => {
+      // Espera 150ms pra garantir que o form foi renderizado
+      const timeout = setTimeout(() => {
         if (formRef.current) {
-          // Calcula a posição do formulário menos a altura do Header (~100px)
-          const formTop = formRef.current.getBoundingClientRect().top + window.scrollY - 120
+          const formTop = formRef.current.getBoundingClientRect().top + window.scrollY
+          const headerBuffer = 120 // Header height + padding
+          
           window.scrollTo({
-            top: formTop,
+            top: Math.max(0, formTop - headerBuffer),
             behavior: 'smooth',
           })
         }
-      })
+      }, 150)
+      
+      return () => clearTimeout(timeout)
     }
   }, [mostrarFormNovaConta])
 
