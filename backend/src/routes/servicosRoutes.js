@@ -1,13 +1,14 @@
-const express = require('express');
-const router = express.Router();
-const db = require('../db');
-const { verificarToken } = require('../middleware/authMiddleware');
+import express from 'express';
+import { pool } from '../db.js';
+import { verificarToken } from '../middleware/authMiddleware.js';
 
-// ============ LISTAR TODOS OS SERVIÇOS ============
+const router = express.Router();
+
+// ============ LISTAR TODOS OS SERVIÇOS (ATIVOS) ============
 // GET /api/servicos
 router.get('/', verificarToken, async (req, res) => {
   try {
-    const result = await db.query(
+    const result = await pool.query(
       'SELECT id, nome, preco, descricao, ativo, criado_em FROM servicos WHERE ativo = true ORDER BY criado_em DESC'
     );
     res.json({ data: result.rows });
@@ -21,7 +22,7 @@ router.get('/', verificarToken, async (req, res) => {
 // GET /api/servicos/todos
 router.get('/todos', verificarToken, async (req, res) => {
   try {
-    const result = await db.query(
+    const result = await pool.query(
       'SELECT id, nome, preco, descricao, ativo, criado_em FROM servicos ORDER BY criado_em DESC'
     );
     res.json({ data: result.rows });
@@ -47,12 +48,12 @@ router.post('/', verificarToken, async (req, res) => {
     }
 
     // Verificar se serviço com mesmo nome já existe
-    const existente = await db.query('SELECT id FROM servicos WHERE nome = $1', [nome]);
+    const existente = await pool.query('SELECT id FROM servicos WHERE nome = $1', [nome]);
     if (existente.rows.length > 0) {
       return res.status(400).json({ erro: 'Serviço com este nome já existe' });
     }
 
-    const result = await db.query(
+    const result = await pool.query(
       'INSERT INTO servicos (nome, preco, descricao, ativo) VALUES ($1, $2, $3, true) RETURNING id, nome, preco, descricao, ativo, criado_em',
       [nome, parseFloat(preco), descricao || null]
     );
@@ -81,7 +82,7 @@ router.put('/:id', verificarToken, async (req, res) => {
     }
 
     // Verificar se nome já existe (outro serviço)
-    const existente = await db.query(
+    const existente = await pool.query(
       'SELECT id FROM servicos WHERE nome = $1 AND id != $2',
       [nome, id]
     );
@@ -89,7 +90,7 @@ router.put('/:id', verificarToken, async (req, res) => {
       return res.status(400).json({ erro: 'Outro serviço com este nome já existe' });
     }
 
-    const result = await db.query(
+    const result = await pool.query(
       'UPDATE servicos SET nome = $1, preco = $2, descricao = $3, ativo = $4, atualizado_em = NOW() WHERE id = $5 RETURNING id, nome, preco, descricao, ativo, criado_em',
       [nome, parseFloat(preco), descricao || null, ativo !== false, id]
     );
@@ -112,7 +113,7 @@ router.delete('/:id', verificarToken, async (req, res) => {
     const { id } = req.params;
 
     // Verificar se tem clientes usando este serviço
-    const clientesComServico = await db.query(
+    const clientesComServico = await pool.query(
       'SELECT COUNT(*) as count FROM clientes WHERE servico_id = $1 AND deletado_em IS NULL',
       [id]
     );
@@ -125,7 +126,7 @@ router.delete('/:id', verificarToken, async (req, res) => {
     }
 
     // Soft-delete: marca como inativo
-    const result = await db.query(
+    const result = await pool.query(
       'UPDATE servicos SET ativo = false, atualizado_em = NOW() WHERE id = $1 RETURNING id, nome',
       [id]
     );
@@ -141,4 +142,4 @@ router.delete('/:id', verificarToken, async (req, res) => {
   }
 });
 
-module.exports = router;
+export default router;
