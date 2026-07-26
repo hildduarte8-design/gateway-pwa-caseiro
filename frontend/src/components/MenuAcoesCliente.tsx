@@ -1,180 +1,198 @@
 import { useState, useRef, useEffect } from 'react'
-import BotaoCobrancaWhatsApp from './BotaoCobrancaWhatsApp'
-import ModalReativarAssinatura from './ModalReativarAssinatura'
-import ModalReenviarAcesso from './ModalReenviarAcesso'
 
 interface MenuAcoesClienteProps {
   clienteId: number
   clienteNome: string
   telefone: string
   token: string
+  statusCliente?: string | null
   notificando: boolean
-  subscription?: string | null // 'ativa' ou 'inativa'
+  subscription?: string
   diaVencimento?: number | null
   valorMensalidade?: number | string | null
-  statusCliente?: string | null // 'aguardando_primeira_senha' ou 'ativo'
   onNotificar: () => void
   onEditar: () => void
   onRemover: () => void
   onReativarAssinatura: () => void
-  onReenviarAcesso?: () => void // Callback pra recarregar lista após reenvio
-  
+  onReenviarAcesso: () => void
 }
+
+const BACKEND_URL = import.meta.env.VITE_API_URL || 'http://localhost:3333'
 
 export default function MenuAcoesCliente({
   clienteId,
   clienteNome,
   telefone,
   token,
+  statusCliente,
   notificando,
   subscription,
   diaVencimento,
   valorMensalidade,
-  statusCliente,
   onNotificar,
   onEditar,
   onRemover,
   onReativarAssinatura,
   onReenviarAcesso,
 }: MenuAcoesClienteProps) {
-  const [aberto, setAberto] = useState(false)
-  const [modalReativarAberto, setModalReativarAberto] = useState(false)
-  const [modalReenviarAberto, setModalReenviarAberto] = useState(false)
+  const [menuAberto, setMenuAberto] = useState(false)
+  const [abrirPraCima, setAbrirPraCima] = useState(false)
+  const botaoRef = useRef<HTMLButtonElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
 
-  // Verifica se assinatura está inativa
-  const assinaturaInativa = (() => {
-    try {
-      const parsed = typeof subscription === 'string' ? JSON.parse(subscription) : subscription
-      return parsed === 'inativa' || parsed?.subscription === 'inativa'
-    } catch {
-      return subscription === 'inativa'
-    }
-  })()
-
-  // Verifica se cliente ainda está aguardando primeira senha
-  const aguardandoPrimeiraSenha = statusCliente === 'aguardando_primeira_senha'
-
+  // 🔧 QUICK WIN: Detectar posição na tela e abrir menu pra cima se necessário
   useEffect(() => {
-    function fecharAoClicarFora(event: MouseEvent) {
-      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
-        setAberto(false)
+    if (!menuAberto || !botaoRef.current) return
+
+    // Aguarda um frame pra o menu renderizar antes de calcular
+    requestAnimationFrame(() => {
+      if (!botaoRef.current || !menuRef.current) return
+
+      const botaoRect = botaoRef.current.getBoundingClientRect()
+      const menuAltura = menuRef.current.offsetHeight
+      const espaceAoFundo = window.innerHeight - botaoRect.bottom
+      const espacoNecessario = menuAltura + 20 // +20 de padding de segurança
+
+      // Se não tem espaço pra baixo, abre pra cima
+      const deveAbrirPraCima = espaceAoFundo < espacoNecessario
+
+      console.log('[MenuAcoesCliente] Posição:', {
+        'botaoRect.bottom': botaoRect.bottom,
+        'window.innerHeight': window.innerHeight,
+        'espaceAoFundo': espaceAoFundo,
+        'menuAltura': menuAltura,
+        'espacoNecessario': espacoNecessario,
+        'deveAbrirPraCima': deveAbrirPraCima,
+      })
+
+      setAbrirPraCima(deveAbrirPraCima)
+    })
+  }, [menuAberto])
+
+  // Fechar menu ao clicar fora
+  useEffect(() => {
+    const handleClickFora = (e: MouseEvent) => {
+      if (
+        botaoRef.current &&
+        menuRef.current &&
+        !botaoRef.current.contains(e.target as Node) &&
+        !menuRef.current.contains(e.target as Node)
+      ) {
+        setMenuAberto(false)
       }
     }
-    if (aberto) {
-      document.addEventListener('mousedown', fecharAoClicarFora)
+
+    if (menuAberto) {
+      document.addEventListener('click', handleClickFora)
+      return () => document.removeEventListener('click', handleClickFora)
     }
-    return () => document.removeEventListener('mousedown', fecharAoClicarFora)
-  }, [aberto])
+  }, [menuAberto])
 
-  const handleReativarClick = () => {
-    setAberto(false)
-    setModalReativarAberto(true)
+  const reativarCliente = async () => {
+    const confirmado = window.confirm(`Tem certeza que deseja reativar "${clienteNome}"?`)
+    if (!confirmado) return
+    try {
+      const response = await fetch(`${BACKEND_URL}/api/admin/clientes/${clienteId}/reativar`, {
+        method: 'PUT',
+        headers: { Authorization: `Bearer ${token}` },
+      })
+
+      if (!response.ok) throw new Error('Erro ao reativar')
+      await response.json()
+      setMenuAberto(false)
+      onReativarAssinatura()
+    } catch (err: any) {
+      alert(err.message || 'Erro ao reativar cliente.')
+    }
   }
 
-  const handleReenviarClick = () => {
-    setAberto(false)
-    setModalReenviarAberto(true)
+  const abrirModalReenviarAcesso = () => {
+    setMenuAberto(false)
+    onReenviarAcesso()
   }
 
-  const handleModalReativar = () => {
-    onReativarAssinatura()
+  const ativarModoEdicao = () => {
+    setMenuAberto(false)
+    onEditar()
   }
 
-  const handleModalReenviar = () => {
-    onReenviarAcesso?.()
+  const removerClienteConfirmado = () => {
+    setMenuAberto(false)
+    onRemover()
   }
 
   return (
-    <>
-      <div className="relative" ref={menuRef}>
-        <button
-          onClick={() => setAberto(!aberto)}
-          className="w-9 h-9 flex items-center justify-center rounded-lg bg-gray-50 dark:bg-slate-800 text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-slate-700 transition-colors text-lg font-bold"
-          aria-label="Mais ações"
+    <div className="relative">
+      <button
+        ref={botaoRef}
+        onClick={() => setMenuAberto(!menuAberto)}
+        className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 text-xl transition-colors"
+        title="Ações do cliente"
+      >
+        ⋮
+      </button>
+
+      {/* 🔧 QUICK WIN: Menu com posição dinâmica — abre pra cima se perto do fim da página */}
+      {menuAberto && (
+        <div
+          ref={menuRef}
+          className={`absolute right-0 mt-1 w-56 bg-white dark:bg-slate-800 border-2 border-gray-200 dark:border-slate-700 rounded-lg shadow-lg z-50 overflow-hidden ${
+            abrirPraCima ? 'bottom-full mb-1' : 'top-full mt-1'
+          }`}
         >
-          ⋮
-        </button>
-
-        {aberto && (
-          <div className="absolute right-0 mt-2 w-48 bg-white dark:bg-slate-800 border border-gray-100 dark:border-slate-700 rounded-lg shadow-lg z-20 py-1 flex flex-col">
-            <button
-              onClick={() => { onNotificar(); setAberto(false) }}
-              disabled={notificando}
-              className="text-left px-4 py-2 text-sm text-blue-700 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-slate-700 transition-colors disabled:opacity-50"
-            >
-              {notificando ? 'Enviando...' : '🔔 Notificar'}
-            </button>
-
-            {telefone && (
-              <div className="px-2 py-1" onClick={() => setAberto(false)}>
-                <BotaoCobrancaWhatsApp
-                  cobrancaId={clienteId}
-                  clienteNome={clienteNome}
-                  token={token}
-                />
-              </div>
-            )}
-
-            {aguardandoPrimeiraSenha && (
+          <div className="p-2 space-y-1">
+            {/* ============ NOTIFICAR ============ */}
+            {statusCliente === 'ativo' && (
               <button
-                onClick={handleReenviarClick}
-                className="text-left px-4 py-2 text-sm text-amber-700 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-slate-700 transition-colors font-medium border-t border-gray-100 dark:border-slate-700"
+                onClick={() => {
+                  setMenuAberto(false)
+                  onNotificar()
+                }}
+                disabled={notificando}
+                className="w-full text-left px-3 py-2 text-sm hover:bg-gray-100 dark:hover:bg-slate-700 rounded transition-colors disabled:opacity-50 text-gray-700 dark:text-gray-300"
               >
-                🔗 Reenviar Acesso
+                {notificando ? '⏳ Enviando...' : '📢 Notificar cliente'}
               </button>
             )}
 
-            {assinaturaInativa && (
+            {/* ============ EDITAR ============ */}
+            <button
+              onClick={ativarModoEdicao}
+              className="w-full text-left px-3 py-2 text-sm hover:bg-gray-100 dark:hover:bg-slate-700 rounded transition-colors text-gray-700 dark:text-gray-300"
+            >
+              ✏️ Editar cliente
+            </button>
+
+            {/* ============ REENVIAR ACESSO ============ */}
+            {statusCliente !== 'ativo' && (
               <button
-                onClick={handleReativarClick}
-                className="text-left px-4 py-2 text-sm text-green-700 dark:text-green-400 hover:bg-green-50 dark:hover:bg-slate-700 transition-colors font-medium border-t border-gray-100 dark:border-slate-700"
+                onClick={abrirModalReenviarAcesso}
+                className="w-full text-left px-3 py-2 text-sm hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded transition-colors text-blue-600 dark:text-blue-400"
               >
-                🔄 Reativar Cobrança
+                🔗 Reenviar acesso
               </button>
             )}
 
-            <button
-              onClick={() => { onEditar(); setAberto(false) }}
-              className="text-left px-4 py-2 text-sm text-indigo-700 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-slate-700 transition-colors"
-            >
-              ✏️ Editar
-            </button>
+            {/* ============ REATIVAR ASSINATURA ============ */}
+            {subscription === 'inativa' && (
+              <button
+                onClick={reativarCliente}
+                className="w-full text-left px-3 py-2 text-sm hover:bg-emerald-50 dark:hover:bg-emerald-900/20 rounded transition-colors text-emerald-600 dark:text-emerald-400"
+              >
+                ♻️ Reativar assinatura
+              </button>
+            )}
 
+            {/* ============ REMOVER ============ */}
             <button
-              onClick={() => { onRemover(); setAberto(false) }}
-              className="text-left px-4 py-2 text-sm text-red-700 dark:text-red-400 hover:bg-red-50 dark:hover:bg-slate-700 transition-colors"
+              onClick={removerClienteConfirmado}
+              className="w-full text-left px-3 py-2 text-sm hover:bg-red-50 dark:hover:bg-red-900/20 rounded transition-colors text-red-600 dark:text-red-400"
             >
-              🗑️ Remover
+              🗑️ Remover cliente
             </button>
           </div>
-        )}
-      </div>
-
-      {/* Modal de Reativação */}
-      {modalReativarAberto && (
-        <ModalReativarAssinatura
-          clienteId={clienteId}
-          clienteNome={clienteNome}
-          diaAtual={diaVencimento || 28}
-          valorAtual={valorMensalidade}
-          token={token}
-          onReativar={handleModalReativar}
-          onFechar={() => setModalReativarAberto(false)}
-          loading={false}
-        />
+        </div>
       )}
-
-      {/* Modal de Reenvio de Acesso */}
-      {modalReenviarAberto && (
-        <ModalReenviarAcesso
-          clienteId={clienteId}
-          clienteNome={clienteNome}
-          token={token}
-          onReenviar={handleModalReenviar}
-          onFechar={() => setModalReenviarAberto(false)}
-        />
-      )}
-    </>
+    </div>
   )
 }
