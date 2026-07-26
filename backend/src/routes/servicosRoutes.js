@@ -1,1 +1,144 @@
-1
+const express = require('express');
+const router = express.Router();
+const db = require('../db');
+const { verificarToken } = require('../middleware/authMiddleware');
+
+// ============ LISTAR TODOS OS SERVIÇOS ============
+// GET /api/servicos
+router.get('/', verificarToken, async (req, res) => {
+  try {
+    const result = await db.query(
+      'SELECT id, nome, preco, descricao, ativo, criado_em FROM servicos WHERE ativo = true ORDER BY criado_em DESC'
+    );
+    res.json({ data: result.rows });
+  } catch (err) {
+    console.error('Erro ao listar serviços:', err);
+    res.status(500).json({ erro: 'Erro ao listar serviços' });
+  }
+});
+
+// ============ LISTAR TODOS (INCLUINDO INATIVOS) ============
+// GET /api/servicos/todos
+router.get('/todos', verificarToken, async (req, res) => {
+  try {
+    const result = await db.query(
+      'SELECT id, nome, preco, descricao, ativo, criado_em FROM servicos ORDER BY criado_em DESC'
+    );
+    res.json({ data: result.rows });
+  } catch (err) {
+    console.error('Erro ao listar todos os serviços:', err);
+    res.status(500).json({ erro: 'Erro ao listar serviços' });
+  }
+});
+
+// ============ CRIAR SERVIÇO ============
+// POST /api/servicos
+router.post('/', verificarToken, async (req, res) => {
+  try {
+    const { nome, preco, descricao } = req.body;
+
+    // Validação
+    if (!nome || !preco) {
+      return res.status(400).json({ erro: 'Nome e preço são obrigatórios' });
+    }
+
+    if (isNaN(preco) || preco <= 0) {
+      return res.status(400).json({ erro: 'Preço deve ser um número maior que 0' });
+    }
+
+    // Verificar se serviço com mesmo nome já existe
+    const existente = await db.query('SELECT id FROM servicos WHERE nome = $1', [nome]);
+    if (existente.rows.length > 0) {
+      return res.status(400).json({ erro: 'Serviço com este nome já existe' });
+    }
+
+    const result = await db.query(
+      'INSERT INTO servicos (nome, preco, descricao, ativo) VALUES ($1, $2, $3, true) RETURNING id, nome, preco, descricao, ativo, criado_em',
+      [nome, parseFloat(preco), descricao || null]
+    );
+
+    res.status(201).json({ data: result.rows[0] });
+  } catch (err) {
+    console.error('Erro ao criar serviço:', err);
+    res.status(500).json({ erro: 'Erro ao criar serviço' });
+  }
+});
+
+// ============ EDITAR SERVIÇO ============
+// PUT /api/servicos/:id
+router.put('/:id', verificarToken, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { nome, preco, descricao, ativo } = req.body;
+
+    // Validação
+    if (!nome || !preco) {
+      return res.status(400).json({ erro: 'Nome e preço são obrigatórios' });
+    }
+
+    if (isNaN(preco) || preco <= 0) {
+      return res.status(400).json({ erro: 'Preço deve ser um número maior que 0' });
+    }
+
+    // Verificar se nome já existe (outro serviço)
+    const existente = await db.query(
+      'SELECT id FROM servicos WHERE nome = $1 AND id != $2',
+      [nome, id]
+    );
+    if (existente.rows.length > 0) {
+      return res.status(400).json({ erro: 'Outro serviço com este nome já existe' });
+    }
+
+    const result = await db.query(
+      'UPDATE servicos SET nome = $1, preco = $2, descricao = $3, ativo = $4, atualizado_em = NOW() WHERE id = $5 RETURNING id, nome, preco, descricao, ativo, criado_em',
+      [nome, parseFloat(preco), descricao || null, ativo !== false, id]
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({ erro: 'Serviço não encontrado' });
+    }
+
+    res.json({ data: result.rows[0] });
+  } catch (err) {
+    console.error('Erro ao editar serviço:', err);
+    res.status(500).json({ erro: 'Erro ao editar serviço' });
+  }
+});
+
+// ============ DELETAR SERVIÇO (soft-delete) ============
+// DELETE /api/servicos/:id
+router.delete('/:id', verificarToken, async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    // Verificar se tem clientes usando este serviço
+    const clientesComServico = await db.query(
+      'SELECT COUNT(*) as count FROM clientes WHERE servico_id = $1 AND deletado_em IS NULL',
+      [id]
+    );
+
+    if (parseInt(clientesComServico.rows[0].count) > 0) {
+      return res.status(400).json({
+        erro: 'Não é possível deletar este serviço pois há clientes associados a ele',
+        clientesCount: parseInt(clientesComServico.rows[0].count)
+      });
+    }
+
+    // Soft-delete: marca como inativo
+    const result = await db.query(
+      'UPDATE servicos SET ativo = false, atualizado_em = NOW() WHERE id = $1 RETURNING id, nome',
+      [id]
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({ erro: 'Serviço não encontrado' });
+    }
+
+    res.json({ data: { message: 'Serviço deletado com sucesso', servico: result.rows[0] } });
+  } catch (err) {
+    console.error('Erro ao deletar serviço:', err);
+    res.status(500).json({ erro: 'Erro ao deletar serviço' });
+  }
+});
+
+module.exports = router;
