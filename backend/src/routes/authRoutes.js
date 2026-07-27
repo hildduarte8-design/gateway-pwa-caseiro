@@ -13,7 +13,7 @@ import {
 } from '../services/authService.js';
 import { pool } from '../db.js';
 // Importação do nosso novo middleware de segurança
-import { authLimiter } from '../middleware/rateLimitMiddleware.js';
+import { authLimiter } from '../middlewares/rateLimitMiddleware.js';
 
 const router = express.Router();
 
