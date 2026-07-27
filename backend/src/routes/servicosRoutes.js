@@ -25,11 +25,17 @@ router.get('/', autenticar, async (req, res) => {
 router.get('/:id/clientes', autenticar, async (req, res) => {
   try {
     const { id } = req.params;
-    // Removido o campo 'email' que não existe na tabela clientes
+    
+    // Agora a busca pega tanto os clientes com o ID novo quanto os clientes antigos vinculados pelo nome
     const { rows } = await pool.query(
-      'SELECT id, nome, telefone, dia_vencimento FROM clientes WHERE servico_id = $1 AND deletado_em IS NULL ORDER BY nome ASC',
+      `SELECT id, nome, telefone, dia_vencimento 
+       FROM clientes 
+       WHERE (servico_id = $1 OR servico_contratado = (SELECT nome FROM servicos WHERE id = $1)) 
+       AND deletado_em IS NULL 
+       ORDER BY nome ASC`,
       [id]
     );
+    
     res.json({ data: rows });
   } catch (err) {
     console.error('Erro ao buscar clientes do serviço:', err);
