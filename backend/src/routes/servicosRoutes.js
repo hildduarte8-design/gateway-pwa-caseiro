@@ -115,16 +115,19 @@ router.delete('/:id', autenticar, exigirGestor, async (req, res) => {
   try {
     const { id } = req.params;
 
-    // Verificar se tem clientes usando este serviço
+    // Verificar se tem clientes usando este serviço (checando tanto servico_id quanto o nome caso tenham sido salvos como string antigamente)
     const clientesComServico = await pool.query(
-      'SELECT COUNT(*) as count FROM clientes WHERE servico_id = $1 AND deletado_em IS NULL',
+      `SELECT COUNT(*) as count FROM clientes 
+       WHERE (servico_id = $1 OR servico_contratado = (SELECT nome FROM servicos WHERE id = $1)) 
+       AND deletado_em IS NULL`,
       [id]
     );
 
-    if (parseInt(clientesComServico.rows[0].count) > 0) {
+    const totalVinculados = parseInt(clientesComServico.rows[0].count);
+
+    if (totalVinculados > 0) {
       return res.status(400).json({
-        erro: 'Não é possível deletar este serviço pois há clientes associados a ele',
-        clientesCount: parseInt(clientesComServico.rows[0].count)
+        erro: `Não é possível deletar este serviço pois há ${totalVinculados} cliente(s) ativo(s) associado(s) a ele.`
       });
     }
 
