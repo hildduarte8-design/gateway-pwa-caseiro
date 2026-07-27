@@ -20,6 +20,15 @@ interface ClienteAdmin {
   cpfCnpj?: string | null
   valorMensalidade?: number | string | null
   temCobrancaAtrasada?: boolean
+  servico_id?: number | null // Adicionado para suportar edição de serviço
+}
+
+// Nova interface para os Serviços
+interface Servico {
+  id: number
+  nome: string
+  preco: string | number
+  descricao?: string
 }
 
 interface TabClientesProps {
@@ -32,6 +41,8 @@ const BACKEND_URL = import.meta.env.VITE_API_URL || 'http://localhost:3333'
 
 export default function TabClientes({ token, onMensagem, onUpdateAnalytics }: TabClientesProps) {
   const [clientes, setClientes] = useState<ClienteAdmin[]>([])
+  // Novo estado para guardar os serviços disponíveis
+  const [servicos, setServicos] = useState<Servico[]>([])
   const [carregando, setCarregando] = useState(true)
   const [erro, setErro] = useState('')
   const [filtroBusca, setFiltroBusca] = useState('')
@@ -39,8 +50,10 @@ export default function TabClientes({ token, onMensagem, onUpdateAnalytics }: Ta
   const itensPorPagina = 5
   const [mostrarFormNovaConta, setMostrarFormNovaConta] = useState(false)
   const formRef = useRef<HTMLFormElement>(null)
+  
+  // Atualizado: mudamos servicoContratado para servicoId
   const [novaContaForm, setNovaContaForm] = useState({
-    nome: '', telefone: '', servicoContratado: '', diaVencimento: '', email: '',
+    nome: '', telefone: '', servicoId: '', diaVencimento: '', email: '',
     cpfCnpj: '', valorMensalidade: '',
   })
   const [criandoConta, setCriandoConta] = useState(false)
@@ -55,75 +68,78 @@ export default function TabClientes({ token, onMensagem, onUpdateAnalytics }: Ta
   const [notificandoId, setNotificandoId] = useState<number | null>(null)
   const [historicoCliente, setHistoricoCliente] = useState<{ id: number; nome: string } | null>(null)
 
-  // ============ BUSCA DE CLIENTES ============
-  const buscarClientes = async () => {
+  // ============ BUSCA DE CLIENTES E SERVIÇOS ============
+  const buscarDadosIniciais = async () => {
     setCarregando(true)
     setErro('')
     try {
-      const response = await fetch(`${BACKEND_URL}/api/admin/clientes`, {
+      // Busca Clientes
+      const resClientes = await fetch(`${BACKEND_URL}/api/admin/clientes`, {
         headers: { Authorization: `Bearer ${token}` },
       })
-      if (!response.ok) throw new Error('Falha ao carregar clientes')
-      const data = await response.json()
-      setClientes(data.data || [])
+      if (!resClientes.ok) throw new Error('Falha ao carregar clientes')
+      const dataClientes = await resClientes.json()
+      setClientes(dataClientes.data || [])
+
+      // Busca Serviços Dinâmicos
+      const resServicos = await fetch(`${BACKEND_URL}/api/servicos`, {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+      if (!resServicos.ok) throw new Error('Falha ao carregar serviços')
+      const dataServicos = await resServicos.json()
+      setServicos(dataServicos.data || [])
+
     } catch (err) {
-      console.error('Erro ao buscar clientes:', err)
-      setErro('Não foi possível carregar os clientes.')
+      console.error('Erro ao buscar dados:', err)
+      setErro('Não foi possível carregar os dados. Verifique a conexão.')
     } finally {
       setCarregando(false)
     }
   }
 
   useEffect(() => {
-    buscarClientes()
+    buscarDadosIniciais()
   }, [])
 
   // 🔧 AUTO-SCROLL inteligente quando abre formulário
-  // Usa scrollIntoView que funciona em qualquer contexto (window ou container)
   useEffect(() => {
-    if (!mostrarFormNovaConta || !formRef.current) {
-      console.log('[useEffect] Early return:', { mostrarFormNovaConta, formRefNull: !formRef.current })
-      return
-    }
-
-    console.log('[useEffect] Tentando scroll para formulário...')
+    if (!mostrarFormNovaConta || !formRef.current) return
 
     const doScroll = () => {
-      if (!formRef.current) {
-        console.log('[doScroll] formRef.current é null!')
-        return
-      }
-      
-      console.log('[doScroll] Chamando scrollIntoView...')
-      
-      // scrollIntoView funciona em qualquer contexto (window ou container scrollável)
-      formRef.current.scrollIntoView({
-        behavior: 'smooth',
-        block: 'start', // Alinha ao topo
-      })
-      
-      console.log('[doScroll] scrollIntoView chamado')
+      if (!formRef.current) return
+      formRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' })
     }
 
-    // Tenta logo, depois em 200ms, depois em 500ms pra garantir
-    console.log('[useEffect] Tentativa 1 (imediata)')
     doScroll()
-    
-    const timeout1 = setTimeout(() => {
-      console.log('[useEffect] Tentativa 2 (200ms)')
-      doScroll()
-    }, 200)
-    
-    const timeout2 = setTimeout(() => {
-      console.log('[useEffect] Tentativa 3 (500ms)')
-      doScroll()
-    }, 500)
+    const timeout1 = setTimeout(doScroll, 200)
+    const timeout2 = setTimeout(doScroll, 500)
 
     return () => {
       clearTimeout(timeout1)
       clearTimeout(timeout2)
     }
   }, [mostrarFormNovaConta])
+
+  // Função auxiliar para atualizar o valor da mensalidade ao escolher um serviço
+  const handleServicoChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    const servicoIdStr = e.target.value;
+    
+    // Se o usuário desmarcou o serviço
+    if (!servicoIdStr) {
+      setNovaContaForm({ ...novaContaForm, servicoId: '', valorMensalidade: '' })
+      return;
+    }
+
+    // Procura o serviço na lista pelo ID para pegar o preço
+    const servicoEscolhido = servicos.find(s => s.id === Number(servicoIdStr));
+    
+    setNovaContaForm({ 
+      ...novaContaForm, 
+      servicoId: servicoIdStr,
+      // Formata o preço do serviço escolhido para o input
+      valorMensalidade: servicoEscolhido ? formatarValor(servicoEscolhido.preco.toString()) : ''
+    })
+  }
 
  // ============ CRIAR CLIENTE ============
 const handleCriarConta = async (e: FormEvent) => {
@@ -138,7 +154,14 @@ const handleCriarConta = async (e: FormEvent) => {
         ? converterValorParaBackend(String(novaContaForm.valorMensalidade))
         : '',
       diaVencimento: novaContaForm.diaVencimento ? Number(novaContaForm.diaVencimento) : undefined,
+      // Adiciona o servico_id no payload se foi selecionado
+      servico_id: novaContaForm.servicoId ? Number(novaContaForm.servicoId) : null,
+      // Mantém a compatibilidade com o campo string caso necessário, pegando o nome
+      servicoContratado: novaContaForm.servicoId 
+        ? servicos.find(s => s.id === Number(novaContaForm.servicoId))?.nome 
+        : null
     }
+
     const response = await fetch(`${BACKEND_URL}/api/admin/clientes`, {
       method: 'POST',
       headers: {
@@ -147,11 +170,14 @@ const handleCriarConta = async (e: FormEvent) => {
       },
       body: JSON.stringify(payload),
     })
+
     if (!response.ok) {
       const errorText = await response.text()
       throw new Error(`Erro ao criar cliente (${response.status}): ${errorText}`)
     }
+
     const data = await response.json()
+
     if (data.data?.asaas?.erro) {
       onMensagem({
         tipo: 'erro',
@@ -162,17 +188,17 @@ const handleCriarConta = async (e: FormEvent) => {
     } else {
       onMensagem({ tipo: 'sucesso', texto: `Conta de "${novaContaForm.nome}" criada com sucesso!` })
     }
-   // Guarda os dados ANTES de resetar o form, para abrir o modal de convite do WhatsApp.
-   // O sistema não utiliza senhas, mas matrícula e token de acesso para o primeiro login.
-setConviteAberto({
-  nome: novaContaForm.nome,
-  telefone: novaContaForm.telefone,
-  matricula: data.data?.cliente?.matricula || '',
-  tokenAcesso: data.data?.tokenAcesso || '',
-})
-    setNovaContaForm({ nome: '', telefone: '', servicoContratado: '', diaVencimento: '', email: '', cpfCnpj: '', valorMensalidade: '' })
+
+    setConviteAberto({
+      nome: novaContaForm.nome,
+      telefone: novaContaForm.telefone,
+      matricula: data.data?.cliente?.matricula || '',
+      tokenAcesso: data.data?.tokenAcesso || '',
+    })
+    
+    setNovaContaForm({ nome: '', telefone: '', servicoId: '', diaVencimento: '', email: '', cpfCnpj: '', valorMensalidade: '' })
     setMostrarFormNovaConta(false)
-    await buscarClientes()
+    await buscarDadosIniciais()
     onUpdateAnalytics()
   } catch (err: any) {
     onMensagem({ tipo: 'erro', texto: err.message || 'Erro ao criar conta.' })
@@ -192,6 +218,8 @@ setConviteAberto({
         valorMensalidade: formEdicao.valorMensalidade
           ? converterValorParaBackend(String(formEdicao.valorMensalidade))
           : undefined,
+        // Garante que o servico_id seja enviado na edição
+        servico_id: formEdicao.servico_id ? Number(formEdicao.servico_id) : null,
       }
 
       const response = await fetch(`${BACKEND_URL}/api/admin/clientes/${clienteId}`, {
@@ -211,7 +239,7 @@ setConviteAberto({
       await response.json()
       onMensagem({ tipo: 'sucesso', texto: 'Cliente atualizado com sucesso!' })
       setEditandoId(null)
-      await buscarClientes()
+      await buscarDadosIniciais()
       onUpdateAnalytics()
     } catch (err: any) {
       onMensagem({ tipo: 'erro', texto: err.message || 'Erro ao salvar alterações.' })
@@ -242,7 +270,7 @@ setConviteAberto({
 
       await response.json()
       onMensagem({ tipo: 'sucesso', texto: `Cliente "${nome}" removido.` })
-      await buscarClientes()
+      await buscarDadosIniciais()
       onUpdateAnalytics()
     } catch (err: any) {
       onMensagem({ tipo: 'erro', texto: err.message || 'Erro ao remover cliente.' })
@@ -308,36 +336,35 @@ setConviteAberto({
   return (
     <div>
       {/* ============ BARRA DE AÇÕES ============ */}
-<div className="flex items-center justify-between mb-6 gap-4 flex-wrap">
-  <button
-    onClick={handleExportarCSV}
-    className="text-sm font-semibold text-emerald-600 dark:text-emerald-400 hover:text-emerald-800 dark:hover:text-emerald-300 transition-colors"
-  >
-    Exportar CSV
-  </button>
-  <div className="flex gap-3">
-    <button
-      onClick={buscarClientes}
-      disabled={carregando}
-      className="text-sm font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 dark:hover:text-indigo-300 transition-colors disabled:opacity-50"
-    >
-      🔄 Atualizar
-    </button>
-    {/* 🔧 QUICK WIN 1: Destaque no botão "Criar nova conta" */}
-    <button
-      onClick={() => setMostrarFormNovaConta(!mostrarFormNovaConta)}
-      className={`px-4 py-2 rounded-lg font-semibold text-sm transition-all ${
-        mostrarFormNovaConta
-          ? 'bg-gray-200 dark:bg-slate-700 text-gray-900 dark:text-white hover:bg-gray-300 dark:hover:bg-slate-600'
-          : 'bg-indigo-600 text-white hover:bg-indigo-700 shadow-lg shadow-indigo-500/50 dark:shadow-indigo-600/50 hover:scale-105'
-      }`}
-    >
-      {mostrarFormNovaConta ? '✕ Cancelar' : '➕ Criar nova conta'}
-    </button>
-  </div>
-</div>
+      <div className="flex items-center justify-between mb-6 gap-4 flex-wrap">
+        <button
+          onClick={handleExportarCSV}
+          className="text-sm font-semibold text-emerald-600 dark:text-emerald-400 hover:text-emerald-800 dark:hover:text-emerald-300 transition-colors"
+        >
+          Exportar CSV
+        </button>
+        <div className="flex gap-3">
+          <button
+            onClick={buscarDadosIniciais}
+            disabled={carregando}
+            className="text-sm font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 dark:hover:text-indigo-300 transition-colors disabled:opacity-50"
+          >
+            🔄 Atualizar
+          </button>
+          <button
+            onClick={() => setMostrarFormNovaConta(!mostrarFormNovaConta)}
+            className={`px-4 py-2 rounded-lg font-semibold text-sm transition-all ${
+              mostrarFormNovaConta
+                ? 'bg-gray-200 dark:bg-slate-700 text-gray-900 dark:text-white hover:bg-gray-300 dark:hover:bg-slate-600'
+                : 'bg-indigo-600 text-white hover:bg-indigo-700 shadow-lg shadow-indigo-500/50 dark:shadow-indigo-600/50 hover:scale-105'
+            }`}
+          >
+            {mostrarFormNovaConta ? '✕ Cancelar' : '➕ Criar nova conta'}
+          </button>
+        </div>
+      </div>
 
-     {/* ============ FORMULÁRIO DE CRIAÇÃO ============ */}
+      {/* ============ FORMULÁRIO DE CRIAÇÃO ============ */}
       {mostrarFormNovaConta && (
         <form ref={formRef} onSubmit={handleCriarConta} className="mb-6 p-4 bg-indigo-50 dark:bg-indigo-900/20 border-2 border-indigo-200 dark:border-indigo-800/50 rounded-lg space-y-3 transition-colors" style={{ scrollMarginTop: '120px' }}>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -362,7 +389,6 @@ setConviteAberto({
             </div>
             <div>
               <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1 text-sm">CPF/CNPJ</label>
-              {/* 🔧 QUICK WIN 3: Teclado numérico no CPF */}
               <input
                 inputMode="numeric"
                 value={novaContaForm.cpfCnpj}
@@ -371,6 +397,28 @@ setConviteAberto({
                 className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-base focus:border-indigo-500 focus:outline-none"
               />
             </div>
+            
+            {/* NOVO: Menu Select de Serviços */}
+            <div>
+              <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1 text-sm">Serviço Oferecido</label>
+              <select
+                value={novaContaForm.servicoId}
+                onChange={handleServicoChange}
+                className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-base focus:border-indigo-500 focus:outline-none"
+              >
+                <option value="">Selecione um serviço...</option>
+                {servicos.length > 0 ? (
+                  servicos.map(servico => (
+                    <option key={servico.id} value={servico.id}>
+                      {servico.nome} - R$ {servico.preco}
+                    </option>
+                  ))
+                ) : (
+                  <option value="" disabled>Nenhum serviço criado na aba de Serviços</option>
+                )}
+              </select>
+            </div>
+
             <div>
               <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1 text-sm">Valor Mensalidade (R$)</label>
               <input
@@ -378,7 +426,7 @@ setConviteAberto({
                 value={novaContaForm.valorMensalidade}
                 onChange={(e) => setNovaContaForm({ ...novaContaForm, valorMensalidade: formatarValor(e.target.value) })}
                 placeholder="0,00"
-                className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-base focus:border-indigo-500 focus:outline-none"
+                className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-base focus:border-indigo-500 focus:outline-none bg-gray-50 dark:bg-slate-900"
               />
             </div>
             <div>
@@ -404,14 +452,13 @@ setConviteAberto({
               />
             </div>
           </div>
-          {/* 🔧 QUICK WIN 2: Aumentar fonte nas instruções */}
-          <p className="text-sm text-gray-500 dark:text-gray-400 leading-relaxed">
+          <p className="text-sm text-gray-500 dark:text-gray-400 leading-relaxed mt-4">
             Preenchendo <strong>CPF/CNPJ, Valor Mensalidade e Dia de Vencimento</strong>, o sistema cria automaticamente uma assinatura recorrente no Asaas.
           </p>
           <p className="text-sm text-gray-500 dark:text-gray-400 leading-relaxed">
             Uma senha temporária será gerada automaticamente e enviada ao cliente pelo <strong>WhatsApp</strong>.
           </p>
-          <button type="submit" disabled={criandoConta} className="bg-indigo-600 hover:bg-indigo-700 text-white text-base font-semibold px-6 py-2 rounded-lg transition disabled:opacity-50 w-full">
+          <button type="submit" disabled={criandoConta} className="bg-indigo-600 hover:bg-indigo-700 text-white text-base font-semibold px-6 py-2 rounded-lg transition disabled:opacity-50 w-full mt-4">
             {criandoConta ? 'Criando...' : '➕ Criar Conta'}
           </button>
         </form>
@@ -462,12 +509,28 @@ setConviteAberto({
                         placeholder="(11) 99999-9999"
                         className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-base"
                       />
-                      <input
-                        value={formEdicao.servicoContratado || ''}
-                        onChange={(e) => setFormEdicao({ ...formEdicao, servicoContratado: e.target.value })}
-                        placeholder="Ex: Rastreamento Veicular"
+                      
+                      {/* NOVO: Menu Select de Serviços na Edição */}
+                      <select
+                        value={formEdicao.servico_id || ''}
+                        onChange={(e) => {
+                          const id = e.target.value;
+                          const servico = servicos.find(s => s.id === Number(id));
+                          setFormEdicao({
+                            ...formEdicao,
+                            servico_id: id ? Number(id) : undefined,
+                            servicoContratado: servico ? servico.nome : '',
+                            valorMensalidade: servico ? formatarValor(servico.preco.toString()) : formEdicao.valorMensalidade
+                          });
+                        }}
                         className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-base"
-                      />
+                      >
+                        <option value="">Selecione um serviço...</option>
+                        {servicos.map(s => (
+                          <option key={s.id} value={s.id}>{s.nome} - R$ {s.preco}</option>
+                        ))}
+                      </select>
+
                       <input
                         type="number"
                         min={1}
@@ -530,21 +593,21 @@ setConviteAberto({
                         📄 Cobranças
                       </button>
                       <MenuAcoesCliente
-  clienteId={cliente.id}
-  clienteNome={cliente.nome}
-  token={token}
-  statusCliente={cliente.statusCliente}
-  notificando={notificandoId === cliente.id}
-  subscription={cliente.subscription}
-  onNotificar={() => enviarAlertaManual(cliente.id, cliente.nome)}
-  onEditar={() => {
-    setEditandoId(cliente.id)
-    setFormEdicao(cliente)
-  }}
-  onRemover={() => removerCliente(cliente.id, cliente.nome)}
-  onReativarAssinatura={buscarClientes}
-  onReenviarAcesso={buscarClientes}
-/>
+                        clienteId={cliente.id}
+                        clienteNome={cliente.nome}
+                        token={token}
+                        statusCliente={cliente.statusCliente}
+                        notificando={notificandoId === cliente.id}
+                        subscription={cliente.subscription}
+                        onNotificar={() => enviarAlertaManual(cliente.id, cliente.nome)}
+                        onEditar={() => {
+                          setEditandoId(cliente.id)
+                          setFormEdicao(cliente)
+                        }}
+                        onRemover={() => removerCliente(cliente.id, cliente.nome)}
+                        onReativarAssinatura={buscarDadosIniciais}
+                        onReenviarAcesso={buscarDadosIniciais}
+                      />
                     </div>
                   </div>
                 )}
@@ -557,7 +620,7 @@ setConviteAberto({
               <button disabled={paginaAtual === 1} onClick={() => setPaginaAtual((p) => p - 1)} className="px-4 py-2 bg-indigo-50 text-indigo-600 rounded-lg disabled:opacity-50 hover:bg-indigo-100 transition-colors">
                 Anterior
               </button>
-              <span className="text-base font-bold text-gray-600">
+              <span className="text-base font-bold text-gray-600 flex items-center">
                 Pág {paginaAtual} de {totalPaginas}
               </span>
               <button disabled={paginaAtual === totalPaginas} onClick={() => setPaginaAtual((p) => p + 1)} className="px-4 py-2 bg-indigo-50 text-indigo-600 rounded-lg disabled:opacity-50 hover:bg-indigo-100 transition-colors">
@@ -578,16 +641,16 @@ setConviteAberto({
         />
       )}
 
-     {/* ============ MODAL: CONVITE VIA WHATSAPP ============ */}
+      {/* ============ MODAL: CONVITE VIA WHATSAPP ============ */}
       {conviteAberto && (
-  <ConviteWhatsAppModal
-    nome={conviteAberto.nome}
-    telefone={conviteAberto.telefone}
-    matricula={conviteAberto.matricula}
-    tokenAcesso={conviteAberto.tokenAcesso}
-    onClose={() => setConviteAberto(null)}
-  />
-)}
+        <ConviteWhatsAppModal
+          nome={conviteAberto.nome}
+          telefone={conviteAberto.telefone}
+          matricula={conviteAberto.matricula}
+          tokenAcesso={conviteAberto.tokenAcesso}
+          onClose={() => setConviteAberto(null)}
+        />
+      )}
     </div>
   )
 }
