@@ -20,6 +20,22 @@ router.get('/', autenticar, async (req, res) => {
   }
 });
 
+// ============ LISTAR CLIENTES DE UM SERVIÇO ESPECÍFICO ============
+// GET /api/servicos/:id/clientes
+router.get('/:id/clientes', autenticar, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { rows } = await pool.query(
+      'SELECT id, nome, telefone, email, dia_vencimento FROM clientes WHERE servico_id = $1 AND deletado_em IS NULL ORDER BY nome ASC',
+      [id]
+    );
+    res.json({ data: rows });
+  } catch (err) {
+    console.error('Erro ao buscar clientes do serviço:', err);
+    res.status(500).json({ erro: 'Erro ao buscar clientes do serviço' });
+  }
+});
+
 // ============ LISTAR TODOS (INCLUINDO INATIVOS) ============
 // GET /api/servicos/todos
 router.get('/todos', autenticar, async (req, res) => {
