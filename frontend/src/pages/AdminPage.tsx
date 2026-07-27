@@ -183,8 +183,8 @@ export default function AdminPage() {
 
         {abaAtiva === 'servicos' && (
   <TabServicos
-    token={token}
-    onMensagem={onMensagem}
+    token={token || ''}
+    onMensagem={setMensagem}
     BACKEND_URL={BACKEND_URL}
   />
 )}
