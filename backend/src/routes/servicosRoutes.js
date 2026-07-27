@@ -48,7 +48,7 @@ router.post('/', autenticar, exigirGestor, async (req, res) => {
     const { nome, preco, descricao } = validacao.data;
 
     // Verificar se serviço com mesmo nome já existe
-    const existente = await pool.query('SELECT id FROM servicos WHERE nome = $1', [nome]);
+    const existente = await pool.query('SELECT id FROM servicos WHERE nome = $1 AND ativo = true', [nome]);
     if (existente.rows.length > 0) {
       return res.status(400).json({ erro: 'Serviço com este nome já existe' });
     }
@@ -84,9 +84,8 @@ router.put('/:id', autenticar, exigirGestor, async (req, res) => {
 
     // Verificar se nome já existe (outro serviço)
     const existente = await pool.query(
-      'SELECT id FROM servicos WHERE nome = $1 AND id != $2',
-      [nome, id]
-    );
+  'SELECT id FROM servicos WHERE nome = $1 AND id != $2 AND ativo = true',
+  [nome, id]
     if (existente.rows.length > 0) {
       return res.status(400).json({ erro: 'Outro serviço com este nome já existe' });
     }
