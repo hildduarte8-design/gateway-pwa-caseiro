@@ -5,6 +5,7 @@ import MenuAcoesCliente from './MenuAcoesCliente'
 import HistoricoCobrancasModal from './HistoricoCobrancasModal'
 import ConviteWhatsAppModal from './ConviteWhatsAppModal'
 import EmptyState from './EmptyState'
+import { PerfilCliente } from './PerfilCliente';
 
 interface ClienteAdmin {
   id: number
