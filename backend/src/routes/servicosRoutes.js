@@ -25,8 +25,9 @@ router.get('/', autenticar, async (req, res) => {
 router.get('/:id/clientes', autenticar, async (req, res) => {
   try {
     const { id } = req.params;
+    // Removido o campo 'email' que não existe na tabela clientes
     const { rows } = await pool.query(
-      'SELECT id, nome, telefone, email, dia_vencimento FROM clientes WHERE servico_id = $1 AND deletado_em IS NULL ORDER BY nome ASC',
+      'SELECT id, nome, telefone, dia_vencimento FROM clientes WHERE servico_id = $1 AND deletado_em IS NULL ORDER BY nome ASC',
       [id]
     );
     res.json({ data: rows });
