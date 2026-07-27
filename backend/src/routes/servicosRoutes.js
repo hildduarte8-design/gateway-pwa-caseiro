@@ -20,7 +20,7 @@ router.get('/', autenticar, async (req, res) => {
 
 // ============ LISTAR TODOS (INCLUINDO INATIVOS) ============
 // GET /api/servicos/todos
-router.get('/todos', verificarToken, async (req, res) => {
+router.get('/todos', autenticar, async (req, res) => {
   try {
     const result = await pool.query(
       'SELECT id, nome, preco, descricao, ativo, criado_em FROM servicos ORDER BY criado_em DESC'
@@ -34,7 +34,7 @@ router.get('/todos', verificarToken, async (req, res) => {
 
 // ============ CRIAR SERVIÇO ============
 // POST /api/servicos
-router.post('/', verificarToken, async (req, res) => {
+router.post('/', autenticar, async (req, res) => {
   try {
     const { nome, preco, descricao } = req.body;
 
@@ -67,7 +67,7 @@ router.post('/', verificarToken, async (req, res) => {
 
 // ============ EDITAR SERVIÇO ============
 // PUT /api/servicos/:id
-router.put('/:id', verificarToken, async (req, res) => {
+router.put('/:id', autenticar, async (req, res) => {
   try {
     const { id } = req.params;
     const { nome, preco, descricao, ativo } = req.body;
@@ -108,7 +108,7 @@ router.put('/:id', verificarToken, async (req, res) => {
 
 // ============ DELETAR SERVIÇO (soft-delete) ============
 // DELETE /api/servicos/:id
-router.delete('/:id', verificarToken, async (req, res) => {
+router.delete('/:id', autenticar, async (req, res) => {
   try {
     const { id } = req.params;
 
