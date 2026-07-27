@@ -6,7 +6,7 @@ const router = express.Router();
 
 // ============ LISTAR TODOS OS SERVIÇOS (ATIVOS) ============
 // GET /api/servicos
-router.get('/', verificarToken, async (req, res) => {
+router.get('/', autenticar, async (req, res) => {
   try {
     const result = await pool.query(
       'SELECT id, nome, preco, descricao, ativo, criado_em FROM servicos WHERE ativo = true ORDER BY criado_em DESC'
