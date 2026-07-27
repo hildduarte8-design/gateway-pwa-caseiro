@@ -14,6 +14,7 @@ interface Cliente {
   valorMensalidade?: number | string | null;
   valor_mensalidade?: number | string | null;
   criado_em?: string;
+  asaasCustomerId?: string | null;
 }
 
 interface PerfilClienteProps {
@@ -24,79 +25,155 @@ interface PerfilClienteProps {
 }
 
 export const PerfilCliente: React.FC<PerfilClienteProps> = ({ cliente, onVoltar, token, BACKEND_URL }) => {
-  const [carregandoFaturas, setCarregandoFaturas] = useState(false);
+  const [faturas, setFaturas] = useState<any[]>([]);
+  const [carregandoFaturas, setCarregandoFaturas] = useState(true);
 
-  // Exemplo de uso futuro para o Asaas (mantém o token e BACKEND_URL úteis para o TypeScript)
+  // Exemplo de busca de faturas do Asaas para preencher os dados reais no futuro
   useEffect(() => {
-    if (!token || !BACKEND_URL) return;
-    setCarregandoFaturas(false);
-  }, [cliente.id, token, BACKEND_URL]);
+    const buscarFaturasAsaas = async () => {
+      if (!cliente.asaasCustomerId) {
+        setCarregandoFaturas(false);
+        return;
+      }
+      try {
+        // Rota que criaremos no backend em breve para buscar o financeiro do Asaas deste cliente
+        const res = await fetch(`${BACKEND_URL}/api/admin/clientes/${cliente.id}/faturas`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        if (res.ok) {
+          const data = await res.json();
+          setFaturas(data.data || []);
+        }
+      } catch (err) {
+        console.error('Erro ao buscar faturas:', err);
+      } finally {
+        setCarregandoFaturas(false);
+      }
+    };
+    buscarFaturasAsaas();
+  }, [cliente.id, cliente.asaasCustomerId, token, BACKEND_URL]);
 
   const dataEntrada = cliente.criado_em ? new Date(cliente.criado_em).toLocaleDateString('pt-BR') : '—';
   const servicoNome = cliente.servicoContratado || cliente.servico_contratado || 'Personalizado';
   const vencimento = cliente.diaVencimento || cliente.dia_vencimento || '—';
-  const valor = cliente.valorMensalidade || cliente.valor_mensalidade || 0;
+  const valor = Number(cliente.valorMensalidade || cliente.valor_mensalidade || 0);
+
+  // Cálculos gerenciais baseados nas faturas reais ou estimadas
+  const faturasPagas = faturas.filter(f => f.status === 'RECEIVED' || f.status === 'CONFIRMED');
+  const totalPagoLTV = faturasPagas.reduce((acc, f) => acc + (f.value || valor), 0);
 
   return (
-    <div className="space-y-6 animate-fade-in">
-      {/* Botão Voltar */}
-      <button 
-        onClick={onVoltar}
-        className="flex items-center gap-2 text-indigo-600 dark:text-indigo-400 font-semibold hover:text-indigo-800 transition"
-      >
-        ⬅️ Voltar para a lista
-      </button>
+    <div className="space-y-6 pb-12 animate-fade-in">
+      {/* Barra de Navegação Superior da Página */}
+      <div className="flex items-center justify-between bg-white dark:bg-slate-800 p-4 rounded-xl shadow-sm border border-gray-200 dark:border-slate-700">
+        <button 
+          onClick={onVoltar}
+          className="flex items-center gap-2 text-indigo-600 dark:text-indigo-400 font-bold hover:text-indigo-800 transition"
+        >
+          ⬅️ Voltar para a lista de clientes
+        </button>
+        <span className="text-xs font-semibold px-3 py-1 bg-indigo-50 dark:bg-indigo-900/40 text-indigo-600 dark:text-indigo-300 rounded-full">
+          Painel de Gestão do Cliente
+        </span>
+      </div>
 
-      {/* Cabeçalho do Cliente */}
-      <div className="bg-white dark:bg-slate-800 rounded-xl p-6 shadow-sm border border-gray-200 dark:border-slate-700 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+      {/* 1. Cabeçalho (Header) Principal */}
+      <div className="bg-gradient-to-r from-indigo-900 to-slate-900 text-white rounded-2xl p-6 shadow-lg flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-          <h2 className="text-3xl font-bold text-gray-900 dark:text-white">{cliente.nome}</h2>
-          <p className="text-gray-500 dark:text-gray-400 mt-1">
-            📧 {cliente.email || 'Sem e-mail'} | 📞 {cliente.telefone || 'Não informado'}
+          <h2 className="text-3xl font-extrabold tracking-tight">{cliente.nome}</h2>
+          <p className="text-indigo-200 mt-1 text-sm md:text-base">
+            📧 {cliente.email || 'Sem e-mail cadastrado'} | 📞 {cliente.telefone || 'Não informado'}
           </p>
         </div>
-        <div className="flex gap-2">
-          <span className="bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-400 px-4 py-2 rounded-lg font-bold">
-            🟢 Ativo
+        <div className="flex items-center gap-3">
+          <span className="bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 px-4 py-2 rounded-xl font-bold text-sm flex items-center gap-2 shadow-sm">
+            🟢 Cliente Ativo
           </span>
         </div>
       </div>
 
-      {/* Cards de Resumo */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+      {/* 2. Cards de Resumo (Visão Gerencial / Raio-X) */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-white dark:bg-slate-800 p-5 rounded-xl shadow-sm border border-gray-200 dark:border-slate-700">
-          <p className="text-sm text-gray-500 dark:text-gray-400 font-semibold mb-1">🗓️ Cliente Desde</p>
-          <p className="text-xl font-bold text-gray-900 dark:text-white">{dataEntrada}</p>
+          <p className="text-xs font-bold uppercase tracking-wider text-gray-400 mb-1">🗓️ Cliente Desde</p>
+          <p className="text-2xl font-bold text-gray-900 dark:text-white">{dataEntrada}</p>
         </div>
+
         <div className="bg-white dark:bg-slate-800 p-5 rounded-xl shadow-sm border border-gray-200 dark:border-slate-700">
-          <p className="text-sm text-gray-500 dark:text-gray-400 font-semibold mb-1">📦 Serviço Atual</p>
-          <p className="text-xl font-bold text-gray-900 dark:text-white">{servicoNome}</p>
+          <p className="text-xs font-bold uppercase tracking-wider text-gray-400 mb-1">📦 Serviço Ativo</p>
+          <p className="text-2xl font-bold text-gray-900 dark:text-white truncate">{servicoNome}</p>
+          <p className="text-xs text-indigo-600 dark:text-indigo-400 font-semibold mt-1">R$ {valor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })} / mês</p>
         </div>
+
         <div className="bg-white dark:bg-slate-800 p-5 rounded-xl shadow-sm border border-gray-200 dark:border-slate-700">
-          <p className="text-sm text-gray-500 dark:text-gray-400 font-semibold mb-1">📅 Vencimento</p>
-          <p className="text-xl font-bold text-gray-900 dark:text-white">Dia {vencimento}</p>
+          <p className="text-xs font-bold uppercase tracking-wider text-gray-400 mb-1">✅ Faturas Pagas</p>
+          <p className="text-2xl font-bold text-emerald-600 dark:text-emerald-400">{faturasPagas.length} mensalidade(s)</p>
         </div>
+
         <div className="bg-white dark:bg-slate-800 p-5 rounded-xl shadow-sm border border-gray-200 dark:border-slate-700">
-          <p className="text-sm text-gray-500 dark:text-gray-400 font-semibold mb-1">💰 Mensalidade</p>
-          <p className="text-xl font-bold text-indigo-600 dark:text-indigo-400">
-            R$ {Number(valor || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+          <p className="text-xs font-bold uppercase tracking-wider text-gray-400 mb-1">💰 LTV (Total Gerado)</p>
+          <p className="text-2xl font-bold text-indigo-600 dark:text-indigo-400">
+            R$ {totalPagoLTV.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
           </p>
         </div>
       </div>
 
-      {/* Bloco de Mensalidades (Asaas) */}
-      <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-gray-200 dark:border-slate-700 overflow-hidden">
-        <div className="p-5 border-b border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-900/50">
-          <h3 className="text-lg font-bold text-gray-900 dark:text-white">📄 Histórico Financeiro (Asaas)</h3>
-          <p className="text-sm text-gray-500 mt-1">Faturas e cobranças vinculadas a este cliente.</p>
+      {/* 3. O Corpo da Página (Layout Dividido: Cadastrais à esquerda, Financeiro à direita/inferior) */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        
+        {/* Bloco Esquerdo: Dados Cadastrais e Configurações */}
+        <div className="bg-white dark:bg-slate-800 p-6 rounded-xl shadow-sm border border-gray-200 dark:border-slate-700 space-y-4 lg:col-span-1">
+          <h3 className="text-lg font-bold text-gray-900 dark:text-white border-b border-gray-100 dark:border-slate-700 pb-3">
+            📋 Dados Cadastrais
+          </h3>
+          
+          <div className="space-y-3 text-sm">
+            <div>
+              <span className="block text-gray-400 text-xs font-semibold">CPF / CNPJ</span>
+              <span className="font-medium text-gray-800 dark:text-gray-200">{cliente.cpfCnpj || cliente.cpf_cnpj || 'Não informado'}</span>
+            </div>
+            <div>
+              <span className="block text-gray-400 text-xs font-semibold">Dia de Vencimento</span>
+              <span className="font-medium text-gray-800 dark:text-gray-200">Todo dia {vencimento}</span>
+            </div>
+            <div>
+              <span className="block text-gray-400 text-xs font-semibold">ID Asaas Customer</span>
+              <span className="font-mono text-xs text-gray-500 truncate block">{cliente.asaasCustomerId || 'Não integrado'}</span>
+            </div>
+          </div>
         </div>
-        <div className="p-8 text-center">
-          {carregandoFaturas ? (
-            <p className="text-gray-500">⏳ Buscando faturas no Asaas...</p>
-          ) : (
-            <p className="text-gray-400 italic">Nenhuma fatura listada no momento.</p>
-          )}
+
+        {/* Bloco Direito: A Máquina Financeira (Asaas) */}
+        <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-gray-200 dark:border-slate-700 overflow-hidden lg:col-span-2 flex flex-col">
+          <div className="p-6 border-b border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-900/50 flex justify-between items-center">
+            <div>
+              <h3 className="text-lg font-bold text-gray-900 dark:text-white">📄 Histórico de Faturas (Asaas)</h3>
+              <p className="text-xs text-gray-500 mt-0.5">Acompanhe os pagamentos e gere links de cobrança manual.</p>
+            </div>
+          </div>
+
+          <div className="p-6 flex-1 flex flex-col justify-center items-center">
+            {carregandoFaturas ? (
+              <p className="text-sm text-gray-500">⏳ Consultando Asaas...</p>
+            ) : faturas.length === 0 ? (
+              <div className="text-center py-6">
+                <p className="text-gray-500 italic text-sm mb-1">Nenhuma fatura encontrada para este cliente no momento.</p>
+                <p className="text-xs text-gray-400">As cobranças recorrentes geradas no Asaas aparecerão listadas aqui.</p>
+              </div>
+            ) : (
+              <div className="w-full space-y-2">
+                {/* Tabela de faturas será renderizada aqui quando integrada */}
+              </div>
+            )}
+          </div>
         </div>
+
+      </div>
+
+      {/* 4. Seção Futura / Expansões (Anotações, Logs, etc.) */}
+      <div className="bg-white dark:bg-slate-800 p-6 rounded-xl shadow-sm border border-gray-200 dark:border-slate-700">
+        <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-2">📝 Anotações e Histórico Interno</h3>
+        <p className="text-sm text-gray-400 italic">Espaço reservado para futuras anotações sobre o cliente (ex: recados, combinações de pagamento, etc).</p>
       </div>
     </div>
   );
