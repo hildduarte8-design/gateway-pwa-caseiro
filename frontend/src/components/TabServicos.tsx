@@ -292,14 +292,13 @@ export const TabServicos: React.FC<TabServicosProps> = ({ token, onMensagem, BAC
                 Preço (R$)
               </label>
               <input
-                type="number"
-                inputMode="decimal"
-                step="0.01"
-                required
-                value={formServico.preco}
-                onChange={(e) => setFormServico({ ...formServico, preco: e.target.value })}
-                className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg focus:border-yellow-500 focus:outline-none"
-              />
+  type="text"
+  inputMode="numeric"
+  value={novoServicoForm.preco}
+  onChange={(e) => setNovoServicoForm({ ...novoServicoForm, preco: formatarValor(e.target.value) })}
+  placeholder="0,00"
+  className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-base focus:border-indigo-500 focus:outline-none"
+/>
             </div>
           </div>
           <div>
