@@ -420,15 +420,22 @@ const handleCriarConta = async (e: FormEvent) => {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1 text-sm">Valor Mensalidade (R$)</label>
-              <input
-                inputMode="decimal"
-                value={novaContaForm.valorMensalidade}
-                onChange={(e) => setNovaContaForm({ ...novaContaForm, valorMensalidade: formatarValor(e.target.value) })}
-                placeholder="0,00"
-                className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-base focus:border-indigo-500 focus:outline-none bg-gray-50 dark:bg-slate-900"
-              />
-            </div>
+  <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1 text-sm">
+    Valor Mensalidade (R$) {novaContaForm.servicoId && <span className="text-indigo-600 font-normal">(Definido pelo serviço)</span>}
+  </label>
+  <input
+    inputMode="decimal"
+    value={novaContaForm.valorMensalidade}
+    onChange={(e) => setNovaContaForm({ ...novaContaForm, valorMensalidade: formatarValor(e.target.value) })}
+    placeholder="0,00"
+    disabled={!!novaContaForm.servicoId}
+    className={`w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 rounded-lg text-base focus:border-indigo-500 focus:outline-none ${
+      novaContaForm.servicoId 
+        ? 'bg-gray-100 dark:bg-slate-900 text-gray-500 cursor-not-allowed opacity-80' 
+        : 'bg-white dark:bg-slate-800 text-gray-900 dark:text-white'
+    }`}
+  />
+</div>
             <div>
               <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1 text-sm">Dia de Vencimento</label>
               <input
