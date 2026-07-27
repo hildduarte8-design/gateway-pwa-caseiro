@@ -1,6 +1,8 @@
+// backend/src/routes/servicosRoutes.js
 import express from 'express';
 import { pool } from '../db.js';
-import { autenticar } from '../middlewares/authMiddleware.js';
+import { autenticar, exigirGestor, registrarLog } from '../middlewares/authMiddleware.js';
+import { servicoSchema } from '../validations/servicoSchema.js';
 
 const router = express.Router();
 
@@ -34,18 +36,16 @@ router.get('/todos', autenticar, async (req, res) => {
 
 // ============ CRIAR SERVIÇO ============
 // POST /api/servicos
-router.post('/', autenticar, async (req, res) => {
+router.post('/', autenticar, exigirGestor, async (req, res) => {
   try {
-    const { nome, preco, descricao } = req.body;
-
-    // Validação
-    if (!nome || !preco) {
-      return res.status(400).json({ erro: 'Nome e preço são obrigatórios' });
+    // Validação com Zod mantendo o padrão claro
+    const validacao = servicoSchema.safeParse(req.body);
+    if (!validacao.success) {
+      const primeiroErro = validacao.error.errors[0]?.message || 'Dados inválidos';
+      return res.status(400).json({ erro: primeiroErro });
     }
 
-    if (isNaN(preco) || preco <= 0) {
-      return res.status(400).json({ erro: 'Preço deve ser um número maior que 0' });
-    }
+    const { nome, preco, descricao } = validacao.data;
 
     // Verificar se serviço com mesmo nome já existe
     const existente = await pool.query('SELECT id FROM servicos WHERE nome = $1', [nome]);
@@ -55,8 +55,10 @@ router.post('/', autenticar, async (req, res) => {
 
     const result = await pool.query(
       'INSERT INTO servicos (nome, preco, descricao, ativo) VALUES ($1, $2, $3, true) RETURNING id, nome, preco, descricao, ativo, criado_em',
-      [nome, parseFloat(preco), descricao || null]
+      [nome, preco, descricao || null]
     );
+
+    await registrarLog(req.user.userId, `Criou serviço: ${nome}`, 'servico_criado', null);
 
     res.status(201).json({ data: result.rows[0] });
   } catch (err) {
@@ -67,19 +69,18 @@ router.post('/', autenticar, async (req, res) => {
 
 // ============ EDITAR SERVIÇO ============
 // PUT /api/servicos/:id
-router.put('/:id', autenticar, async (req, res) => {
+router.put('/:id', autenticar, exigirGestor, async (req, res) => {
   try {
     const { id } = req.params;
-    const { nome, preco, descricao, ativo } = req.body;
 
-    // Validação
-    if (!nome || !preco) {
-      return res.status(400).json({ erro: 'Nome e preço são obrigatórios' });
+    // Validação com Zod
+    const validacao = servicoSchema.safeParse(req.body);
+    if (!validacao.success) {
+      const primeiroErro = validacao.error.errors[0]?.message || 'Dados inválidos';
+      return res.status(400).json({ erro: primeiroErro });
     }
 
-    if (isNaN(preco) || preco <= 0) {
-      return res.status(400).json({ erro: 'Preço deve ser um número maior que 0' });
-    }
+    const { nome, preco, descricao, ativo } = validacao.data;
 
     // Verificar se nome já existe (outro serviço)
     const existente = await pool.query(
@@ -92,12 +93,14 @@ router.put('/:id', autenticar, async (req, res) => {
 
     const result = await pool.query(
       'UPDATE servicos SET nome = $1, preco = $2, descricao = $3, ativo = $4, atualizado_em = NOW() WHERE id = $5 RETURNING id, nome, preco, descricao, ativo, criado_em',
-      [nome, parseFloat(preco), descricao || null, ativo !== false, id]
+      [nome, preco, descricao || null, ativo !== false, id]
     );
 
     if (result.rows.length === 0) {
       return res.status(404).json({ erro: 'Serviço não encontrado' });
     }
+
+    await registrarLog(req.user.userId, `Editou serviço ID ${id}`, 'servico_editado', null);
 
     res.json({ data: result.rows[0] });
   } catch (err) {
@@ -108,7 +111,7 @@ router.put('/:id', autenticar, async (req, res) => {
 
 // ============ DELETAR SERVIÇO (soft-delete) ============
 // DELETE /api/servicos/:id
-router.delete('/:id', autenticar, async (req, res) => {
+router.delete('/:id', autenticar, exigirGestor, async (req, res) => {
   try {
     const { id } = req.params;
 
@@ -134,6 +137,8 @@ router.delete('/:id', autenticar, async (req, res) => {
     if (result.rows.length === 0) {
       return res.status(404).json({ erro: 'Serviço não encontrado' });
     }
+
+    await registrarLog(req.user.userId, `Desativou serviço ID ${id}`, 'servico_removido', null);
 
     res.json({ data: { message: 'Serviço deletado com sucesso', servico: result.rows[0] } });
   } catch (err) {
