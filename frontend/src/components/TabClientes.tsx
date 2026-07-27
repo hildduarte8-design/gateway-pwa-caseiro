@@ -574,7 +574,7 @@ export default function TabClientes({ token, onMensagem, onUpdateAnalytics }: Ta
                             className="p-2 text-indigo-600 hover:text-indigo-800 dark:text-indigo-400 dark:hover:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/40 rounded-lg transition"
                             title="Ver Perfil Completo"
                           >
-                            ➡️
+                            ➡️ Ver perfil completo
                           </button>
 
                           <button
