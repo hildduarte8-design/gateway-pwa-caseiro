@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { formatarValor, converterValorParaBackend } from '../utils/formatters';
 
 interface Servico {
   id: number;
@@ -60,6 +61,9 @@ export const TabServicos: React.FC<TabServicosProps> = ({ token, onMensagem, BAC
     }
 
     try {
+      // Converte o valor formatado (ex: "57,90") para formato numérico do backend (57.90)
+      const precoNumerico = Number(converterValorParaBackend(formServico.preco));
+
       const response = await fetch(`${BACKEND_URL}/api/servicos`, {
         method: 'POST',
         headers: {
@@ -68,7 +72,7 @@ export const TabServicos: React.FC<TabServicosProps> = ({ token, onMensagem, BAC
         },
         body: JSON.stringify({
           nome: formServico.nome,
-          preco: parseFloat(formServico.preco),
+          preco: precoNumerico,
           descricao: formServico.descricao || null,
         }),
       });
@@ -96,6 +100,8 @@ export const TabServicos: React.FC<TabServicosProps> = ({ token, onMensagem, BAC
     }
 
     try {
+      const precoNumerico = Number(converterValorParaBackend(formServico.preco));
+
       const response = await fetch(`${BACKEND_URL}/api/servicos/${id}`, {
         method: 'PUT',
         headers: {
@@ -104,7 +110,7 @@ export const TabServicos: React.FC<TabServicosProps> = ({ token, onMensagem, BAC
         },
         body: JSON.stringify({
           nome: formServico.nome,
-          preco: parseFloat(formServico.preco),
+          preco: precoNumerico,
           descricao: formServico.descricao || null,
           ativo: true,
         }),
@@ -151,7 +157,7 @@ export const TabServicos: React.FC<TabServicosProps> = ({ token, onMensagem, BAC
     setEditando(servico.id);
     setFormServico({
       nome: servico.nome,
-      preco: servico.preco.toString(),
+      preco: formatarValor(servico.preco.toString()),
       descricao: servico.descricao || '',
     });
   };
@@ -220,13 +226,12 @@ export const TabServicos: React.FC<TabServicosProps> = ({ token, onMensagem, BAC
                 Preço (R$)
               </label>
               <input
-                type="number"
-                inputMode="decimal"
-                step="0.01"
+                type="text"
+                inputMode="numeric"
                 required
-                placeholder="200,00"
+                placeholder="0,00"
                 value={formServico.preco}
-                onChange={(e) => setFormServico({ ...formServico, preco: e.target.value })}
+                onChange={(e) => setFormServico({ ...formServico, preco: formatarValor(e.target.value) })}
                 className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg focus:border-indigo-500 focus:outline-none"
               />
             </div>
@@ -292,13 +297,14 @@ export const TabServicos: React.FC<TabServicosProps> = ({ token, onMensagem, BAC
                 Preço (R$)
               </label>
               <input
-  type="text"
-  inputMode="numeric"
-  value={novoServicoForm.preco}
-  onChange={(e) => setNovoServicoForm({ ...novoServicoForm, preco: formatarValor(e.target.value) })}
-  placeholder="0,00"
-  className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-base focus:border-indigo-500 focus:outline-none"
-/>
+                type="text"
+                inputMode="numeric"
+                required
+                value={formServico.preco}
+                onChange={(e) => setFormServico({ ...formServico, preco: formatarValor(e.target.value) })}
+                placeholder="0,00"
+                className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-base focus:border-indigo-500 focus:outline-none"
+              />
             </div>
           </div>
           <div>
@@ -341,8 +347,8 @@ export const TabServicos: React.FC<TabServicosProps> = ({ token, onMensagem, BAC
               <div className="flex-1">
                 <h3 className="text-lg font-semibold text-gray-900 dark:text-white">{servico.nome}</h3>
                 <p className="text-2xl font-bold text-indigo-600 dark:text-indigo-400">
-  R$ {Number(servico.preco || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-</p>
+                  R$ {Number(servico.preco || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                </p>
                 {servico.descricao && (
                   <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">{servico.descricao}</p>
                 )}
