@@ -13,6 +13,7 @@ import {
   registrarUsuario,
 } from '../services/authService.js';
 import { pool } from '../db.js';
+import { authLimiter } from '../middleware/rateLimitMiddleware.js';
 
 const router = express.Router();
 
