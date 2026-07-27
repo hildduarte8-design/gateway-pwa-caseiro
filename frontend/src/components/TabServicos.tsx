@@ -341,7 +341,7 @@ export const TabServicos: React.FC<TabServicosProps> = ({ token, onMensagem, BAC
             >
               <div className="flex-1">
                 <h3 className="text-lg font-semibold text-gray-900 dark:text-white">{servico.nome}</h3>
-                <p className="text-2xl font-bold text-indigo-600 dark:text-indigo-400">R$ {servico.preco.toFixed(2)}</p>
+                <p className="text-2xl font-bold text-indigo-600 dark:text-indigo-400">R$ {Number(servico.preco || 0).toFixed(2)}</p>
                 {servico.descricao && (
                   <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">{servico.descricao}</p>
                 )}
