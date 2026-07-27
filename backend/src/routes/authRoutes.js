@@ -1,26 +1,26 @@
 // backend/src/routes/authRoutes.js
 import express from 'express';
-import { loginLimiter, publicoLimiter, upload } from '../middlewares/security.js';
+// Removidos os limiters antigos de security.js. O upload foi mantido.
+import { upload } from '../middlewares/security.js'; 
 import { autenticar } from '../middlewares/authMiddleware.js';
 import {
   loginUsuario,
-  verificarToken,
   atualizarFotoPerfil,
   trocarSenha,
   definirSenhaComToken,
   gerarTokenRecuperacao,
   redefinirSenhaComToken,
-  registrarUsuario,
 } from '../services/authService.js';
 import { pool } from '../db.js';
+// Importação do nosso novo middleware de segurança
 import { authLimiter } from '../middleware/rateLimitMiddleware.js';
 
 const router = express.Router();
 
 // ============ ROTAS PÚBLICAS (sem autenticação) ============
 
-// LOGIN
-router.post('/login', loginLimiter, async (req, res) => {
+// LOGIN (Protegido por Rate Limit: máx 10 tentativas a cada 15 min por IP)
+router.post('/login', authLimiter, async (req, res) => {
   try {
     const { email, senha } = req.body;
     if (!email || !senha) {
@@ -42,8 +42,8 @@ router.post('/login', loginLimiter, async (req, res) => {
   }
 });
 
-// ESQUECI SENHA
-router.post('/esqueci-senha', publicoLimiter, async (req, res) => {
+// ESQUECI SENHA (Protegido contra envio massivo de e-mails de recuperação)
+router.post('/esqueci-senha', authLimiter, async (req, res) => {
   try {
     const { email } = req.body;
     if (!email) {
@@ -63,7 +63,7 @@ router.post('/esqueci-senha', publicoLimiter, async (req, res) => {
 });
 
 // DEFINIR SENHA INICIAL (via token de primeiro acesso)
-router.post('/definir-senha-inicial', publicoLimiter, async (req, res) => {
+router.post('/definir-senha-inicial', authLimiter, async (req, res) => {
   try {
     const { token, novaSenha } = req.body;
     if (!token || !novaSenha) {
@@ -79,7 +79,7 @@ router.post('/definir-senha-inicial', publicoLimiter, async (req, res) => {
 });
 
 // REDEFINIR SENHA (via token de recuperação)
-router.post('/redefinir-senha', publicoLimiter, async (req, res) => {
+router.post('/redefinir-senha', authLimiter, async (req, res) => {
   try {
     const { token, novaSenha } = req.body;
     if (!token || !novaSenha) {
