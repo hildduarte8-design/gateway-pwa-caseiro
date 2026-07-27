@@ -220,8 +220,14 @@ export const TabServicos: React.FC<TabServicosProps> = ({ token, onMensagem, BAC
               </div>
 
               {servicoExpandido === servico.id && (
-                <ListaClientesServico servicoId={servico.id} token={token} BACKEND_URL={BACKEND_URL} />
-              )}
+  <ListaClientesServico 
+    servicoId={servico.id} 
+    servicoNome={servico.nome}
+    token={token} 
+    BACKEND_URL={BACKEND_URL} 
+    onClose={() => setServicoExpandido(null)}
+  />
+)}
             </div>
           ))}
         </div>
