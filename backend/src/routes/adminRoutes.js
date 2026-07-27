@@ -7,11 +7,13 @@ import { criarClienteComUsuario, listarClientes, editarCliente, removerCliente, 
 import { criarClienteSchema } from '../validations/clienteSchema.js';
 import { expurgarDadosCliente } from '../controllers/lgpdController.js';
 import { obterDadosWhatsAppCobranca } from '../controllers/cobrancaController.js';
+// Importação do nosso novo middleware de segurança (Caminho corrigido com "s")
+import { apiLimiter } from '../middlewares/rateLimitMiddleware.js';
 
 const router = express.Router();
 
-// Middleware: aplicar autenticação + gestor em TODAS as rotas admin
-router.use(autenticar, exigirGestor);
+// Middleware: aplicar autenticação + gestor + RATE LIMIT em TODAS as rotas admin
+router.use(apiLimiter, autenticar, exigirGestor);
 
 // ============ ANALYTICS ============
 
