@@ -478,4 +478,44 @@ router.get('/clientes/:id/faturas', autenticar, async (req, res) => {
   }
 });
 
+// ============ Registrar quando CPF foi revelado (auditoria sensível) ============//
+router.post('/clientes/:id/registrar-visualizacao-cpf', autenticar, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const clienteId = Number(id);
+
+    if (!clienteId || isNaN(clienteId)) {
+      return res.status(400).json({ erro: 'ID do cliente inválido' });
+    }
+
+    // 1. Buscar o cliente para validar existência
+    const clienteRow = await db.query(
+      'SELECT id, nome FROM clientes WHERE id = $1',
+      [clienteId]
+    );
+
+    if (clienteRow.rows.length === 0) {
+      return res.status(404).json({ erro: 'Cliente não encontrado' });
+    }
+
+    const cliente = clienteRow.rows[0];
+
+    // 2. Registrar em auditoria com tipo específico
+    await registrarLog(
+      'REVELOU_CPF_CLIENTE',
+      req.user.id,
+      `Revelou CPF/CNPJ completo do cliente "${cliente.nome}" no painel de gestão`,
+      clienteId
+    );
+
+    res.json({
+      sucesso: true,
+      mensagem: 'Ação registrada em auditoria com sucesso'
+    });
+  } catch (err) {
+    console.error('Erro ao registrar visualização de CPF:', err);
+    res.status(500).json({ erro: 'Erro ao registrar em auditoria' });
+  }
+});
+
 export default router;
