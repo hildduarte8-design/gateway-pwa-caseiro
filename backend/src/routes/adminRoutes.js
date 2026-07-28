@@ -60,8 +60,13 @@ router.get('/analytics', async (req, res) => {
 
 router.get('/logs', async (req, res) => {
   try {
+    // Agora fazemos um JOIN com a tabela de usuários para pegar o email verdadeiro
     const { rows } = await pool.query(
-      `SELECT * FROM logs_auditoria ORDER BY criado_em DESC LIMIT 100`
+      `SELECT l.*, u.email AS "usuarioEmail" 
+       FROM logs_auditoria l
+       LEFT JOIN usuarios u ON l.usuario_id = u.id
+       ORDER BY l.criado_em DESC 
+       LIMIT 100`
     );
     res.json({ data: rows });
   } catch (err) {
