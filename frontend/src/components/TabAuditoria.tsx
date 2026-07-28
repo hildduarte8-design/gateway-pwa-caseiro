@@ -121,26 +121,32 @@ export default function TabAuditoria({ token }: TabAuditoriaProps) {
                   <tbody className="divide-y text-gray-700 dark:text-gray-300">
                     {logsPaginados.map((log) => (
                       <tr key={log.id} className="hover:bg-gray-50/50 dark:hover:bg-slate-800/30">
-                        {/* ✅ Data e Hora devidamente formatada */}
+                        {/* Data e Hora */}
                         <td className="p-3 text-gray-500 text-xs whitespace-nowrap">
                           {formatarDataHora(log.criado_em || log.criadoEm)}
                         </td>
+                        
+                        {/* Ação (Agora usando log.detalhes para a etiqueta curta) */}
                         <td className="p-3">
                           <span className={`px-2 py-1 rounded text-xs font-bold whitespace-nowrap ${
-                            log.acao.includes('CRIAR') ? 'bg-green-100 text-green-800' :
-                            log.acao.includes('REMOVER') || log.acao.includes('DELETAR') ? 'bg-red-100 text-red-800' :
-                            log.acao.includes('REVELOU_CPF') ? 'bg-amber-100 text-amber-800 border border-amber-200' :
-                            log.acao.includes('LIQUIDACAO') ? 'bg-emerald-100 text-emerald-800' :
+                            log.detalhes?.includes('criado') || log.detalhes?.includes('CRIAR') ? 'bg-green-100 text-green-800' :
+                            log.detalhes?.includes('removido') || log.detalhes?.includes('REMOVER') ? 'bg-red-100 text-red-800' :
+                            log.detalhes?.includes('REVELOU_CPF') ? 'bg-amber-100 text-amber-800 border border-amber-200' :
+                            log.detalhes?.includes('LIQUIDACAO') ? 'bg-emerald-100 text-emerald-800' :
                             'bg-blue-100 text-blue-800'
                           }`}>
-                            {log.acao}
+                            {log.detalhes || 'AÇÃO'}
                           </span>
                         </td>
+                        
+                        {/* Usuário (Agora receberá o email real do backend) */}
                         <td className="p-3 text-indigo-600 dark:text-indigo-400 font-bold text-xs">
                           {log.usuarioEmail || 'SISTEMA'}
                         </td>
+                        
+                        {/* Descrição (Agora usando log.acao para a frase longa) */}
                         <td className="p-3 text-xs text-gray-600 dark:text-gray-400">
-                          {log.detalhes}
+                          {log.acao}
                         </td>
                       </tr>
                     ))}
