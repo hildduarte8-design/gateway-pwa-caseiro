@@ -5,8 +5,9 @@ interface LogAuditoria {
   id: number
   acao: string
   detalhes: string
-  criadoEm: string
-  usuarioEmail: string | null
+  criadoEm?: string      // Padrão frontend (camelCase)
+  criado_em?: string     // Padrão banco de dados (snake_case)
+  usuarioEmail?: string | null
 }
 
 interface TabAuditoriaProps {
@@ -14,6 +15,20 @@ interface TabAuditoriaProps {
 }
 
 const BACKEND_URL = import.meta.env.VITE_API_URL || 'http://localhost:3333'
+
+// Função para formatar a data e hora de forma elegante
+const formatarDataHora = (dataString?: string) => {
+  if (!dataString) return 'Data não registrada';
+  const data = new Date(dataString);
+  return data.toLocaleString('pt-BR', { 
+    day: '2-digit', 
+    month: '2-digit', 
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit'
+  });
+};
 
 export default function TabAuditoria({ token }: TabAuditoriaProps) {
   const [logs, setLogs] = useState<LogAuditoria[]>([])
@@ -106,13 +121,15 @@ export default function TabAuditoria({ token }: TabAuditoriaProps) {
                   <tbody className="divide-y text-gray-700 dark:text-gray-300">
                     {logsPaginados.map((log) => (
                       <tr key={log.id} className="hover:bg-gray-50/50 dark:hover:bg-slate-800/30">
-                        <td className="p-3 text-gray-500 text-xs">
-                          {new Date(log.criadoEm).toLocaleString('pt-BR')}
+                        {/* ✅ Data e Hora devidamente formatada */}
+                        <td className="p-3 text-gray-500 text-xs whitespace-nowrap">
+                          {formatarDataHora(log.criado_em || log.criadoEm)}
                         </td>
                         <td className="p-3">
-                          <span className={`px-2 py-0.5 rounded text-xs font-bold ${
+                          <span className={`px-2 py-1 rounded text-xs font-bold whitespace-nowrap ${
                             log.acao.includes('CRIAR') ? 'bg-green-100 text-green-800' :
-                            log.acao.includes('REMOVER') ? 'bg-red-100 text-red-800' :
+                            log.acao.includes('REMOVER') || log.acao.includes('DELETAR') ? 'bg-red-100 text-red-800' :
+                            log.acao.includes('REVELOU_CPF') ? 'bg-amber-100 text-amber-800 border border-amber-200' :
                             log.acao.includes('LIQUIDACAO') ? 'bg-emerald-100 text-emerald-800' :
                             'bg-blue-100 text-blue-800'
                           }`}>
@@ -141,7 +158,7 @@ export default function TabAuditoria({ token }: TabAuditoriaProps) {
                   >
                     Anterior
                   </button>
-                  <span className="text-sm font-bold text-gray-600">
+                  <span className="text-sm font-bold text-gray-600 flex items-center">
                     Pág {paginaAtual} de {totalPaginas}
                   </span>
                   <button 
