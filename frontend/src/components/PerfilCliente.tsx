@@ -47,7 +47,7 @@ export const PerfilCliente: React.FC<PerfilClienteProps> = ({ cliente, onVoltar,
   const [faturas, setFaturas] = useState<any[]>([]);
   const [carregandoFaturas, setCarregandoFaturas] = useState(true);
   const [revelarCPF, setRevelarCPF] = useState(false);
-  const [timeoutRevelarCPF, setTimeoutRevelarCPF] = useState<NodeJS.Timeout | null>(null);
+  const [timeoutRevelarCPF, setTimeoutRevelarCPF] = useState< number | null>(null);
 
   // Exemplo de busca de faturas do Asaas para preencher os dados reais no futuro
   useEffect(() => {
