@@ -368,4 +368,114 @@ router.get('/exportar-clientes', async (req, res) => {
   }
 });
 
+// ============ Buscar histórico de cobranças do cliente ============
+router.get('/clientes/:id/faturas', autenticar, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const clienteId = Number(id);
+
+    if (!clienteId || isNaN(clienteId)) {
+      return res.status(400).json({ erro: 'ID do cliente inválido' });
+    }
+
+    // 1. Buscar o cliente no banco para validar existência e pegar asaasCustomerId
+    const clienteRow = await db.query(
+      'SELECT id, nome, asaas_customer_id FROM clientes WHERE id = $1 AND deletado_em IS NULL',
+      [clienteId]
+    );
+
+    if (clienteRow.rows.length === 0) {
+      return res.status(404).json({ erro: 'Cliente não encontrado ou inativo' });
+    }
+
+    const cliente = clienteRow.rows[0];
+    const asaasCustomerId = cliente.asaas_customer_id;
+
+    // 2. Buscar histórico de cobranças no banco local (tabela cobrancas)
+    const cobrancasRow = await db.query(
+      `SELECT 
+        id, 
+        cliente_id, 
+        valor, 
+        status, 
+        data_emissao, 
+        data_pagamento, 
+        descricao,
+        asaas_billing_id
+      FROM cobrancas 
+      WHERE cliente_id = $1 
+      ORDER BY data_emissao DESC 
+      LIMIT 50`,
+      [clienteId]
+    );
+
+    const cobrancas = cobrancasRow.rows || [];
+
+    // 3. Se tiver asaasCustomerId, fazer fetch na API do Asaas para dados mais recentes (opcional)
+    let cobrancasAsaas = [];
+    if (asaasCustomerId && process.env.ASAAS_API_KEY) {
+      try {
+        const resAsaas = await fetch(
+          `https://api-sandbox.asaas.com/v3/payments?customer=${asaasCustomerId}&limit=50`,
+          {
+            headers: {
+              'access_token': process.env.ASAAS_API_KEY,
+            }
+          }
+        );
+
+        if (resAsaas.ok) {
+          const dataAsaas = await resAsaas.json();
+          cobrancasAsaas = (dataAsaas.data || []).map(c => ({
+            id: c.id,
+            value: c.value,
+            status: c.status, // PENDING, RECEIVED, CONFIRMED, OVERDUE, CANCELED
+            dueDate: c.dueDate,
+            confirmedDate: c.confirmedDate,
+            description: c.description || 'Cobrança Asaas',
+            billingType: c.billingType, // BOLETO, PIX, CREDIT_CARD, DEBIT_CARD
+          }));
+        }
+      } catch (err) {
+        console.error('Erro ao buscar faturas do Asaas:', err);
+        // Não interrompe — mantém os dados locais
+      }
+    }
+
+    // 4. Mesclar dados locais + Asaas (prioriza Asaas se houver asaasCustomerId)
+    const faturas = asaasCustomerId && cobrancasAsaas.length > 0
+      ? cobrancasAsaas
+      : cobrancas.map(c => ({
+          id: c.id,
+          value: c.valor,
+          status: c.status,
+          dueDate: c.data_emissao,
+          confirmedDate: c.data_pagamento,
+          description: c.descricao || 'Cobrança',
+        }));
+
+    // 5. Registrar auditoria (opcional)
+    await registrarLog(
+      'VISUALIZAR_FATURAS_CLIENTE',
+      req.user.id,
+      `Visualizou ${faturas.length} faturas do cliente "${cliente.nome}"`,
+      clienteId
+    );
+
+    res.json({
+      sucesso: true,
+      data: faturas,
+      total: faturas.length,
+      cliente: {
+        id: cliente.id,
+        nome: cliente.nome,
+        asaasCustomerId: asaasCustomerId || null
+      }
+    });
+  } catch (err) {
+    console.error('Erro ao buscar faturas:', err);
+    res.status(500).json({ erro: 'Erro ao buscar faturas do cliente' });
+  }
+});
+
 export default router;
