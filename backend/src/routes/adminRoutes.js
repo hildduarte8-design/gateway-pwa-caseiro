@@ -378,8 +378,8 @@ router.get('/clientes/:id/faturas', autenticar, async (req, res) => {
       return res.status(400).json({ erro: 'ID do cliente inválido' });
     }
 
-    // 1. Buscar o cliente no banco para validar existência e pegar asaasCustomerId
-    const clienteRow = await db.query(
+    // CORRIGIDO: Utilizando pool.query
+    const clienteRow = await pool.query(
       'SELECT id, nome, asaas_customer_id FROM clientes WHERE id = $1 AND deletado_em IS NULL',
       [clienteId]
     );
@@ -391,8 +391,8 @@ router.get('/clientes/:id/faturas', autenticar, async (req, res) => {
     const cliente = clienteRow.rows[0];
     const asaasCustomerId = cliente.asaas_customer_id;
 
-    // 2. Buscar histórico de cobranças no banco local (tabela cobrancas)
-    const cobrancasRow = await db.query(
+    // CORRIGIDO: Utilizando pool.query
+    const cobrancasRow = await pool.query(
       `SELECT 
         id, 
         cliente_id, 
@@ -411,7 +411,7 @@ router.get('/clientes/:id/faturas', autenticar, async (req, res) => {
 
     const cobrancas = cobrancasRow.rows || [];
 
-    // 3. Se tiver asaasCustomerId, fazer fetch na API do Asaas para dados mais recentes (opcional)
+    // Se tiver asaasCustomerId, fazer fetch na API do Asaas (Mantido igual)
     let cobrancasAsaas = [];
     if (asaasCustomerId && process.env.ASAAS_API_KEY) {
       try {
@@ -429,20 +429,18 @@ router.get('/clientes/:id/faturas', autenticar, async (req, res) => {
           cobrancasAsaas = (dataAsaas.data || []).map(c => ({
             id: c.id,
             value: c.value,
-            status: c.status, // PENDING, RECEIVED, CONFIRMED, OVERDUE, CANCELED
+            status: c.status,
             dueDate: c.dueDate,
             confirmedDate: c.confirmedDate,
             description: c.description || 'Cobrança Asaas',
-            billingType: c.billingType, // BOLETO, PIX, CREDIT_CARD, DEBIT_CARD
+            billingType: c.billingType,
           }));
         }
       } catch (err) {
         console.error('Erro ao buscar faturas do Asaas:', err);
-        // Não interrompe — mantém os dados locais
       }
     }
 
-    // 4. Mesclar dados locais + Asaas (prioriza Asaas se houver asaasCustomerId)
     const faturas = asaasCustomerId && cobrancasAsaas.length > 0
       ? cobrancasAsaas
       : cobrancas.map(c => ({
@@ -454,11 +452,11 @@ router.get('/clientes/:id/faturas', autenticar, async (req, res) => {
           description: c.descricao || 'Cobrança',
         }));
 
-    // 5. Registrar auditoria (opcional)
+    // CORRIGIDO: Ordem dos parâmetros do registrarLog e req.user.userId
     await registrarLog(
-      'VISUALIZAR_FATURAS_CLIENTE',
-      req.user.id,
+      req.user.userId, 
       `Visualizou ${faturas.length} faturas do cliente "${cliente.nome}"`,
+      'VISUALIZAR_FATURAS_CLIENTE',
       clienteId
     );
 
@@ -478,7 +476,7 @@ router.get('/clientes/:id/faturas', autenticar, async (req, res) => {
   }
 });
 
-// ============ Registrar quando CPF foi revelado (auditoria sensível) ============//
+// ============ Registrar quando CPF foi revelado (auditoria sensível) ============
 router.post('/clientes/:id/registrar-visualizacao-cpf', autenticar, async (req, res) => {
   try {
     const { id } = req.params;
@@ -488,8 +486,8 @@ router.post('/clientes/:id/registrar-visualizacao-cpf', autenticar, async (req, 
       return res.status(400).json({ erro: 'ID do cliente inválido' });
     }
 
-    // 1. Buscar o cliente para validar existência
-    const clienteRow = await db.query(
+    // CORRIGIDO: Utilizando pool.query
+    const clienteRow = await pool.query(
       'SELECT id, nome FROM clientes WHERE id = $1',
       [clienteId]
     );
@@ -500,11 +498,11 @@ router.post('/clientes/:id/registrar-visualizacao-cpf', autenticar, async (req, 
 
     const cliente = clienteRow.rows[0];
 
-    // 2. Registrar em auditoria com tipo específico
+    // CORRIGIDO: Ordem dos parâmetros do registrarLog e req.user.userId
     await registrarLog(
-      'REVELOU_CPF_CLIENTE',
-      req.user.id,
+      req.user.userId,
       `Revelou CPF/CNPJ completo do cliente "${cliente.nome}" no painel de gestão`,
+      'REVELOU_CPF_CLIENTE',
       clienteId
     );
 
