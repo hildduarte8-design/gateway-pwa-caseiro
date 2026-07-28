@@ -14,6 +14,7 @@ interface Cliente {
   valorMensalidade?: number | string | null;
   valor_mensalidade?: number | string | null;
   criado_em?: string;
+  deletado_em?: string | null;
   asaasCustomerId?: string | null;
 }
 
@@ -57,6 +58,7 @@ export const PerfilCliente: React.FC<PerfilClienteProps> = ({ cliente, onVoltar,
   const servicoNome = cliente.servicoContratado || cliente.servico_contratado || 'Personalizado';
   const vencimento = cliente.diaVencimento || cliente.dia_vencimento || '—';
   const valor = Number(cliente.valorMensalidade || cliente.valor_mensalidade || 0);
+  const estaAtivo = !cliente.deletado_em;
 
   // Cálculos gerenciais baseados nas faturas reais ou estimadas
   const faturasPagas = faturas.filter(f => f.status === 'RECEIVED' || f.status === 'CONFIRMED');
@@ -86,9 +88,16 @@ export const PerfilCliente: React.FC<PerfilClienteProps> = ({ cliente, onVoltar,
           </p>
         </div>
         <div className="flex items-center gap-3">
-          <span className="bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 px-4 py-2 rounded-xl font-bold text-sm flex items-center gap-2 shadow-sm">
-            🟢 Cliente Ativo
-          </span>
+          {/* ✅ STATUS CONDICIONAL: Verde se ativo, Vermelho se inativo */}
+          {estaAtivo ? (
+            <span className="bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 px-4 py-2 rounded-xl font-bold text-sm flex items-center gap-2 shadow-sm">
+              🟢 Cliente Ativo
+            </span>
+          ) : (
+            <span className="bg-red-500/20 border border-red-400/30 text-red-300 px-4 py-2 rounded-xl font-bold text-sm flex items-center gap-2 shadow-sm">
+              🔴 Cliente Inativo
+            </span>
+          )}
         </div>
       </div>
 
@@ -163,6 +172,15 @@ export const PerfilCliente: React.FC<PerfilClienteProps> = ({ cliente, onVoltar,
             ) : (
               <div className="w-full space-y-2">
                 {/* Tabela de faturas será renderizada aqui quando integrada */}
+                {faturas.map((fatura, idx) => (
+                  <div key={idx} className="flex justify-between text-sm p-3 bg-gray-50 dark:bg-slate-900/30 rounded-lg border border-gray-100 dark:border-slate-700">
+                    <span className="font-medium text-gray-700 dark:text-gray-300">{fatura.description || 'Cobrança'}</span>
+                    <span className="text-gray-600 dark:text-gray-400">R$ {Number(fatura.value || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>
+                    <span className={`text-xs font-bold ${fatura.status === 'RECEIVED' || fatura.status === 'CONFIRMED' ? 'text-emerald-600 dark:text-emerald-400' : 'text-orange-600 dark:text-orange-400'}`}>
+                      {fatura.status === 'RECEIVED' || fatura.status === 'CONFIRMED' ? '✅ Pago' : '⏳ Pendente'}
+                    </span>
+                  </div>
+                ))}
               </div>
             )}
           </div>
