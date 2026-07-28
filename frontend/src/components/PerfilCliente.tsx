@@ -25,31 +25,30 @@ interface PerfilClienteProps {
   BACKEND_URL: string;
 }
 
-// Função helper para mascarar CPF/CNPJ
+// ✅ 1. NOVA FUNÇÃO DE MÁSCARA (PADRÃO BANCÁRIO)
 const mascararCPFouCNPJ = (valor: string): string => {
   if (!valor) return '';
   const limpo = valor.replace(/\D/g, '');
   
-  // Se é CPF (11 dígitos)
+  // Padrão CPF (11 dígitos): ***.456.789-**
   if (limpo.length === 11) {
-    return `${limpo.substring(0, 3)}.${limpo.substring(3, 6)}.${limpo.substring(6, 9)}-**`;
+    return `***.${limpo.substring(3, 6)}.${limpo.substring(6, 9)}-**`;
   }
   
-  // Se é CNPJ (14 dígitos)
+  // Padrão CNPJ (14 dígitos): **.***.789/0001-**
   if (limpo.length === 14) {
-    return `${limpo.substring(0, 2)}.${limpo.substring(2, 5)}.${limpo.substring(5, 8)}/****-**`;
+    return `**.***.${limpo.substring(5, 8)}/${limpo.substring(8, 12)}-**`;
   }
   
-  return valor;
+  return '***.***.***-**'; // Fallback genérico de segurança
 };
 
 export const PerfilCliente: React.FC<PerfilClienteProps> = ({ cliente, onVoltar, token, BACKEND_URL }) => {
   const [faturas, setFaturas] = useState<any[]>([]);
   const [carregandoFaturas, setCarregandoFaturas] = useState(true);
   const [revelarCPF, setRevelarCPF] = useState(false);
-  const [timeoutRevelarCPF, setTimeoutRevelarCPF] = useState< number | null>(null);
+  const [timeoutRevelarCPF, setTimeoutRevelarCPF] = useState<number | null>(null);
 
-  // Exemplo de busca de faturas do Asaas para preencher os dados reais no futuro
   useEffect(() => {
     const buscarFaturasAsaas = async () => {
       if (!cliente.asaasCustomerId) {
@@ -73,7 +72,6 @@ export const PerfilCliente: React.FC<PerfilClienteProps> = ({ cliente, onVoltar,
     buscarFaturasAsaas();
   }, [cliente.id, cliente.asaasCustomerId, token, BACKEND_URL]);
 
-  // Limpar timeout ao desmontar componente
   useEffect(() => {
     return () => {
       if (timeoutRevelarCPF) {
@@ -90,7 +88,6 @@ export const PerfilCliente: React.FC<PerfilClienteProps> = ({ cliente, onVoltar,
     if (!confirmado) return;
 
     try {
-      // Registrar em auditoria
       await fetch(`${BACKEND_URL}/api/admin/clientes/${cliente.id}/registrar-visualizacao-cpf`, {
         method: 'POST',
         headers: {
@@ -98,24 +95,26 @@ export const PerfilCliente: React.FC<PerfilClienteProps> = ({ cliente, onVoltar,
           Authorization: `Bearer ${token}`,
         },
       }).catch(() => {
-        // Não interrompe se falhar — apenas registra no console
         console.error('Aviso: Não foi possível registrar em auditoria');
       });
     } catch (err) {
       console.error('Erro ao registrar auditoria:', err);
     }
 
-    // Revelar CPF
     setRevelarCPF(true);
 
-    // Auto-ocultar após 30 segundos
     if (timeoutRevelarCPF) {
       clearTimeout(timeoutRevelarCPF);
     }
-    const novoTimeout = setTimeout(() => {
+    const novoTimeout = window.setTimeout(() => {
       setRevelarCPF(false);
     }, 30000);
     setTimeoutRevelarCPF(novoTimeout);
+  };
+
+  const ocultarManualmente = () => {
+    setRevelarCPF(false);
+    if (timeoutRevelarCPF) clearTimeout(timeoutRevelarCPF);
   };
 
   const dataEntrada = cliente.criado_em ? new Date(cliente.criado_em).toLocaleDateString('pt-BR') : '—';
@@ -125,13 +124,11 @@ export const PerfilCliente: React.FC<PerfilClienteProps> = ({ cliente, onVoltar,
   const estaAtivo = !cliente.deletado_em;
   const cpfCnpjValor = cliente.cpfCnpj || cliente.cpf_cnpj;
 
-  // Cálculos gerenciais baseados nas faturas reais ou estimadas
   const faturasPagas = faturas.filter(f => f.status === 'RECEIVED' || f.status === 'CONFIRMED');
   const totalPagoLTV = faturasPagas.reduce((acc, f) => acc + (f.value || valor), 0);
 
   return (
     <div className="space-y-6 pb-12 animate-fade-in">
-      {/* Barra de Navegação Superior da Página */}
       <div className="flex items-center justify-between bg-white dark:bg-slate-800 p-4 rounded-xl shadow-sm border border-gray-200 dark:border-slate-700">
         <button 
           onClick={onVoltar}
@@ -144,7 +141,6 @@ export const PerfilCliente: React.FC<PerfilClienteProps> = ({ cliente, onVoltar,
         </span>
       </div>
 
-      {/* 1. Cabeçalho (Header) Principal */}
       <div className="bg-gradient-to-r from-indigo-900 to-slate-900 text-white rounded-2xl p-6 shadow-lg flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
           <h2 className="text-3xl font-extrabold tracking-tight">{cliente.nome}</h2>
@@ -153,7 +149,6 @@ export const PerfilCliente: React.FC<PerfilClienteProps> = ({ cliente, onVoltar,
           </p>
         </div>
         <div className="flex items-center gap-3">
-          {/* ✅ STATUS CONDICIONAL: Verde se ativo, Vermelho se inativo */}
           {estaAtivo ? (
             <span className="bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 px-4 py-2 rounded-xl font-bold text-sm flex items-center gap-2 shadow-sm">
               🟢 Cliente Ativo
@@ -166,24 +161,20 @@ export const PerfilCliente: React.FC<PerfilClienteProps> = ({ cliente, onVoltar,
         </div>
       </div>
 
-      {/* 2. Cards de Resumo (Visão Gerencial / Raio-X) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-white dark:bg-slate-800 p-5 rounded-xl shadow-sm border border-gray-200 dark:border-slate-700">
           <p className="text-xs font-bold uppercase tracking-wider text-gray-400 mb-1">🗓️ Cliente Desde</p>
           <p className="text-2xl font-bold text-gray-900 dark:text-white">{dataEntrada}</p>
         </div>
-
         <div className="bg-white dark:bg-slate-800 p-5 rounded-xl shadow-sm border border-gray-200 dark:border-slate-700">
           <p className="text-xs font-bold uppercase tracking-wider text-gray-400 mb-1">📦 Serviço Ativo</p>
           <p className="text-2xl font-bold text-gray-900 dark:text-white truncate">{servicoNome}</p>
           <p className="text-xs text-indigo-600 dark:text-indigo-400 font-semibold mt-1">R$ {valor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })} / mês</p>
         </div>
-
         <div className="bg-white dark:bg-slate-800 p-5 rounded-xl shadow-sm border border-gray-200 dark:border-slate-700">
           <p className="text-xs font-bold uppercase tracking-wider text-gray-400 mb-1">✅ Faturas Pagas</p>
           <p className="text-2xl font-bold text-emerald-600 dark:text-emerald-400">{faturasPagas.length} mensalidade(s)</p>
         </div>
-
         <div className="bg-white dark:bg-slate-800 p-5 rounded-xl shadow-sm border border-gray-200 dark:border-slate-700">
           <p className="text-xs font-bold uppercase tracking-wider text-gray-400 mb-1">💰 LTV (Total Gerado)</p>
           <p className="text-2xl font-bold text-indigo-600 dark:text-indigo-400">
@@ -192,41 +183,39 @@ export const PerfilCliente: React.FC<PerfilClienteProps> = ({ cliente, onVoltar,
         </div>
       </div>
 
-      {/* 3. O Corpo da Página (Layout Dividido: Cadastrais à esquerda, Financeiro à direita/inferior) */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        
-        {/* Bloco Esquerdo: Dados Cadastrais e Configurações */}
         <div className="bg-white dark:bg-slate-800 p-6 rounded-xl shadow-sm border border-gray-200 dark:border-slate-700 space-y-4 lg:col-span-1">
           <h3 className="text-lg font-bold text-gray-900 dark:text-white border-b border-gray-100 dark:border-slate-700 pb-3">
             📋 Dados Cadastrais
           </h3>
           
-          <div className="space-y-3 text-sm">
+          <div className="space-y-4 text-sm">
+            {/* ✅ 2. A NOVA UI DO CPF/CNPJ COM BOTÃO DE OCULTAR */}
             <div>
               <span className="block text-gray-400 text-xs font-semibold mb-1">CPF / CNPJ</span>
-              <div className="flex items-center gap-2">
-                <span className="font-mono font-medium text-gray-800 dark:text-gray-200">
+              <div className="flex items-center gap-3">
+                <span className="font-mono font-medium text-gray-800 dark:text-gray-200 text-base">
                   {revelarCPF 
                     ? (cpfCnpjValor || 'Não informado')
                     : (cpfCnpjValor ? mascararCPFouCNPJ(cpfCnpjValor) : 'Não informado')
                   }
                 </span>
-                {cpfCnpjValor && !revelarCPF && (
+                
+                {cpfCnpjValor && (
                   <button
-                    onClick={revelarDadosSensiveis}
-                    title="Mostrar CPF/CNPJ completo (registrado em auditoria)"
-                    className="text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 dark:hover:text-indigo-300 transition text-lg"
+                    onClick={revelarCPF ? ocultarManualmente : revelarDadosSensiveis}
+                    className={`text-xs px-3 py-1.5 rounded-lg flex items-center gap-1.5 font-semibold transition-colors ${
+                      revelarCPF
+                        ? 'bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400 hover:bg-amber-200'
+                        : 'bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-100'
+                    }`}
                   >
-                    👁️
+                    {revelarCPF ? '🔒 Ocultar (auto 30s)' : '👁️ Revelar'}
                   </button>
-                )}
-                {revelarCPF && (
-                  <span className="text-xs text-amber-600 dark:text-amber-400 font-bold">
-                    (ocultando em 30s)
-                  </span>
                 )}
               </div>
             </div>
+
             <div>
               <span className="block text-gray-400 text-xs font-semibold">Dia de Vencimento</span>
               <span className="font-medium text-gray-800 dark:text-gray-200">Todo dia {vencimento}</span>
@@ -238,7 +227,6 @@ export const PerfilCliente: React.FC<PerfilClienteProps> = ({ cliente, onVoltar,
           </div>
         </div>
 
-        {/* Bloco Direito: A Máquina Financeira (Asaas) */}
         <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-gray-200 dark:border-slate-700 overflow-hidden lg:col-span-2 flex flex-col">
           <div className="p-6 border-b border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-900/50 flex justify-between items-center">
             <div>
@@ -257,7 +245,6 @@ export const PerfilCliente: React.FC<PerfilClienteProps> = ({ cliente, onVoltar,
               </div>
             ) : (
               <div className="w-full space-y-2">
-                {/* Tabela de faturas será renderizada aqui quando integrada */}
                 {faturas.map((fatura, idx) => (
                   <div key={idx} className="flex justify-between text-sm p-3 bg-gray-50 dark:bg-slate-900/30 rounded-lg border border-gray-100 dark:border-slate-700">
                     <span className="font-medium text-gray-700 dark:text-gray-300">{fatura.description || 'Cobrança'}</span>
@@ -274,7 +261,6 @@ export const PerfilCliente: React.FC<PerfilClienteProps> = ({ cliente, onVoltar,
 
       </div>
 
-      {/* 4. Seção Futura / Expansões (Anotações, Logs, etc.) */}
       <div className="bg-white dark:bg-slate-800 p-6 rounded-xl shadow-sm border border-gray-200 dark:border-slate-700">
         <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-2">📝 Anotações e Histórico Interno</h3>
         <p className="text-sm text-gray-400 italic">Espaço reservado para futuras anotações sobre o cliente (ex: recados, combinações de pagamento, etc).</p>
