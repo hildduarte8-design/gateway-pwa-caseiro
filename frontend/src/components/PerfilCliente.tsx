@@ -25,9 +25,29 @@ interface PerfilClienteProps {
   BACKEND_URL: string;
 }
 
+// Função helper para mascarar CPF/CNPJ
+const mascararCPFouCNPJ = (valor: string): string => {
+  if (!valor) return '';
+  const limpo = valor.replace(/\D/g, '');
+  
+  // Se é CPF (11 dígitos)
+  if (limpo.length === 11) {
+    return `${limpo.substring(0, 3)}.${limpo.substring(3, 6)}.${limpo.substring(6, 9)}-**`;
+  }
+  
+  // Se é CNPJ (14 dígitos)
+  if (limpo.length === 14) {
+    return `${limpo.substring(0, 2)}.${limpo.substring(2, 5)}.${limpo.substring(5, 8)}/****-**`;
+  }
+  
+  return valor;
+};
+
 export const PerfilCliente: React.FC<PerfilClienteProps> = ({ cliente, onVoltar, token, BACKEND_URL }) => {
   const [faturas, setFaturas] = useState<any[]>([]);
   const [carregandoFaturas, setCarregandoFaturas] = useState(true);
+  const [revelarCPF, setRevelarCPF] = useState(false);
+  const [timeoutRevelarCPF, setTimeoutRevelarCPF] = useState<NodeJS.Timeout | null>(null);
 
   // Exemplo de busca de faturas do Asaas para preencher os dados reais no futuro
   useEffect(() => {
@@ -37,7 +57,6 @@ export const PerfilCliente: React.FC<PerfilClienteProps> = ({ cliente, onVoltar,
         return;
       }
       try {
-        // Rota que criaremos no backend em breve para buscar o financeiro do Asaas deste cliente
         const res = await fetch(`${BACKEND_URL}/api/admin/clientes/${cliente.id}/faturas`, {
           headers: { Authorization: `Bearer ${token}` }
         });
@@ -54,11 +73,57 @@ export const PerfilCliente: React.FC<PerfilClienteProps> = ({ cliente, onVoltar,
     buscarFaturasAsaas();
   }, [cliente.id, cliente.asaasCustomerId, token, BACKEND_URL]);
 
+  // Limpar timeout ao desmontar componente
+  useEffect(() => {
+    return () => {
+      if (timeoutRevelarCPF) {
+        clearTimeout(timeoutRevelarCPF);
+      }
+    };
+  }, [timeoutRevelarCPF]);
+
+  const revelarDadosSensiveis = async () => {
+    const confirmado = window.confirm(
+      '⚠️ Mostrar CPF/CNPJ completo?\n\nEsta ação será registrada em auditoria. O dado será ocultado automaticamente em 30 segundos.'
+    );
+
+    if (!confirmado) return;
+
+    try {
+      // Registrar em auditoria
+      await fetch(`${BACKEND_URL}/api/admin/clientes/${cliente.id}/registrar-visualizacao-cpf`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+      }).catch(() => {
+        // Não interrompe se falhar — apenas registra no console
+        console.error('Aviso: Não foi possível registrar em auditoria');
+      });
+    } catch (err) {
+      console.error('Erro ao registrar auditoria:', err);
+    }
+
+    // Revelar CPF
+    setRevelarCPF(true);
+
+    // Auto-ocultar após 30 segundos
+    if (timeoutRevelarCPF) {
+      clearTimeout(timeoutRevelarCPF);
+    }
+    const novoTimeout = setTimeout(() => {
+      setRevelarCPF(false);
+    }, 30000);
+    setTimeoutRevelarCPF(novoTimeout);
+  };
+
   const dataEntrada = cliente.criado_em ? new Date(cliente.criado_em).toLocaleDateString('pt-BR') : '—';
   const servicoNome = cliente.servicoContratado || cliente.servico_contratado || 'Personalizado';
   const vencimento = cliente.diaVencimento || cliente.dia_vencimento || '—';
   const valor = Number(cliente.valorMensalidade || cliente.valor_mensalidade || 0);
   const estaAtivo = !cliente.deletado_em;
+  const cpfCnpjValor = cliente.cpfCnpj || cliente.cpf_cnpj;
 
   // Cálculos gerenciais baseados nas faturas reais ou estimadas
   const faturasPagas = faturas.filter(f => f.status === 'RECEIVED' || f.status === 'CONFIRMED');
@@ -138,8 +203,29 @@ export const PerfilCliente: React.FC<PerfilClienteProps> = ({ cliente, onVoltar,
           
           <div className="space-y-3 text-sm">
             <div>
-              <span className="block text-gray-400 text-xs font-semibold">CPF / CNPJ</span>
-              <span className="font-medium text-gray-800 dark:text-gray-200">{cliente.cpfCnpj || cliente.cpf_cnpj || 'Não informado'}</span>
+              <span className="block text-gray-400 text-xs font-semibold mb-1">CPF / CNPJ</span>
+              <div className="flex items-center gap-2">
+                <span className="font-mono font-medium text-gray-800 dark:text-gray-200">
+                  {revelarCPF 
+                    ? (cpfCnpjValor || 'Não informado')
+                    : (cpfCnpjValor ? mascararCPFouCNPJ(cpfCnpjValor) : 'Não informado')
+                  }
+                </span>
+                {cpfCnpjValor && !revelarCPF && (
+                  <button
+                    onClick={revelarDadosSensiveis}
+                    title="Mostrar CPF/CNPJ completo (registrado em auditoria)"
+                    className="text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 dark:hover:text-indigo-300 transition text-lg"
+                  >
+                    👁️
+                  </button>
+                )}
+                {revelarCPF && (
+                  <span className="text-xs text-amber-600 dark:text-amber-400 font-bold">
+                    (ocultando em 30s)
+                  </span>
+                )}
+              </div>
             </div>
             <div>
               <span className="block text-gray-400 text-xs font-semibold">Dia de Vencimento</span>
