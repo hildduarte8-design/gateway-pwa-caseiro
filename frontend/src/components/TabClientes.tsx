@@ -243,6 +243,49 @@ export default function TabClientes({ token, onMensagem, onUpdateAnalytics }: Ta
     }
   }
 
+  const handleReenviarAcesso = async (clienteId: number) => {
+  try {
+    const clienteAlvo = clientes.find(c => c.id === clienteId)
+    
+    if (!clienteAlvo) {
+      onMensagem({ tipo: 'erro', texto: 'Cliente não encontrado na lista.' })
+      return
+    }
+
+    onMensagem({ tipo: 'sucesso', texto: 'Gerando novo link de acesso...' })
+
+    const response = await fetch(
+      `${BACKEND_URL}/api/admin/clientes/${clienteId}/reenviar-acesso`,
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+      }
+    )
+
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}))
+      throw new Error(errorData.message || 'Erro ao gerar novo acesso')
+    }
+
+    const data = await response.json()
+
+    setConviteAberto({
+      nome: clienteAlvo.nome,
+      telefone: clienteAlvo.telefone,
+      matricula: clienteAlvo.criado_em || '',
+      tokenAcesso: data.data.tokenAcesso,
+    })
+
+    onMensagem({ tipo: 'sucesso', texto: 'Link gerado! Envie via WhatsApp.' })
+  } catch (err: any) {
+    console.error('Erro ao reenviar acesso:', err)
+    onMensagem({ tipo: 'erro', texto: err.message })
+  }
+}
+
   const enviarAlertaManual = async (clienteId: number, nome: string) => {
     setNotificandoId(clienteId)
     try {
@@ -507,7 +550,7 @@ export default function TabClientes({ token, onMensagem, onUpdateAnalytics }: Ta
                             }}
                             onRemover={() => removerCliente(cliente.id, cliente.nome)}
                             onReativarAssinatura={buscarDadosIniciais}
-                            onReenviarAcesso={() => alert("Aviso: Função de reenviar link precisa ser criada no Backend!")}
+                            onReenviarAcesso={() => handleReenviarAcesso(cliente.id)}
                           />
                         </div>
                       </div>
