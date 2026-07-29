@@ -1,6 +1,6 @@
 // backend/src/routes/authRoutes.js
 import express from 'express';
-import { upload } from '../middleware/security.js';
+import { upload } from '../middlewares/security.js';
 import { autenticar } from '../middleware/authMiddleware.js';
 import { authLimiter } from '../middleware/rateLimitMiddleware.js';
 import {
