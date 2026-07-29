@@ -1,14 +1,14 @@
 // backend/src/routes/adminRoutes.js
 import express from 'express';
 import crypto from 'crypto';
-import { autenticar, exigirGestor, registrarLog } from '../middleware/authMiddleware.js';
+import { autenticar, exigirGestor, registrarLog } from '../middlewares/authMiddleware.js';
 import { pool } from '../db.js';
 import { criarClienteComUsuario, listarClientes, editarCliente, removerCliente, reativarCliente, reativarComNovaData } from '../services/authService.js';
 import { criarClienteSchema } from '../validations/clienteSchema.js';
 import { expurgarDadosCliente } from '../controllers/lgpdController.js';
 import { obterDadosWhatsAppCobranca } from '../controllers/cobrancaController.js';
 // Importação do middleware de rate-limiting (Caminho CORRIGIDO: middleware singular, não middlewares)
-import { apiLimiter } from '../middleware/rateLimitMiddleware.js';
+import { apiLimiter } from '../middlewares/rateLimitMiddleware.js';
 
 const router = express.Router();
 
