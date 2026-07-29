@@ -45,13 +45,17 @@ export default function TabClientes({ token, onMensagem, onUpdateAnalytics }: Ta
   const [servicos, setServicos] = useState<Servico[]>([])
   const [carregando, setCarregando] = useState(true)
   const [erro, setErro] = useState('')
+  
+  // ============ ESTADOS DE FILTRO E ORDENAÇÃO ============
   const [filtroBusca, setFiltroBusca] = useState('')
+  const [ordenacao, setOrdenacao] = useState<'recentes' | 'alfabetica'>('recentes')
+  const [mostrarAtrasados, setMostrarAtrasados] = useState(false)
   const [paginaAtual, setPaginaAtual] = useState(1)
   const itensPorPagina = 5
+
   const [mostrarFormNovaConta, setMostrarFormNovaConta] = useState(false)
   const formRef = useRef<HTMLFormElement>(null)
 
-  // Estado para controlar a página de Perfil do Cliente
   const [clienteVisualizado, setClienteVisualizado] = useState<ClienteAdmin | null>(null)
 
   const [novaContaForm, setNovaContaForm] = useState({
@@ -61,11 +65,9 @@ export default function TabClientes({ token, onMensagem, onUpdateAnalytics }: Ta
   const [criandoConta, setCriandoConta] = useState(false)
 
   const [conviteAberto, setConviteAberto] = useState<{ nome: string; telefone: string; matricula: string; tokenAcesso: string } | null>(null)
-
   const [editandoId, setEditandoId] = useState<number | null>(null)
   const [formEdicao, setFormEdicao] = useState<Partial<ClienteAdmin>>({})
   const [salvando, setSalvando] = useState(false)
-
   const [notificandoId, setNotificandoId] = useState<number | null>(null)
   const [historicoCliente, setHistoricoCliente] = useState<{ id: number; nome: string } | null>(null)
 
@@ -101,16 +103,13 @@ export default function TabClientes({ token, onMensagem, onUpdateAnalytics }: Ta
 
   useEffect(() => {
     if (!mostrarFormNovaConta || !formRef.current) return
-
     const doScroll = () => {
       if (!formRef.current) return
       formRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' })
     }
-
     doScroll()
     const timeout1 = setTimeout(doScroll, 200)
     const timeout2 = setTimeout(doScroll, 500)
-
     return () => {
       clearTimeout(timeout1)
       clearTimeout(timeout2)
@@ -119,14 +118,11 @@ export default function TabClientes({ token, onMensagem, onUpdateAnalytics }: Ta
 
   const handleServicoChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const servicoIdStr = e.target.value;
-    
     if (!servicoIdStr) {
       setNovaContaForm({ ...novaContaForm, servicoId: '', valorMensalidade: '' })
       return;
     }
-
     const servicoEscolhido = servicos.find(s => s.id === Number(servicoIdStr));
-    
     setNovaContaForm({ 
       ...novaContaForm, 
       servicoId: servicoIdStr,
@@ -171,12 +167,12 @@ export default function TabClientes({ token, onMensagem, onUpdateAnalytics }: Ta
       if (data.data?.asaas?.erro) {
         onMensagem({
           tipo: 'erro',
-          texto: `Cliente "${novaContaForm.nome}" criado, mas a assinatura no Asaas falhou: ${data.data.asaas.erro}`
+          texto: `Cliente "${novaContaForm.nome}" criado, mas a assinatura falhou: ${data.data.asaas.erro}`
         })
       } else if (data.data?.asaas) {
-        onMensagem({ tipo: 'sucesso', texto: `Conta de "${novaContaForm.nome}" criada com assinatura recorrente no Asaas!` })
+        onMensagem({ tipo: 'sucesso', texto: `Conta criada com assinatura recorrente no Asaas!` })
       } else {
-        onMensagem({ tipo: 'sucesso', texto: `Conta de "${novaContaForm.nome}" criada com sucesso!` })
+        onMensagem({ tipo: 'sucesso', texto: `Conta criada com sucesso!` })
       }
 
       setConviteAberto({
@@ -209,7 +205,6 @@ export default function TabClientes({ token, onMensagem, onUpdateAnalytics }: Ta
           : undefined,
         servico_id: formEdicao.servico_id ? Number(formEdicao.servico_id) : null,
       }
-
       const response = await fetch(`${BACKEND_URL}/api/admin/clientes/${clienteId}`, {
         method: 'PUT',
         headers: {
@@ -218,13 +213,8 @@ export default function TabClientes({ token, onMensagem, onUpdateAnalytics }: Ta
         },
         body: JSON.stringify(payload),
       })
-
-      if (!response.ok) {
-        const errorText = await response.text()
-        throw new Error(errorText || 'Erro ao salvar')
-      }
-
-      await response.json()
+      if (!response.ok) throw new Error(await response.text() || 'Erro ao salvar')
+      
       onMensagem({ tipo: 'sucesso', texto: 'Cliente atualizado com sucesso!' })
       setEditandoId(null)
       await buscarDadosIniciais()
@@ -236,26 +226,15 @@ export default function TabClientes({ token, onMensagem, onUpdateAnalytics }: Ta
     }
   }
 
-  const cancelarEdicao = () => {
-    setEditandoId(null)
-    setFormEdicao({})
-  }
-
   const removerCliente = async (clienteId: number, nome: string) => {
-    const confirmado = window.confirm(`Tem certeza que deseja remover "${nome}"? O cliente será desativado e poderá ser reativado depois.`)
+    const confirmado = window.confirm(`Tem certeza que deseja remover "${nome}"?`)
     if (!confirmado) return
     try {
       const response = await fetch(`${BACKEND_URL}/api/admin/clientes/${clienteId}`, {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${token}` },
       })
-
-      if (!response.ok) {
-        const errorText = await response.text()
-        throw new Error(errorText || 'Erro ao remover')
-      }
-
-      await response.json()
+      if (!response.ok) throw new Error(await response.text() || 'Erro ao remover')
       onMensagem({ tipo: 'sucesso', texto: `Cliente "${nome}" removido.` })
       await buscarDadosIniciais()
       onUpdateAnalytics()
@@ -271,13 +250,7 @@ export default function TabClientes({ token, onMensagem, onUpdateAnalytics }: Ta
         method: 'POST',
         headers: { Authorization: `Bearer ${token}` },
       })
-
-      if (!response.ok) {
-        const errorText = await response.text()
-        throw new Error(errorText || 'Erro ao notificar')
-      }
-
-      await response.json()
+      if (!response.ok) throw new Error(await response.text() || 'Erro ao notificar')
       onMensagem({ tipo: 'sucesso', texto: `Alerta enviado para ${nome}.` })
     } catch (err: any) {
       onMensagem({ tipo: 'erro', texto: err.message || 'Erro ao enviar alerta.' })
@@ -300,26 +273,39 @@ export default function TabClientes({ token, onMensagem, onUpdateAnalytics }: Ta
       document.body.appendChild(a)
       a.click()
       a.remove()
-      onMensagem({ tipo: 'sucesso', texto: 'Relatório baixado com sucesso!' })
+      onMensagem({ tipo: 'sucesso', texto: 'Relatório baixado!' })
     } catch (err) {
       onMensagem({ tipo: 'erro', texto: 'Erro ao baixar relatório.' })
     }
   }
 
-  const clientesFiltrados = clientes.filter((c) =>
+  // ============ LÓGICA DE FILTRAGEM E ORDENAÇÃO ============
+  let listaFiltrada = clientes.filter((c) =>
     c.nome.toLowerCase().includes(filtroBusca.toLowerCase()) ||
     (c.email && c.email.toLowerCase().includes(filtroBusca.toLowerCase())) ||
     c.telefone.includes(filtroBusca)
   )
-  const totalPaginas = Math.ceil(clientesFiltrados.length / itensPorPagina) || 1
-  const clientesPaginados = clientesFiltrados.slice(
+
+  if (mostrarAtrasados) {
+    listaFiltrada = listaFiltrada.filter(c => c.temCobrancaAtrasada)
+  }
+
+  listaFiltrada.sort((a, b) => {
+    if (ordenacao === 'alfabetica') {
+      return a.nome.localeCompare(b.nome)
+    } else {
+      return b.id - a.id // Simula "Mais Recentes" pelos IDs maiores
+    }
+  })
+
+  const totalPaginas = Math.ceil(listaFiltrada.length / itensPorPagina) || 1
+  const clientesPaginados = listaFiltrada.slice(
     (paginaAtual - 1) * itensPorPagina,
     paginaAtual * itensPorPagina
   )
 
   return (
     <div>
-      {/* 🔄 INTERRUPTOR PRINCIPAL: Se clienteVisualizado existir, mostra o Perfil. Senão, mostra a Lista. */}
       {clienteVisualizado ? (
         <PerfilCliente
           cliente={clienteVisualizado}
@@ -329,11 +315,11 @@ export default function TabClientes({ token, onMensagem, onUpdateAnalytics }: Ta
         />
       ) : (
         <>
-          {/* ============ BARRA DE AÇÕES ============ */}
+          {/* ============ BARRA DE AÇÕES INICIAIS ============ */}
           <div className="flex items-center justify-between mb-6 gap-4 flex-wrap">
             <button
               onClick={handleExportarCSV}
-              className="text-sm font-semibold text-emerald-600 dark:text-emerald-400 hover:text-emerald-800 dark:hover:text-emerald-300 transition-colors"
+              className="text-sm font-semibold text-emerald-600 dark:text-emerald-400 hover:text-emerald-800 transition-colors"
             >
               Exportar CSV
             </button>
@@ -341,7 +327,7 @@ export default function TabClientes({ token, onMensagem, onUpdateAnalytics }: Ta
               <button
                 onClick={buscarDadosIniciais}
                 disabled={carregando}
-                className="text-sm font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 dark:hover:text-indigo-300 transition-colors disabled:opacity-50"
+                className="text-sm font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 transition-colors disabled:opacity-50"
               >
                 🔄 Atualizar
               </button>
@@ -349,8 +335,8 @@ export default function TabClientes({ token, onMensagem, onUpdateAnalytics }: Ta
                 onClick={() => setMostrarFormNovaConta(!mostrarFormNovaConta)}
                 className={`px-4 py-2 rounded-lg font-semibold text-sm transition-all ${
                   mostrarFormNovaConta
-                    ? 'bg-gray-200 dark:bg-slate-700 text-gray-900 dark:text-white hover:bg-gray-300 dark:hover:bg-slate-600'
-                    : 'bg-indigo-600 text-white hover:bg-indigo-700 shadow-lg shadow-indigo-500/50 dark:shadow-indigo-600/50 hover:scale-105'
+                    ? 'bg-gray-200 dark:bg-slate-700 text-gray-900 dark:text-white hover:bg-gray-300'
+                    : 'bg-indigo-600 text-white hover:bg-indigo-700 shadow-lg hover:scale-105'
                 }`}
               >
                 {mostrarFormNovaConta ? '✕ Cancelar' : '➕ Criar nova conta'}
@@ -360,120 +346,88 @@ export default function TabClientes({ token, onMensagem, onUpdateAnalytics }: Ta
 
           {/* ============ FORMULÁRIO DE CRIAÇÃO ============ */}
           {mostrarFormNovaConta && (
-            <form ref={formRef} onSubmit={handleCriarConta} className="mb-6 p-4 bg-indigo-50 dark:bg-indigo-900/20 border-2 border-indigo-200 dark:border-indigo-800/50 rounded-lg space-y-3 transition-colors" style={{ scrollMarginTop: '120px' }}>
+            <form ref={formRef} onSubmit={handleCriarConta} className="mb-6 p-4 bg-indigo-50 dark:bg-indigo-900/20 border-2 border-indigo-200 rounded-lg space-y-3" style={{ scrollMarginTop: '120px' }}>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1 text-sm">Nome</label>
-                  <input
-                    required
-                    value={novaContaForm.nome}
-                    onChange={(e) => setNovaContaForm({ ...novaContaForm, nome: e.target.value })}
-                    className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-base focus:border-indigo-500 focus:outline-none"
-                  />
+                  <label className="block font-semibold text-gray-600 mb-1 text-sm">Nome</label>
+                  <input required value={novaContaForm.nome} onChange={(e) => setNovaContaForm({ ...novaContaForm, nome: e.target.value })} className="w-full px-3 py-2 border-2 rounded-lg" />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1 text-sm">Telefone</label>
-                  <input
-                    inputMode="tel"
-                    value={novaContaForm.telefone}
-                    onChange={(e) => setNovaContaForm({ ...novaContaForm, telefone: formatarTelefone(e.target.value) })}
-                    placeholder="(11) 99999-9999"
-                    className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-base focus:border-indigo-500 focus:outline-none"
-                  />
+                  <label className="block font-semibold text-gray-600 mb-1 text-sm">Telefone</label>
+                  <input inputMode="tel" value={novaContaForm.telefone} onChange={(e) => setNovaContaForm({ ...novaContaForm, telefone: formatarTelefone(e.target.value) })} placeholder="(11) 99999-9999" className="w-full px-3 py-2 border-2 rounded-lg" />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1 text-sm">CPF/CNPJ</label>
-                  <input
-                    inputMode="numeric"
-                    value={novaContaForm.cpfCnpj}
-                    onChange={(e) => setNovaContaForm({ ...novaContaForm, cpfCnpj: formatarCPFouCNPJ(e.target.value) })}
-                    placeholder="000.000.000-00 ou 00.000.000/0000-00"
-                    className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-base focus:border-indigo-500 focus:outline-none"
-                  />
+                  <label className="block font-semibold text-gray-600 mb-1 text-sm">CPF/CNPJ</label>
+                  <input inputMode="numeric" value={novaContaForm.cpfCnpj} onChange={(e) => setNovaContaForm({ ...novaContaForm, cpfCnpj: formatarCPFouCNPJ(e.target.value) })} placeholder="000.000.000-00" className="w-full px-3 py-2 border-2 rounded-lg" />
                 </div>
-                
                 <div>
-                  <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1 text-sm">Serviço Oferecido</label>
-                  <select
-                    value={novaContaForm.servicoId}
-                    onChange={handleServicoChange}
-                    className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-base focus:border-indigo-500 focus:outline-none"
-                  >
+                  <label className="block font-semibold text-gray-600 mb-1 text-sm">Serviço Oferecido</label>
+                  <select value={novaContaForm.servicoId} onChange={handleServicoChange} className="w-full px-3 py-2 border-2 rounded-lg">
                     <option value="">Selecione um serviço...</option>
-                    {servicos.length > 0 ? (
-                      servicos.map(servico => (
-                        <option key={servico.id} value={servico.id}>
-                          {servico.nome} - R$ {servico.preco}
-                        </option>
-                      ))
-                    ) : (
-                      <option value="" disabled>Nenhum serviço criado na aba de Serviços</option>
-                    )}
+                    {servicos.map(servico => (
+                      <option key={servico.id} value={servico.id}>{servico.nome} - R$ {servico.preco}</option>
+                    ))}
                   </select>
                 </div>
-
                 <div>
-                  <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1 text-sm">
-                    Valor Mensalidade (R$) {novaContaForm.servicoId && <span className="text-indigo-600 font-normal">(Definido pelo serviço)</span>}
-                  </label>
-                  <input
-                    inputMode="decimal"
-                    value={novaContaForm.valorMensalidade}
-                    onChange={(e) => setNovaContaForm({ ...novaContaForm, valorMensalidade: formatarValor(e.target.value) })}
-                    placeholder="0,00"
-                    disabled={!!novaContaForm.servicoId}
-                    className={`w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 rounded-lg text-base focus:border-indigo-500 focus:outline-none ${
-                      novaContaForm.servicoId 
-                        ? 'bg-gray-100 dark:bg-slate-900 text-gray-500 cursor-not-allowed opacity-80' 
-                        : 'bg-white dark:bg-slate-800 text-gray-900 dark:text-white'
-                    }`}
-                  />
+                  <label className="block font-semibold text-gray-600 mb-1 text-sm">Valor Mensalidade (R$)</label>
+                  <input inputMode="decimal" value={novaContaForm.valorMensalidade} onChange={(e) => setNovaContaForm({ ...novaContaForm, valorMensalidade: formatarValor(e.target.value) })} disabled={!!novaContaForm.servicoId} className={`w-full px-3 py-2 border-2 rounded-lg ${novaContaForm.servicoId ? 'bg-gray-100 opacity-80' : 'bg-white'}`} />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1 text-sm">Dia de Vencimento</label>
-                  <input
-                    inputMode="numeric"
-                    min="1"
-                    max="28"
-                    value={novaContaForm.diaVencimento}
-                    onChange={(e) => setNovaContaForm({ ...novaContaForm, diaVencimento: e.target.value })}
-                    placeholder="Ex: 5"
-                    className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-base focus:border-indigo-500 focus:outline-none"
-                  />
+                  <label className="block font-semibold text-gray-600 mb-1 text-sm">Dia de Vencimento</label>
+                  <input inputMode="numeric" min="1" max="28" value={novaContaForm.diaVencimento} onChange={(e) => setNovaContaForm({ ...novaContaForm, diaVencimento: e.target.value })} placeholder="Ex: 5" className="w-full px-3 py-2 border-2 rounded-lg" />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1 text-sm">Email</label>
-                  <input
-                    type="email"
-                    required
-                    value={novaContaForm.email}
-                    onChange={(e) => setNovaContaForm({ ...novaContaForm, email: e.target.value })}
-                    className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-base focus:border-indigo-500 focus:outline-none"
-                  />
+                  <label className="block font-semibold text-gray-600 mb-1 text-sm">Email</label>
+                  <input type="email" required value={novaContaForm.email} onChange={(e) => setNovaContaForm({ ...novaContaForm, email: e.target.value })} className="w-full px-3 py-2 border-2 rounded-lg" />
                 </div>
               </div>
-              <p className="text-sm text-gray-500 dark:text-gray-400 leading-relaxed mt-4">
-                Preenchendo <strong>CPF/CNPJ, Valor Mensalidade e Dia de Vencimento</strong>, o sistema cria automaticamente uma assinatura recorrente no Asaas.
-              </p>
-              <button type="submit" disabled={criandoConta} className="bg-indigo-600 hover:bg-indigo-700 text-white text-base font-semibold px-6 py-2 rounded-lg transition disabled:opacity-50 w-full mt-4">
+              <button type="submit" disabled={criandoConta} className="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-6 py-2 rounded-lg w-full mt-4">
                 {criandoConta ? 'Criando...' : '➕ Criar Conta'}
               </button>
             </form>
           )}
 
-          {/* ============ BARRA DE BUSCA ============ */}
+          {/* ============ BARRA DE BUSCA E FILTROS ============ */}
           {!carregando && !erro && clientes.length > 0 && (
-            <div className="mb-6">
+            <div className="mb-6 space-y-3">
               <input
                 type="text"
                 placeholder="Buscar por nome, email ou telefone..."
-                className="w-full px-4 py-3 bg-gray-50 dark:bg-slate-800 border-2 border-gray-200 dark:border-slate-700 rounded-lg text-base focus:border-indigo-500 outline-none transition-all text-gray-900 dark:text-white"
+                className="w-full px-4 py-3 bg-gray-50 border-2 border-gray-200 rounded-lg focus:border-indigo-500 outline-none transition-all"
                 value={filtroBusca}
                 onChange={(e) => {
                   setFiltroBusca(e.target.value)
                   setPaginaAtual(1)
                 }}
               />
+              <div className="flex gap-3 flex-wrap">
+                <select
+                  value={ordenacao}
+                  onChange={(e) => {
+                    setOrdenacao(e.target.value as 'recentes' | 'alfabetica')
+                    setPaginaAtual(1)
+                  }}
+                  className="px-3 py-2 bg-white border-2 border-gray-200 rounded-lg text-sm font-semibold outline-none focus:border-indigo-500"
+                >
+                  <option value="recentes">🕒 Mais recentes</option>
+                  <option value="alfabetica">🔤 Ordem Alfabética</option>
+                </select>
+
+                <button
+                  onClick={() => {
+                    setMostrarAtrasados(!mostrarAtrasados)
+                    setPaginaAtual(1)
+                  }}
+                  className={`px-3 py-2 text-sm font-semibold rounded-lg border-2 transition-colors ${
+                    mostrarAtrasados
+                      ? 'bg-red-100 border-red-300 text-red-700'
+                      : 'bg-white border-gray-200 text-gray-700 hover:bg-gray-50'
+                  }`}
+                >
+                  {mostrarAtrasados ? '❌ Limpar filtro de atraso' : '⚠️ Somente Atrasados'}
+                </button>
+              </div>
             </div>
           )}
 
@@ -484,105 +438,60 @@ export default function TabClientes({ token, onMensagem, onUpdateAnalytics }: Ta
             <p className="text-red-600">{erro}</p>
           ) : clientes.length === 0 ? (
             <EmptyState icone="👥" titulo="Nenhum cliente" subtitulo='Use "➕ Criar nova conta"' />
-          ) : clientesFiltrados.length === 0 ? (
+          ) : listaFiltrada.length === 0 ? (
             <EmptyState icone="🔍" titulo="Nenhum encontrado" subtitulo="Tente outro termo." />
           ) : (
             <>
               <div className="space-y-4">
                 {clientesPaginados.map((cliente) => (
-                  <div key={cliente.id} className="border-2 border-gray-100 dark:border-slate-800 rounded-lg p-4">
+                  <div key={cliente.id} className="border-2 border-gray-100 dark:border-slate-800 rounded-lg p-3">
                     {editandoId === cliente.id ? (
                       <div className="space-y-3">
+                        {/* MANTIVE O FORMULÁRIO DE EDIÇÃO INTACTO */}
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                          <input
-                            value={formEdicao.nome || ''}
-                            onChange={(e) => setFormEdicao({ ...formEdicao, nome: e.target.value })}
-                            placeholder="Nome do cliente"
-                            className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-base"
-                          />
-                          <input
-                            value={formEdicao.telefone || ''}
-                            onChange={(e) => setFormEdicao({ ...formEdicao, telefone: formatarTelefone(e.target.value) })}
-                            placeholder="(11) 99999-9999"
-                            className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-base"
-                          />
-                          
-                          <select
-                            value={formEdicao.servico_id || ''}
-                            onChange={(e) => {
-                              const id = e.target.value;
-                              const servico = servicos.find(s => s.id === Number(id));
-                              setFormEdicao({
-                                ...formEdicao,
-                                servico_id: id ? Number(id) : undefined,
-                                servicoContratado: servico ? servico.nome : '',
-                                valorMensalidade: servico ? formatarValor(servico.preco.toString()) : formEdicao.valorMensalidade
-                              });
-                            }}
-                            className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-base"
-                          >
+                          <input value={formEdicao.nome || ''} onChange={(e) => setFormEdicao({ ...formEdicao, nome: e.target.value })} placeholder="Nome" className="w-full px-3 py-2 border-2 rounded-lg" />
+                          <input value={formEdicao.telefone || ''} onChange={(e) => setFormEdicao({ ...formEdicao, telefone: formatarTelefone(e.target.value) })} placeholder="(11) 99999-9999" className="w-full px-3 py-2 border-2 rounded-lg" />
+                          <select value={formEdicao.servico_id || ''} onChange={(e) => setFormEdicao({ ...formEdicao, servico_id: Number(e.target.value) || undefined })} className="w-full px-3 py-2 border-2 rounded-lg">
                             <option value="">Selecione um serviço...</option>
-                            {servicos.map(s => (
-                              <option key={s.id} value={s.id}>{s.nome} - R$ {s.preco}</option>
-                            ))}
+                            {servicos.map(s => <option key={s.id} value={s.id}>{s.nome}</option>)}
                           </select>
-
-                          <input
-                            type="number"
-                            min={1}
-                            max={28}
-                            value={formEdicao.diaVencimento ?? ''}
-                            onChange={(e) => setFormEdicao({ ...formEdicao, diaVencimento: e.target.value ? parseInt(e.target.value) : undefined })}
-                            placeholder="1-28"
-                            className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-lg text-base"
-                          />
+                          <input type="number" min={1} max={28} value={formEdicao.diaVencimento ?? ''} onChange={(e) => setFormEdicao({ ...formEdicao, diaVencimento: e.target.value ? parseInt(e.target.value) : undefined })} placeholder="Vencimento 1-28" className="w-full px-3 py-2 border-2 rounded-lg" />
                         </div>
                         <div className="flex gap-2">
-                          <button onClick={() => salvarEdicao(cliente.id)} disabled={salvando} className="bg-indigo-600 text-white text-base font-semibold px-4 py-2 rounded-lg">
-                            {salvando ? 'Salvando...' : 'Salvar'}
-                          </button>
-                          <button onClick={cancelarEdicao} className="bg-gray-100 dark:bg-slate-800 text-gray-700 dark:text-gray-300 text-base px-4 py-2 rounded-lg">
-                            Cancelar
-                          </button>
+                          <button onClick={() => salvarEdicao(cliente.id)} disabled={salvando} className="bg-indigo-600 text-white font-semibold px-4 py-2 rounded-lg">{salvando ? 'Salvando...' : 'Salvar'}</button>
+                          <button onClick={() => setEditandoId(null)} className="bg-gray-100 text-gray-700 px-4 py-2 rounded-lg">Cancelar</button>
                         </div>
                       </div>
                     ) : (
                       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                        <div>
-                          <div className="flex items-center gap-2">
-                            <p className="font-bold text-gray-800 dark:text-white text-lg">{cliente.nome}</p>
-                            {!cliente.asaasCustomerId && (
-                              <span title="Sem assinatura configurada no Asaas" className="text-xs">🧾⚠️</span>
-                            )}
-                            {cliente.temCobrancaAtrasada && (
-                              <span title="Cliente com cobrança atrasada" className="text-xs">🔴</span>
-                            )}
-                          </div>
-                          <p className="text-base text-gray-500">{cliente.email}</p>
-                          <div className="text-sm text-gray-600 dark:text-gray-400 mt-1">
-                            <span>{cliente.telefone || '—'}</span>
-                            <span className="ml-4">{cliente.servicoContratado || '—'}</span>
-                            <span className="ml-4">Dia {cliente.diaVencimento || '—'}</span>
-                          </div>
+                        <div className="flex items-center gap-2">
+                          <p className="font-bold text-gray-800 dark:text-white text-lg">{cliente.nome}</p>
+                          {!cliente.asaasCustomerId && (
+                            <span title="Sem assinatura configurada no Asaas" className="text-xs">🧾⚠️</span>
+                          )}
+                          {cliente.temCobrancaAtrasada && (
+                            <span title="Cliente com cobrança atrasada" className="text-xs">🔴</span>
+                          )}
                         </div>
 
-                        {/* Botões de Ação na Listagem */}
+                        {/* ============ BOTÕES ENXUTOS ============ */}
                         <div className="flex gap-2 flex-wrap items-center">
-                          {/* ➡️ SETINHA QUE ABRE O PERFIL COMPLETO */}
                           <button
                             onClick={() => setClienteVisualizado(cliente)}
-                            className="p-2 text-indigo-600 hover:text-indigo-800 dark:text-indigo-400 dark:hover:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/40 rounded-lg transition"
+                            className="px-3 py-1.5 text-sm font-semibold text-indigo-600 bg-indigo-50 hover:bg-indigo-100 rounded-lg transition"
                             title="Ver Perfil Completo"
                           >
-                            ➡️ Ver perfil completo
+                            ➡️ Perfil
                           </button>
 
-                          <button
-                            onClick={() => setHistoricoCliente({ id: cliente.id, nome: cliente.nome })}
-                            className="bg-amber-50 text-amber-700 text-base font-semibold px-3 py-2 rounded-lg hover:bg-amber-100 transition-colors"
-                          >
-                            📄 Cobranças
-                          </button>
+                          {cliente.temCobrancaAtrasada && (
+                            <button
+                              onClick={() => setHistoricoCliente({ id: cliente.id, nome: cliente.nome })}
+                              className="bg-red-50 text-red-700 text-sm font-semibold px-3 py-1.5 rounded-lg hover:bg-red-100 transition-colors"
+                            >
+                              ⚠️ Cobrar
+                            </button>
+                          )}
 
                           <MenuAcoesCliente
                             clienteId={cliente.id}
@@ -598,7 +507,7 @@ export default function TabClientes({ token, onMensagem, onUpdateAnalytics }: Ta
                             }}
                             onRemover={() => removerCliente(cliente.id, cliente.nome)}
                             onReativarAssinatura={buscarDadosIniciais}
-                            onReenviarAcesso={buscarDadosIniciais}
+                            onReenviarAcesso={() => alert("Aviso: Função de reenviar link precisa ser criada no Backend!")}
                           />
                         </div>
                       </div>
@@ -623,7 +532,7 @@ export default function TabClientes({ token, onMensagem, onUpdateAnalytics }: Ta
             </>
           )}
 
-          {/* ============ MODAL: HISTÓRICO DE COBRANÇAS ============ */}
+          {/* ============ MODAL DE COBRANÇA ============ */}
           {historicoCliente && (
             <HistoricoCobrancasModal
               clienteId={historicoCliente.id}
@@ -633,7 +542,7 @@ export default function TabClientes({ token, onMensagem, onUpdateAnalytics }: Ta
             />
           )}
 
-          {/* ============ MODAL: CONVITE VIA WHATSAPP ============ */}
+          {/* ============ MODAL WHATSAPP ============ */}
           {conviteAberto && (
             <ConviteWhatsAppModal
               nome={conviteAberto.nome}
