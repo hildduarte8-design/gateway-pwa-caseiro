@@ -1,8 +1,8 @@
 // backend/src/routes/authRoutes.js
 import express from 'express';
-// Removidos os limiters antigos de security.js. O upload foi mantido.
-import { upload } from '../middlewares/security.js'; 
-import { autenticar } from '../middlewares/authMiddleware.js';
+import { upload } from '../middleware/security.js';
+import { autenticar } from '../middleware/authMiddleware.js';
+import { authLimiter } from '../middleware/rateLimitMiddleware.js';
 import {
   loginUsuario,
   atualizarFotoPerfil,
@@ -12,8 +12,6 @@ import {
   redefinirSenhaComToken,
 } from '../services/authService.js';
 import { pool } from '../db.js';
-// Importação do nosso novo middleware de segurança
-import { authLimiter } from '../middlewares/rateLimitMiddleware.js';
 
 const router = express.Router();
 
