@@ -66,8 +66,8 @@ export default function MenuAcoesCliente({
       }
     }
 
-    document.addEventListener('click', handleClickFora)
-    return () => document.removeEventListener('click', handleClickFora)
+    document.addEventListener('click', handleClickFora, true)
+    return () => document.removeEventListener('click', handleClickFora, true)
   }, [menuAberto])
 
   // Funções de clique com bloqueio de propagação para não bugar a tela
@@ -162,9 +162,9 @@ export default function MenuAcoesCliente({
               ✏️ Editar cliente
             </button>
 
-            {/* ============ REENVIAR ACESSO ============ */}
-            {/* 🐛 CORRIGIDO: Só aparece se o status for estritamente 'pendente' */}
-            {statusCliente === 'pendente' && (
+           {/* ============ REENVIAR ACESSO ============ */}
+            {/* 🐛 CORRIGIDO: Se não for ativo (null ou pendente), ele mostra */}
+            {statusCliente !== 'ativo' && (
               <button
                 type="button"
                 onClick={abrirModalReenviarAcesso}
