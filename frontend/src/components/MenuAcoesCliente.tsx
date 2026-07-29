@@ -38,27 +38,15 @@ export default function MenuAcoesCliente({
   useEffect(() => {
     if (!menuAberto || !botaoRef.current) return
 
-    // Aguarda um frame pra o menu renderizar antes de calcular
     requestAnimationFrame(() => {
       if (!botaoRef.current || !menuRef.current) return
 
       const botaoRect = botaoRef.current.getBoundingClientRect()
       const menuAltura = menuRef.current.offsetHeight
       const espaceAoFundo = window.innerHeight - botaoRect.bottom
-      const espacoNecessario = menuAltura + 20 // +20 de padding de segurança
+      const espacoNecessario = menuAltura + 20 
 
-      // Se não tem espaço pra baixo, abre pra cima
       const deveAbrirPraCima = espaceAoFundo < espacoNecessario
-
-      console.log('[MenuAcoesCliente] Posição:', {
-        'botaoRect.bottom': botaoRect.bottom,
-        'window.innerHeight': window.innerHeight,
-        'espaceAoFundo': espaceAoFundo,
-        'menuAltura': menuAltura,
-        'espacoNecessario': espacoNecessario,
-        'deveAbrirPraCima': deveAbrirPraCima,
-      })
-
       setAbrirPraCima(deveAbrirPraCima)
     })
   }, [menuAberto])
@@ -82,7 +70,10 @@ export default function MenuAcoesCliente({
     return () => document.removeEventListener('click', handleClickFora)
   }, [menuAberto])
 
-  const reativarCliente = async () => {
+  // Funções de clique com bloqueio de propagação para não bugar a tela
+  const reativarCliente = async (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
     const confirmado = window.confirm(`Tem certeza que deseja reativar "${clienteNome}"?`)
     if (!confirmado) return
     try {
@@ -100,33 +91,43 @@ export default function MenuAcoesCliente({
     }
   }
 
-  const abrirModalReenviarAcesso = () => {
-    setMenuAberto(false)
-    onReenviarAcesso()
+  const abrirModalReenviarAcesso = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setMenuAberto(false);
+    onReenviarAcesso();
   }
 
-  const ativarModoEdicao = () => {
-    setMenuAberto(false)
-    onEditar()
+  const ativarModoEdicao = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setMenuAberto(false);
+    onEditar();
   }
 
-  const removerClienteConfirmado = () => {
-    setMenuAberto(false)
-    onRemover()
+  const removerClienteConfirmado = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setMenuAberto(false);
+    onRemover();
   }
 
   return (
     <div className="relative">
       <button
+        type="button"
         ref={botaoRef}
-        onClick={() => setMenuAberto(!menuAberto)}
+        onClick={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          setMenuAberto(!menuAberto);
+        }}
         className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 text-xl transition-colors"
         title="Ações do cliente"
       >
         ⋮
       </button>
 
-      {/* 🔧 QUICK WIN: Menu com posição dinâmica — abre pra cima se perto do fim da página */}
       {menuAberto && (
         <div
           ref={menuRef}
@@ -138,9 +139,12 @@ export default function MenuAcoesCliente({
             {/* ============ NOTIFICAR ============ */}
             {statusCliente === 'ativo' && (
               <button
-                onClick={() => {
-                  setMenuAberto(false)
-                  onNotificar()
+                type="button"
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setMenuAberto(false);
+                  onNotificar();
                 }}
                 disabled={notificando}
                 className="w-full text-left px-3 py-2 text-sm hover:bg-gray-100 dark:hover:bg-slate-700 rounded transition-colors disabled:opacity-50 text-gray-700 dark:text-gray-300"
@@ -151,6 +155,7 @@ export default function MenuAcoesCliente({
 
             {/* ============ EDITAR ============ */}
             <button
+              type="button"
               onClick={ativarModoEdicao}
               className="w-full text-left px-3 py-2 text-sm hover:bg-gray-100 dark:hover:bg-slate-700 rounded transition-colors text-gray-700 dark:text-gray-300"
             >
@@ -158,8 +163,10 @@ export default function MenuAcoesCliente({
             </button>
 
             {/* ============ REENVIAR ACESSO ============ */}
-            {statusCliente !== 'ativo' && (
+            {/* 🐛 CORRIGIDO: Só aparece se o status for estritamente 'pendente' */}
+            {statusCliente === 'pendente' && (
               <button
+                type="button"
                 onClick={abrirModalReenviarAcesso}
                 className="w-full text-left px-3 py-2 text-sm hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded transition-colors text-blue-600 dark:text-blue-400"
               >
@@ -170,6 +177,7 @@ export default function MenuAcoesCliente({
             {/* ============ REATIVAR ASSINATURA ============ */}
             {subscription === 'inativa' && (
               <button
+                type="button"
                 onClick={reativarCliente}
                 className="w-full text-left px-3 py-2 text-sm hover:bg-emerald-50 dark:hover:bg-emerald-900/20 rounded transition-colors text-emerald-600 dark:text-emerald-400"
               >
@@ -179,6 +187,7 @@ export default function MenuAcoesCliente({
 
             {/* ============ REMOVER ============ */}
             <button
+              type="button"
               onClick={removerClienteConfirmado}
               className="w-full text-left px-3 py-2 text-sm hover:bg-red-50 dark:hover:bg-red-900/20 rounded transition-colors text-red-600 dark:text-red-400"
             >
