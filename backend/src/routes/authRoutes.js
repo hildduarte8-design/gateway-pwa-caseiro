@@ -1,8 +1,8 @@
 // backend/src/routes/authRoutes.js
 import express from 'express';
 import { upload } from '../middlewares/security.js';
-import { autenticar } from '../middleware/authMiddleware.js';
-import { authLimiter } from '../middleware/rateLimitMiddleware.js';
+import { autenticar } from '../middlewares/authMiddleware.js';
+import { authLimiter } from '../middlewares/rateLimitMiddleware.js';
 import {
   loginUsuario,
   atualizarFotoPerfil,
