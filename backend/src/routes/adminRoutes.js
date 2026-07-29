@@ -1,18 +1,18 @@
 // backend/src/routes/adminRoutes.js
 import express from 'express';
 import crypto from 'crypto';
-import { autenticar, exigirGestor, registrarLog } from '../middlewares/authMiddleware.js';
+import { autenticar, exigirGestor, registrarLog } from '../middleware/authMiddleware.js';
 import { pool } from '../db.js';
 import { criarClienteComUsuario, listarClientes, editarCliente, removerCliente, reativarCliente, reativarComNovaData } from '../services/authService.js';
 import { criarClienteSchema } from '../validations/clienteSchema.js';
 import { expurgarDadosCliente } from '../controllers/lgpdController.js';
 import { obterDadosWhatsAppCobranca } from '../controllers/cobrancaController.js';
-// Importação do nosso novo middleware de segurança (Caminho corrigido com "s")
-import { apiLimiter } from '../middlewares/rateLimitMiddleware.js';
+// Importação do middleware de rate-limiting (Caminho CORRIGIDO: middleware singular, não middlewares)
+import { apiLimiter } from '../middleware/rateLimitMiddleware.js';
 
 const router = express.Router();
 
-// Middleware: aplicar autenticação + gestor + RATE LIMIT em TODAS as rotas admin
+// Middleware: aplicar rate-limit + autenticação + exigir gestor em TODAS as rotas admin
 router.use(apiLimiter, autenticar, exigirGestor);
 
 // ============ ANALYTICS ============
@@ -374,7 +374,7 @@ router.get('/exportar-clientes', async (req, res) => {
 });
 
 // ============ Buscar histórico de cobranças do cliente ============
-router.get('/clientes/:id/faturas', autenticar, async (req, res) => {
+router.get('/clientes/:id/faturas', async (req, res) => {
   try {
     const { id } = req.params;
     const clienteId = Number(id);
@@ -383,7 +383,7 @@ router.get('/clientes/:id/faturas', autenticar, async (req, res) => {
       return res.status(400).json({ erro: 'ID do cliente inválido' });
     }
 
-    // CORRIGIDO: Utilizando pool.query
+    // Utilizando pool.query
     const clienteRow = await pool.query(
       'SELECT id, nome, asaas_customer_id FROM clientes WHERE id = $1 AND deletado_em IS NULL',
       [clienteId]
@@ -396,7 +396,7 @@ router.get('/clientes/:id/faturas', autenticar, async (req, res) => {
     const cliente = clienteRow.rows[0];
     const asaasCustomerId = cliente.asaas_customer_id;
 
-    // CORRIGIDO: Utilizando pool.query
+    // Utilizando pool.query
     const cobrancasRow = await pool.query(
       `SELECT 
         id, 
@@ -416,7 +416,7 @@ router.get('/clientes/:id/faturas', autenticar, async (req, res) => {
 
     const cobrancas = cobrancasRow.rows || [];
 
-    // Se tiver asaasCustomerId, fazer fetch na API do Asaas (Mantido igual)
+    // Se tiver asaasCustomerId, fazer fetch na API do Asaas
     let cobrancasAsaas = [];
     if (asaasCustomerId && process.env.ASAAS_API_KEY) {
       try {
@@ -457,7 +457,6 @@ router.get('/clientes/:id/faturas', autenticar, async (req, res) => {
           description: c.descricao || 'Cobrança',
         }));
 
-    // CORRIGIDO: Ordem dos parâmetros do registrarLog e req.user.userId
     await registrarLog(
       req.user.userId, 
       `Visualizou ${faturas.length} faturas do cliente "${cliente.nome}"`,
@@ -482,7 +481,7 @@ router.get('/clientes/:id/faturas', autenticar, async (req, res) => {
 });
 
 // ============ Registrar quando CPF foi revelado (auditoria sensível) ============
-router.post('/clientes/:id/registrar-visualizacao-cpf', autenticar, async (req, res) => {
+router.post('/clientes/:id/registrar-visualizacao-cpf', async (req, res) => {
   try {
     const { id } = req.params;
     const clienteId = Number(id);
@@ -491,7 +490,7 @@ router.post('/clientes/:id/registrar-visualizacao-cpf', autenticar, async (req, 
       return res.status(400).json({ erro: 'ID do cliente inválido' });
     }
 
-    // CORRIGIDO: Utilizando pool.query
+    // Utilizando pool.query
     const clienteRow = await pool.query(
       'SELECT id, nome FROM clientes WHERE id = $1',
       [clienteId]
@@ -503,7 +502,6 @@ router.post('/clientes/:id/registrar-visualizacao-cpf', autenticar, async (req, 
 
     const cliente = clienteRow.rows[0];
 
-    // CORRIGIDO: Ordem dos parâmetros do registrarLog e req.user.userId
     await registrarLog(
       req.user.userId,
       `Revelou CPF/CNPJ completo do cliente "${cliente.nome}" no painel de gestão`,
