@@ -12,7 +12,8 @@ const router = express.Router();
 // Retorna chave pública VAPID pra configurar Web Push
 router.get('/vapid-public-key', (req, res) => {
   try {
-    const vapidPublicKey = env.VAPID_PUBLIC_KEY;
+    // 🐛 CORRIGIDO: mudou de env.VAPID_PUBLIC_KEY para env.vapidPublicKey
+    const vapidPublicKey = env.vapidPublicKey || process.env.VAPID_PUBLIC_KEY;
 
     if (!vapidPublicKey) {
       return res.status(500).json({ message: 'VAPID public key não configurada.' });
