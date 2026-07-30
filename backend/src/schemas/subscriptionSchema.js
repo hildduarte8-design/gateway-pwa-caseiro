@@ -72,6 +72,5 @@ export function validarSubscription(subscription) {
  * Tipo TypeScript para subscription validada
  * Use em assinatura de funções que precisam garantir subscription válida
  */
-export const SubscriptionValidadaType = z.infer<typeof subscriptionSchema>;
 
 export default subscriptionSchema;
