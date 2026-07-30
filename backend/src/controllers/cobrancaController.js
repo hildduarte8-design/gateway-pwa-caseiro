@@ -1,18 +1,27 @@
 import { pool } from '../db.js';
 
 /**
- * Controller para obter dados de uma cobrança e preparar para disparo via WhatsApp
- * GET /api/admin/cobranca/:clienteId/whatsapp
- * 
- * Busca a PRIMEIRA cobrança VENCIDA ou ATRASADA do cliente
- * e gera o link formatado para WhatsApp
+ * Controller / Serviço para obter dados de uma cobrança e preparar para disparo via WhatsApp
+ * Suporta chamada como Middleware Express (req, res) OU chamada direta por ID: obterDadosWhatsAppCobranca(clienteId)
  */
 export async function obterDadosWhatsAppCobranca(req, res) {
+  // 1. Deteção híbrida de parâmetros (evita quebra se res for undefined)
+  const isExpress = res && typeof res.status === 'function';
+  
+  let clienteIdInput = null;
+  if (typeof req === 'object' && req !== null && req.params) {
+    clienteIdInput = req.params.cobrancaId || req.params.clienteId;
+  } else {
+    clienteIdInput = req; // Foi chamado diretamente passando o ID
+  }
+
   try {
-    const { cobrancaId } = req.params; // Aqui é clienteId mas mantemos o param name por compatibilidade com route
+    const cobrancaId = String(clienteIdInput || '').trim();
 
     if (!cobrancaId || !/^\d+$/.test(cobrancaId)) {
-      return res.status(400).json({ success: false, message: 'ID inválido.' });
+      const erroPayload = { success: false, message: 'ID inválido.' };
+      if (isExpress) return res.status(400).json(erroPayload);
+      throw new Error(erroPayload.message);
     }
 
     // 👉 Buscar a PRIMEIRA cobrança vencida/atrasada deste cliente
@@ -37,34 +46,33 @@ export async function obterDadosWhatsAppCobranca(req, res) {
     );
 
     if (rows.length === 0) {
-      return res.status(404).json({ 
+      const semCobrancaPayload = { 
         success: false, 
         message: 'Nenhuma cobrança pendente/atrasada encontrada para este cliente.' 
-      });
+      };
+      if (isExpress) return res.status(404).json(semCobrancaPayload);
+      return semCobrancaPayload;
     }
 
     const cobranca = rows[0];
 
     // 👉 Validar telefone
     if (!cobranca.telefone) {
-      return res.status(400).json({ 
+      const semTelPayload = { 
         success: false, 
         message: 'Cliente não possui telefone cadastrado.' 
-      });
+      };
+      if (isExpress) return res.status(400).json(semTelPayload);
+      return semTelPayload;
     }
 
-    // 👉 Converter valor para Number (pode vir como string do Postgres)
+    // 👉 Converter valor para Number
     const valor = Number(cobranca.valor);
 
     // 👉 Formatar data
     const dataVencimento = new Date(cobranca.vencimento).toLocaleDateString('pt-BR');
     
     // 👉 Montar mensagem de WhatsApp
-    const statusTexto = cobranca.status === 'PAGA' ? '✅ PAGA' : 
-                        cobranca.status === 'PENDENTE' ? '⏳ PENDENTE' :
-                        cobranca.status === 'ATRASADA' ? '⚠️ ATRASADA' :
-                        '❓ ' + cobranca.status;
-
     const mensagem = `Olá ${cobranca.nomeCliente}! 😊
 
 Espero que esteja tudo bem! 
@@ -82,12 +90,12 @@ Qualquer dúvida ou dificuldade, estamos à disposição para ajudar!
 
 Obrigado pela confiança! 🙏`;
 
-    // 👉 Gerar link WhatsApp (encode do message)
-    const numeroWhatsApp = cobranca.telefone.replace(/\D/g, ''); // Remove tudo que não é número
+    // 👉 Gerar link WhatsApp
+    const numeroWhatsApp = cobranca.telefone.replace(/\D/g, '');
     const mensagemCodificada = encodeURIComponent(mensagem);
     const linkWhatsApp = `https://wa.me/${numeroWhatsApp}?text=${mensagemCodificada}`;
 
-    res.json({
+    const resultadoSucesso = {
       success: true,
       message: 'Dados de cobrança preparados com sucesso.',
       data: {
@@ -103,13 +111,27 @@ Obrigado pela confiança! 🙏`;
         mensagem,
         linkWhatsApp
       }
-    });
+    };
+
+    if (isExpress) {
+      return res.json(resultadoSucesso);
+    }
+
+    return resultadoSucesso;
+
   } catch (err) {
     console.error('[cobrancaController] obterDadosWhatsAppCobranca:', err);
-    res.status(500).json({ 
+    
+    const erroServer = { 
       success: false, 
       message: 'Erro ao obter dados da cobrança.',
       erro: err.message 
-    });
+    };
+
+    if (isExpress) {
+      return res.status(500).json(erroServer);
+    }
+    
+    throw err;
   }
 }
