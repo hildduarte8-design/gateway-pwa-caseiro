@@ -2,7 +2,8 @@
 import express from 'express';
 import { publicoLimiter } from '../middlewares/security.js';
 import { autenticar, exigirGestor, registrarLog } from '../middlewares/authMiddleware.js';
-import { saveSubscription, simulateDueNotifications } from '../services/pushService.js';
+import { saveSubscription, simulateDueNotifications, listarSubscriptions, revogarSubscription, enviarNotificacaoTeste } from '../services/pushService.js';
+import { validarSubscription } from '../schemas/subscriptionSchema.js';
 import { env } from '../config/env.js';
 
 const router = express.Router();
@@ -31,30 +32,36 @@ router.get('/vapid-public-key', (req, res) => {
 // Registra token de Web Push Notification de forma segura
 router.post('/registrar-token', publicoLimiter, autenticar, async (req, res) => {
   try {
-    // Agora que usamos 'autenticar', o req.user existe com os dados do token!
     const usuarioId = req.user.userId;
     const { subscription } = req.body;
 
-    // 1. Validação estrita
-    if (!subscription || !subscription.endpoint || !subscription.keys) {
-      return res.status(400).json({ message: 'Subscription é obrigatória e deve ter um formato válido.' });
+    // ✅ NOVA: Validação com Zod (mais robusta)
+    const validacao = validarSubscription(subscription);
+    if (!validacao.success) {
+      return res.status(400).json({ 
+        success: false,
+        error: validacao.error,
+        message: 'Formato de subscription inválido'
+      });
     }
 
-    // 2. Salva a subscription usando a identidade real do token (usuarioId),
-    // ignorando qualquer dado falso que um atacante tente mandar no body.
-    await saveSubscription(usuarioId, subscription);
-
-    // 3. (Opcional, mas recomendado) Registra na auditoria
+    // ✅ Salva com a identidade real do token
+    await saveSubscription(usuarioId, validacao.data);
+    
+    // ✅ Registra auditoria
     await registrarLog(
       usuarioId, 
       'Dispositivo de push notification registrado com sucesso', 
       'push_registrado', 
       req.user.clienteId || null
     );
-
-    res.json({ message: 'Token registrado com segurança.' });
+    
+    res.json({ 
+      success: true,
+      message: 'Token registrado com segurança.' 
+    });
   } catch (err) {
-    console.error('[POST /api/registrar-token]', err);
+    console.error('[POST /registrar-token]', err);
     res.status(500).json({ message: 'Erro ao registrar token de push.' });
   }
 });
@@ -80,6 +87,48 @@ router.post('/simular-cron-vencimento', autenticar, exigirGestor, async (req, re
   } catch (err) {
     console.error('[POST /api/simular-cron-vencimento]', err);
     res.status(500).json({ message: 'Erro ao simular notificações.' });
+  }
+});
+
+// ============ LISTAR SUBSCRIPTIONS (novo) ============
+router.get('/subscriptions', autenticar, async (req, res) => {
+  try {
+    const usuarioId = req.user.userId;
+    const subscriptions = await listarSubscriptions(usuarioId);
+    res.json({ success: true, data: subscriptions, count: subscriptions.length });
+  } catch (err) {
+    console.error('[GET /subscriptions]', err);
+    res.status(500).json({ message: 'Erro ao listar subscriptions.' });
+  }
+});
+
+// ============ REVOGAR SUBSCRIPTION (novo) ============
+router.delete('/subscriptions/:id', autenticar, async (req, res) => {
+  try {
+    const usuarioId = req.user.userId;
+    const subscriptionId = req.params.id;
+    await revogarSubscription(usuarioId, subscriptionId);
+    await registrarLog(usuarioId, 'Subscription revogada', 'push_revogado', req.user.clienteId || null);
+    res.json({ success: true, message: 'Subscription revogada com sucesso.' });
+  } catch (err) {
+    console.error('[DELETE /subscriptions/:id]', err);
+    let status = 500;
+    if (err.message.includes('Não encontrada')) status = 404;
+    if (err.message.includes('Não autorizado')) status = 403;
+    res.status(status).json({ message: err.message });
+  }
+});
+
+// ============ TESTE NOTIFICAÇÃO (novo) ============
+router.post('/teste-notificacao', autenticar, async (req, res) => {
+  try {
+    const usuarioId = req.user.userId;
+    await enviarNotificacaoTeste(usuarioId);
+    await registrarLog(usuarioId, 'Notificação de teste enviada', 'push_teste', req.user.clienteId || null);
+    res.json({ success: true, message: 'Notificação de teste enviada.' });
+  } catch (err) {
+    console.error('[POST /teste-notificacao]', err);
+    res.status(500).json({ message: err.message });
   }
 });
 
