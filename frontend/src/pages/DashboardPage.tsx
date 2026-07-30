@@ -173,7 +173,7 @@ export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }:
     setPullDistance(0)
   }
 
-  // ============ HANDLERS: NOTIFICAÇÕES ============
+  //// ============ HANDLERS: NOTIFICAÇÕES ============
   const handleAtivarNotificacoes = async () => {
     if (!swRegistration) {
       mostrarToast('Aguarde o app carregar completamente', 'info')
@@ -183,7 +183,9 @@ export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }:
       const vapidPublicKey = await getVapidPublicKey()
       const subscription = await subscribeToPushNotifications(swRegistration, vapidPublicKey)
       if (subscription) {
-        const success = await sendSubscriptionToBackend(subscription, String(usuario.id))
+        // 🔑 Pegamos o token para validar a requisição
+        const token = localStorage.getItem('token') || ''
+        const success = await sendSubscriptionToBackend(subscription, token)
         if (success) {
           setNotificacoesAtivas(true)
           mostrarToast('Notificações ativadas com sucesso!', 'sucesso')
@@ -197,7 +199,9 @@ export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }:
 
   const handleDispararNotificacao = async () => {
     try {
-      await triggerTestNotification()
+      // 🔑 Pegamos o token para validar a requisição
+      const token = localStorage.getItem('token') || ''
+      await triggerTestNotification(token)
       mostrarToast('Teste de notificação disparado!', 'sucesso')
     } catch (err) {
       console.error('Erro:', err)
