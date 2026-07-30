@@ -76,16 +76,20 @@ export async function subscribeToPushNotifications(
   }
 }
 
+// 🛡️ BLINDADO: Recebe o JWT Token, não recebe mais o customerId
 export async function sendSubscriptionToBackend(
   subscription: PushSubscription,
-  customerId?: string
+  token: string // <-- Agora exige o token
 ): Promise<boolean> {
   try {
-    const response = await fetch(`${BACKEND_URL}/api/registar-token`, {
+    // 🐛 Corrigido o typo: registar -> registrar
+    const response = await fetch(`${BACKEND_URL}/api/registrar-token`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}` // 🔑 Crachá de acesso obrigatório
+      },
       body: JSON.stringify({
-        customerId,
         subscription,
         userAgent: navigator.userAgent,
       }),
@@ -108,18 +112,23 @@ export async function getVapidPublicKey(): Promise<string> {
   try {
     const response = await fetch(`${BACKEND_URL}/api/vapid-public-key`)
     const data = await response.json()
-    return data.publicKey
+    // 🐛 Corrigido: Lendo o caminho correto de acordo com a resposta do backend
+    return data.data.vapidPublicKey 
   } catch (error) {
     console.error('❌ Erro ao obter chave VAPID:', error)
     throw error
   }
 }
 
-export async function triggerTestNotification(): Promise<boolean> {
+// 🛡️ BLINDADO: A simulação de cron agora também requer autenticação (Gestor)
+export async function triggerTestNotification(token: string): Promise<boolean> {
   try {
     const response = await fetch(`${BACKEND_URL}/api/simular-cron-vencimento`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}` // 🔑 Crachá de acesso obrigatório
+      },
       body: JSON.stringify({}),
     })
 
