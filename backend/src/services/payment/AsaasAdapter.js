@@ -380,9 +380,7 @@ export class AsaasAdapter extends PaymentAdapter {
     }
   }
 
-  /**
-   * Processar webhook do Asaas para cobrança AVULSA (fluxo manual antigo)
-   */
+  //Processar webhook do Asaas para cobrança AVULSA (fluxo manual antigo)
   async processWebhook(payload, headers) {
     try {
       const { event, payment } = payload;
@@ -440,7 +438,6 @@ export class AsaasAdapter extends PaymentAdapter {
   }
 /**
  * NOVO MÉTODO PARA ADICIONAR NO AsaasAdapter.js
- * Cole isto logo APÓS o método createCustomerAndSubscription()
  */
 
   /**
@@ -642,6 +639,40 @@ export class AsaasAdapter extends PaymentAdapter {
       return true;
     } catch (err) {
       console.error('[AsaasAdapter.atualizarSubscription] Erro:', err);
+      throw err;
+    }
+  }
+
+  /**
+   * Confirma o recebimento de uma cobrança em dinheiro (Baixa Manual)
+   * O Asaas marca como paga, não cobra taxa e não adiciona saldo.
+   */
+  async receberPagamentoManual(paymentId, valor, dataPagamento) {
+    try {
+      console.log('[AsaasAdapter] Realizando baixa manual da cobrança:', paymentId);
+      
+      const response = await fetch(`${this.apiBaseUrl}/payments/${paymentId}/receiveInCash`, {
+        method: 'POST',
+        headers: {
+          'access_token': this.apiKey,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          paymentDate: dataPagamento,
+          value: parseFloat(valor),
+          notifyCustomer: false // Não avisa o cliente para evitar confusão
+        })
+      });
+
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data.errors?.[0]?.description || 'Erro ao realizar baixa manual no Asaas');
+      }
+
+      console.log('[AsaasAdapter] ✅ Baixa manual realizada com sucesso no Asaas.');
+      return true;
+    } catch (err) {
+      console.error('[AsaasAdapter.receberPagamentoManual] Erro:', err);
       throw err;
     }
   }
