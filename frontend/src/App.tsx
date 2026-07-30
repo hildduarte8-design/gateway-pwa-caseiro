@@ -1,5 +1,5 @@
 import { Routes, Route, Navigate, useSearchParams } from 'react-router-dom'
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Usuario } from './types/cobranca'
 import LoginPage from './pages/LoginPage'
 import ResetPasswordPage from './pages/ResetPasswordPage'
@@ -9,54 +9,6 @@ import { ToastProvider } from './contexts/ToastContext'
 import { ThemeProvider } from './contexts/ThemeContext'
 import AppLayout from './layouts/AppLayout'
 import PrimeiroAcessoPage from './pages/PrimeiroAcessoPage'
-import { useEffect } from 'react'
-
-export default function App() {
-  // ============ REGISTRAR SERVICE WORKER ============
-  useEffect(() => {
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker
-        .register('/service-worker.js', { scope: '/' })
-        .then((registration) => {
-          console.log('✅ Service Worker registrado:', registration)
-          
-          registration.addEventListener('updatefound', () => {
-            const newWorker = registration.installing
-            if (newWorker) {
-              newWorker.addEventListener('statechange', () => {
-                if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
-                  console.log('✅ Nova versão disponível.')
-                }
-              })
-            }
-          })
-
-          setInterval(() => {
-            registration.update()
-          }, 1000 * 60 * 60)
-        })
-        .catch((err) => {
-          console.error('❌ Erro ao registrar Service Worker:', err)
-        })
-    }
-
-    const linkManifest = document.querySelector('link[rel="manifest"]')
-    if (!linkManifest) {
-      const link = document.createElement('link')
-      link.rel = 'manifest'
-      link.href = '/manifest.json'
-      document.head.appendChild(link)
-      console.log('✅ Manifest.json linkado')
-    }
-
-    const metaTheme = document.querySelector('meta[name="theme-color"]')
-    if (!metaTheme) {
-      const meta = document.createElement('meta')
-      meta.name = 'theme-color'
-      meta.content = '#4f46e5'
-      document.head.appendChild(meta)
-    }
-  }, [])
 
 // ============================================================
 // WRAPPER COMPONENTS — EXTRAEM QUERY PARAMS COM useSearchParams()
@@ -103,6 +55,46 @@ export default function App() {
     const saved = localStorage.getItem('usuario')
     return saved ? JSON.parse(saved) : null
   })
+
+  // ============================================================
+  // 🔧 NOVO: REGISTRAR SERVICE WORKER + PWA
+  // ============================================================
+  useEffect(() => {
+    // Registrar Service Worker
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker
+        .register('/service-worker.js', { scope: '/' })
+        .then((registration) => {
+          console.log('✅ Service Worker registrado:', registration)
+          
+          // Verificar updates a cada 1 hora
+          setInterval(() => {
+            registration.update()
+          }, 1000 * 60 * 60)
+        })
+        .catch((err) => {
+          console.error('❌ Erro ao registrar Service Worker:', err)
+        })
+    }
+
+    // Garantir que manifest.json está linkado
+    const linkManifest = document.querySelector('link[rel="manifest"]')
+    if (!linkManifest) {
+      const link = document.createElement('link')
+      link.rel = 'manifest'
+      link.href = '/manifest.json'
+      document.head.appendChild(link)
+    }
+
+    // Adicionar theme-color se não existir
+    const metaTheme = document.querySelector('meta[name="theme-color"]')
+    if (!metaTheme) {
+      const meta = document.createElement('meta')
+      meta.name = 'theme-color'
+      meta.content = '#4f46e5'
+      document.head.appendChild(meta)
+    }
+  }, [])
 
   const handleLogin = (u: Usuario, token: string) => {
     setUsuario(u)
