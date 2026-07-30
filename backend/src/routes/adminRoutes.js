@@ -9,7 +9,7 @@ import { expurgarDadosCliente } from '../controllers/lgpdController.js';
 import { obterDadosWhatsAppCobranca } from '../controllers/cobrancaController.js';
 // Importação do middleware de rate-limiting (Caminho CORRIGIDO: middleware singular, não middlewares)
 import { apiLimiter } from '../middlewares/rateLimitMiddleware.js';
-import { AsaasAdapter } from '../adapters/AsaasAdapter.js';
+import { AsaasAdapter } from '../services/payment/AsaasAdapter.js';
 
 const router = express.Router();
 
