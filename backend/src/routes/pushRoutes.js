@@ -1,7 +1,7 @@
 // backend/src/routes/pushRoutes.js
 import express from 'express';
 import { publicoLimiter } from '../middlewares/security.js';
-import { autenticar, exigirGestor } from '../middlewares/authMiddleware.js';
+import { autenticar, exigirGestor, registrarLog } from '../middlewares/authMiddleware.js';
 import { saveSubscription, simulateDueNotifications } from '../services/pushService.js';
 import { env } from '../config/env.js';
 
@@ -25,24 +25,36 @@ router.get('/vapid-public-key', (req, res) => {
   }
 });
 
-// ============ REGISTRAR TOKEN PUSH (público, com rate limit) ============
+// ============ REGISTRAR TOKEN PUSH (🛡️ BLINDADO: Autenticado e Corrigido) ============
 
-// Registra token de Web Push Notification
-router.post('/registar-token', publicoLimiter, async (req, res) => {
+// Registra token de Web Push Notification de forma segura
+router.post('/registrar-token', publicoLimiter, autenticar, async (req, res) => {
   try {
-    const { subscription, usuarioId } = req.body;
+    // Agora que usamos 'autenticar', o req.user existe com os dados do token!
+    const usuarioId = req.user.userId;
+    const { subscription } = req.body;
 
-    if (!subscription) {
-      return res.status(400).json({ message: 'Subscription é obrigatória.' });
+    // 1. Validação estrita
+    if (!subscription || !subscription.endpoint || !subscription.keys) {
+      return res.status(400).json({ message: 'Subscription é obrigatória e deve ter um formato válido.' });
     }
 
-    // Salva ou atualiza subscription
+    // 2. Salva a subscription usando a identidade real do token (usuarioId),
+    // ignorando qualquer dado falso que um atacante tente mandar no body.
     await saveSubscription(usuarioId, subscription);
 
-    res.json({ message: 'Token registrado com sucesso.' });
+    // 3. (Opcional, mas recomendado) Registra na auditoria
+    await registrarLog(
+      usuarioId, 
+      'Dispositivo de push notification registrado com sucesso', 
+      'push_registrado', 
+      req.user.clienteId || null
+    );
+
+    res.json({ message: 'Token registrado com segurança.' });
   } catch (err) {
-    console.error('[POST /api/registar-token]', err);
-    res.status(500).json({ message: 'Erro ao registrar token.' });
+    console.error('[POST /api/registrar-token]', err);
+    res.status(500).json({ message: 'Erro ao registrar token de push.' });
   }
 });
 
