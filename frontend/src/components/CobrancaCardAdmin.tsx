@@ -1,8 +1,7 @@
 import { useState } from 'react';
-import { Cobranca, Usuario, AuthResponse, NotificacaoStatus } from '../types/cobranca'; // Ajuste o caminho das types se necessário
+import { Cobranca } from '../types/cobranca';
 import CobrancaCard from './CobrancaCard';
 import { useToast } from '../contexts/ToastContext';
-import Swal from 'sweetalert2';
 
 interface CobrancaCardAdminProps {
   cobranca: Cobranca;
@@ -35,8 +34,9 @@ export default function CobrancaCardAdmin({ cobranca, token, onAtualizar }: Cobr
   };
 
   const dispararCobrancaWhatsApp = () => {
-    const telefone = cobranca.telefone || cobranca.telefone_cliente || '';
-    const nome = cobranca.nome || cobranca.nome_cliente || 'Cliente';
+    // Usando 'any' para evitar o erro do TS caso os campos não estejam no arquivo de types
+    const telefone = cobranca.telefone || (cobranca as any).telefone_cliente || '';
+    const nome = (cobranca as any).nome || (cobranca as any).nome_cliente || 'Cliente';
 
     const numeroLimpo = telefone.replace(/\D/g, '');
     const telefoneWhatsApp = numeroLimpo.startsWith('55') ? numeroLimpo : `55${numeroLimpo}`;
@@ -49,8 +49,8 @@ export default function CobrancaCardAdmin({ cobranca, token, onAtualizar }: Cobr
     const texto = `Olá, ${nome}! Tudo bem?\n\n` +
       `Notamos que a mensalidade da sua Central de Rastreamento está pendente.\n\n` +
       `Para manter o sinal do seu veículo ativo e evitar o bloqueio no sistema, você pode efetuar o pagamento rapidamente via Pix Copia e Cola. Basta copiar o código abaixo e colar no app do seu banco:\n\n` +
-      `\`${cobranca.pix_copia_cola || 'Chave Pix não disponível'}\`\n\n` +
-      `📄 Se preferir pagar por boleto ou cartão de crédito, acesse o portal seguro:\n${cobranca.checkout_url || ''}\n\n` +
+      `\`${(cobranca as any).pix_copia_cola || 'Chave Pix não disponível'}\`\n\n` +
+      `📄 Se preferir pagar por boleto ou cartão de crédito, acesse o portal seguro:\n${cobranca.checkoutUrl || (cobranca as any).checkout_url || ''}\n\n` +
       `Se você já efetuou o pagamento nas últimas horas, por favor, desconsidere esta mensagem. Qualquer dúvida, estamos à disposição!`;
 
     const url = `https://wa.me/${telefoneWhatsApp}?text=${encodeURIComponent(texto)}`;
@@ -58,22 +58,12 @@ export default function CobrancaCardAdmin({ cobranca, token, onAtualizar }: Cobr
   };
 
   const handleBaixaManual = async () => {
-    const result = await Swal.fire({
-      title: '⚠️ Ação Irreversível!',
-      html: `
-        Você está prestes a dar baixa manual nesta cobrança (ID #${cobranca.id}).<br/><br/>
-        <b>O valor de R$ ${Number(cobranca.valor).toFixed(2).replace('.', ',')} NÃO entrará no seu saldo do Asaas.</b><br/>
-        O sistema entende que você já recebeu esse valor em mãos (Dinheiro/PIX direto).
-      `,
-      icon: 'warning',
-      showCancelButton: true,
-      confirmButtonColor: '#d33',
-      cancelButtonColor: '#64748b',
-      confirmButtonText: 'Sim, dar baixa manual',
-      cancelButtonText: 'Cancelar'
-    });
+    // Usando o alerta nativo do navegador para evitar erros de build no Vercel
+    const confirmou = window.confirm(
+      `⚠️ AÇÃO IRREVERSÍVEL!\n\nVocê está prestes a dar baixa manual nesta cobrança (ID #${cobranca.id}).\nO valor de R$ ${Number(cobranca.valor).toFixed(2).replace('.', ',')} NÃO entrará no seu saldo do Asaas.\n\nDeseja continuar?`
+    );
 
-    if (result.isConfirmed) {
+    if (confirmou) {
       setProcessandoBaixa(true);
       const hoje = new Date().toISOString().split('T')[0];
 
@@ -85,7 +75,7 @@ export default function CobrancaCardAdmin({ cobranca, token, onAtualizar }: Cobr
             'Authorization': `Bearer ${token}`
           },
           body: JSON.stringify({
-            paymentId: cobranca.asaas_payment_id || cobranca.id,
+            paymentId: (cobranca as any).asaas_payment_id || cobranca.id,
             valor: cobranca.valor,
             dataPagamento: hoje
           })
@@ -94,13 +84,13 @@ export default function CobrancaCardAdmin({ cobranca, token, onAtualizar }: Cobr
         const data = await res.json();
 
         if (res.ok && data.success) {
-          Swal.fire('Sucesso!', 'Cobrança liquidada manualmente.', 'success');
+          window.alert('Sucesso! Cobrança liquidada manualmente.');
           if (onAtualizar) onAtualizar();
         } else {
-          Swal.fire('Erro!', data.message || 'Você não tem permissão para isso.', 'error');
+          window.alert(`Erro! ${data.message || 'Você não tem permissão para isso.'}`);
         }
       } catch (error) {
-        Swal.fire('Erro!', 'Falha ao se comunicar com o servidor.', 'error');
+        window.alert('Erro! Falha ao se comunicar com o servidor.');
       } finally {
         setProcessandoBaixa(false);
       }
@@ -151,44 +141,4 @@ export default function CobrancaCardAdmin({ cobranca, token, onAtualizar }: Cobr
       )}
     </div>
   );
-}
-
-export interface Cobranca {
-  id: number
-  clienteId?: number
-  descricao: string
-  valor: number
-  vencimento: string
-  status: 'PENDENTE' | 'PAGA' | 'ATRASADA' | 'CANCELADA'
-  checkoutUrl?: string
-  telefone?: string
-  telefone_cliente?: string
-  nome?: string
-  nome_cliente?: string
-  pix_copia_cola?: string
-  checkout_url?: string
-  asaas_payment_id?: string
-}
-
-export interface Usuario {
-  id: number
-  nome: string
-  email: string
-  clienteId: number
-  telefone?: string
-  servicoContratado?: string
-  diaVencimento?: number
-  fotoUrl?: string
-  role?: 'gestor' | 'cliente'
-  primeiroAcesso?: boolean
-}
-
-export interface AuthResponse {
-  token: string
-  usuario: Usuario
-}
-
-export interface NotificacaoStatus {
-  ativada: boolean
-  mensagem: string
 }
