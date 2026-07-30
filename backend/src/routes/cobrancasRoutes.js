@@ -14,6 +14,14 @@ router.get('/:customerId', autenticar, async (req, res) => {
   try {
     const customerId = req.params.customerId;
 
+    // 🔒 Trava de Segurança: impede que um cliente veja faturas de outro
+    const isGestor = req.user.role === 'gestor';
+    const isProprioCliente = req.user.clienteId && Number(req.user.clienteId) === Number(customerId);
+
+    if (!isGestor && !isProprioCliente) {
+      return res.status(403).json({ message: 'Acesso negado para visualizar estas cobranças.' });
+    }
+
     const { rows } = await pool.query(
       `SELECT * FROM cobrancas
        WHERE cliente_id = $1
@@ -28,15 +36,23 @@ router.get('/:customerId', autenticar, async (req, res) => {
   }
 });
 
-// ============ PAGAMENTOS (PÚBLICOS) ============
+// ============ PAGAMENTOS (🛡️ CRÍTICO-07: PROTEGIDO) ============
 
 // Gerar link de pagamento (checkout)
-router.post('/gerar-pagamento', async (req, res) => {
+router.post('/gerar-pagamento', autenticar, async (req, res) => {
   try {
     const { clienteId, valor, descricao } = req.body;
 
     if (!clienteId || !valor || valor <= 0) {
       return res.status(400).json({ message: 'Dados inválidos.' });
+    }
+
+    // 🔒 TRAVA DE AUTORIZAÇÃO: Apenas o gestor ou o próprio cliente podem gerar o pagamento
+    const isGestor = req.user.role === 'gestor';
+    const isProprioCliente = req.user.clienteId && Number(req.user.clienteId) === Number(clienteId);
+
+    if (!isGestor && !isProprioCliente) {
+      return res.status(403).json({ message: 'Acesso negado. Você não tem permissão para gerar cobrança para este cliente.' });
     }
 
     // Busca cliente
@@ -90,13 +106,8 @@ router.post('/webhook/mercado-pago', async (req, res) => {
       return res.status(400).json({ message: 'Dados incompletos.' });
     }
 
-    // Aqui você processa o evento (PAYMENT.APPROVED, PAYMENT.REJECTED, etc)
-    // Por enquanto, apenas reconhecemos o evento
     if (type.includes('payment')) {
       console.log(`[MP Webhook] Pagamento ${id} recebido: ${type}`);
-
-      // Você pode atualizar o status da cobrança no banco aqui
-      // await pool.query('UPDATE cobrancas SET status = ... WHERE asaas_payment_id = ...', [...])
     }
 
     // Responde imediatamente ao webhook
@@ -132,21 +143,19 @@ router.post('/webhook/asaas', async (req, res) => {
     switch (eventType) {
       case 'PAYMENT_CONFIRMED':
       case 'PAYMENT_RECEIVED':
-        // Cobrança foi paga
         console.log(`[Asaas] Pagamento confirmado: ${data.id}`);
-        // 🔧 BUGFIX: Remover data_pagamento (coluna não existe)
-        //             Trocar asaas_id por asaas_payment_id (coluna correta)
+        // 🔧 CRÍTICO-06: Salva status como 'PAGA' (padronizado em português)
         await pool.query(
-          `UPDATE cobrancas SET status = 'PAID' WHERE asaas_payment_id = $1`,
+          `UPDATE cobrancas SET status = 'PAGA' WHERE asaas_payment_id = $1`,
           [data.id]
         );
         break;
 
       case 'PAYMENT_OVERDUE':
         console.log(`[Asaas] Pagamento vencido: ${data.id}`);
-        // Marca como vencida
+        // 🔧 CRÍTICO-06: Salva status como 'ATRASADA' (padronizado em português)
         await pool.query(
-          `UPDATE cobrancas SET status = 'OVERDUE' WHERE asaas_payment_id = $1`,
+          `UPDATE cobrancas SET status = 'ATRASADA' WHERE asaas_payment_id = $1`,
           [data.id]
         );
         break;
@@ -159,7 +168,6 @@ router.post('/webhook/asaas', async (req, res) => {
         console.log(`[Asaas] Evento não tratado: ${eventType}`);
     }
 
-    // Webhook deve responder rápido
     res.status(200).json({ received: true });
   } catch (err) {
     console.error('[POST /webhook/asaas]', err);
@@ -190,9 +198,9 @@ router.post('/forcar-pagamento', autenticar, exigirGestor, async (req, res) => {
 
     const cobranca = rows[0];
 
-    // 🔧 BUGFIX: Remover data_pagamento (coluna não existe na tabela cobrancas)
+    // 🔧 CRÍTICO-06: Salva status como 'PAGA' em vez de 'PAID'
     await pool.query(
-      `UPDATE cobrancas SET status = 'PAID' WHERE id = $1`,
+      `UPDATE cobrancas SET status = 'PAGA' WHERE id = $1`,
       [cobrancaId]
     );
 
