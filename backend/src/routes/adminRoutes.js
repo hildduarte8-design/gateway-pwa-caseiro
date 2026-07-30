@@ -9,6 +9,7 @@ import { expurgarDadosCliente } from '../controllers/lgpdController.js';
 import { obterDadosWhatsAppCobranca } from '../controllers/cobrancaController.js';
 // Importação do middleware de rate-limiting (Caminho CORRIGIDO: middleware singular, não middlewares)
 import { apiLimiter } from '../middlewares/rateLimitMiddleware.js';
+import { AsaasAdapter } from '../adapters/AsaasAdapter.js';
 
 const router = express.Router();
 
@@ -516,6 +517,50 @@ router.post('/clientes/:id/registrar-visualizacao-cpf', async (req, res) => {
   } catch (err) {
     console.error('Erro ao registrar visualização de CPF:', err);
     res.status(500).json({ erro: 'Erro ao registrar em auditoria' });
+  }
+});
+
+// ============ NOVO: BAIXA MANUAL DE COBRANÇA (GESTOR) ============
+router.post('/cobrancas/baixa-manual', async (req, res) => {
+  try {
+    const { paymentId, valor, dataPagamento } = req.body;
+
+    if (!paymentId) {
+      return res.status(400).json({ success: false, message: 'ID do pagamento não informado.' });
+    }
+
+    // Inicializa o Adapter do Asaas (ele detecta automaticamente se é Sandbox pela chave)
+    const asaas = new AsaasAdapter(process.env.ASAAS_API_KEY);
+
+    // 1. Executa a baixa manual na API do Asaas (Sandbox ou Produção dependendo da chave)
+    await asaas.receberPagamentoManual(paymentId, valor, dataPagamento);
+
+    // 2. Atualiza o status no banco local para 'PAGA' (padronizado em português)
+    await pool.query(
+      `UPDATE cobrancas SET status = 'PAGA' WHERE asaas_payment_id = $1 OR id::text = $2`,
+      [String(paymentId), String(paymentId)]
+    );
+
+    // 3. Registra na Auditoria (aparecerá na TabAuditoria com a etiqueta LIQUIDACAO_MANUAL)
+    const acaoLog = `Cobrança ${paymentId} baixada manualmente no valor de R$ ${valor} (por fora do sistema).`;
+    await registrarLog(
+      req.user.userId,
+      acaoLog,
+      'LIQUIDACAO_MANUAL',
+      null
+    );
+
+    return res.status(200).json({
+      success: true,
+      message: 'Baixa manual processada e registrada com sucesso.'
+    });
+
+  } catch (err) {
+    console.error('[POST /api/admin/cobrancas/baixa-manual]', err);
+    return res.status(500).json({
+      success: false,
+      message: err.message || 'Erro ao processar baixa manual.'
+    });
   }
 });
 
