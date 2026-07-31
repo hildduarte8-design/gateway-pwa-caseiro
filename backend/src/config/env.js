@@ -48,6 +48,7 @@ if (fs.existsSync(envPathBackend)) {
 const required = [
   'DATABASE_URL',
   'FRONTEND_URL',
+  'JWT_SECRET',
 ];
 
 console.log(`
@@ -116,7 +117,7 @@ export const env = {
   whatsappApiVersion: process.env.WHATSAPP_API_VERSION || 'v25.0',
 
   resendApiKey: process.env.RESEND_API_KEY,
-  jwtSecret: process.env.JWT_SECRET || 'dev-secret-change-in-production',
+  jwtSecret: process.env.JWT_SECRET,
   appName: process.env.APP_NAME || 'Gateway Imperial',
 };
 
