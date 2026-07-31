@@ -5,8 +5,9 @@
   "type": "module",
   "main": "backend/src/server.js",
   "scripts": {
-    "start": "node backend/src/server.js",
-    "dev": "node --watch backend/src/server.js",
+    "postinstall": "cd backend && npm install",
+    "start": "cd backend && node src/server.js",
+    "dev": "cd backend && node --watch src/server.js",
     "build": "echo 'Backend is ready to start'"
   },
   "keywords": [
