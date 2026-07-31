@@ -78,15 +78,34 @@ router.post('/login', authLimiter, validarSchema(loginSchema), async (req, res) 
 
     const resultado = await loginUsuario({ email, senha });
     
-    // Verificar se o usuário está ativo
+    // Verificar se o usuário está ativo E se o cliente não foi deletado
     const { rows } = await pool.query(
-      'SELECT status FROM usuarios WHERE id = $1',
+      `SELECT u.status, u.cliente_id, c.deletado_em 
+       FROM usuarios u
+       LEFT JOIN clientes c ON u.cliente_id = c.id
+       WHERE u.id = $1`,
       [resultado.usuario.id]
     );
 
-    if (!rows.length || rows[0].status !== 'ativo') {
+    if (!rows.length) {
+      return res.status(401).json({
+        message: 'Usuário não encontrado.',
+      });
+    }
+
+    const usuario = rows[0];
+
+    // Validar status do usuário
+    if (usuario.status !== 'ativo') {
       return res.status(403).json({
         message: 'Usuário inativo. Contate o administrador.',
+      });
+    }
+
+    // Validar se o cliente foi deletado (soft-delete)
+    if (usuario.cliente_id && usuario.deletado_em !== null) {
+      return res.status(403).json({
+        message: 'Cliente desativado. Contate o administrador.',
       });
     }
 
