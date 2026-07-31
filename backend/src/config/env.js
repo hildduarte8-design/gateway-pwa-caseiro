@@ -49,6 +49,7 @@ const required = [
   'DATABASE_URL',
   'FRONTEND_URL',
   'JWT_SECRET',
+  'ASAAS_API_KEY',
 ];
 
 console.log(`
@@ -70,27 +71,6 @@ console.log(`╚═════════════════════�
 `);
 
 // ============================================
-// VALIDAR PAYMENT PROVIDER E CREDENCIAIS
-// ============================================
-
-const paymentProvider = (process.env.PAYMENT_PROVIDER || 'asaas').toLowerCase();
-
-if (paymentProvider !== 'mercado_pago' && paymentProvider !== 'asaas') {
-  throw new Error(
-    `PAYMENT_PROVIDER inválido: "${paymentProvider}". ` +
-    `Use "mercado_pago" ou "asaas".`
-  );
-}
-
-if (paymentProvider === 'mercado_pago' && !process.env.MERCADO_PAGO_ACCESS_TOKEN) {
-  throw new Error('PAYMENT_PROVIDER=mercado_pago mas MERCADO_PAGO_ACCESS_TOKEN não foi configurado.');
-}
-
-if (paymentProvider === 'asaas' && !process.env.ASAAS_API_KEY) {
-  throw new Error('PAYMENT_PROVIDER=asaas mas ASAAS_API_KEY não foi configurado.');
-}
-
-// ============================================
 // EXPORT DE CONFIGURAÇÃO
 // ============================================
 
@@ -103,12 +83,9 @@ export const env = {
   vapidPublicKey: process.env.VAPID_PUBLIC_KEY,
   vapidPrivateKey: process.env.VAPID_PRIVATE_KEY,
 
-  paymentProvider: paymentProvider,
-
-  mercadoPagoAccessToken: process.env.MERCADO_PAGO_ACCESS_TOKEN || null,
-  mpWebhookSecret: process.env.MP_WEBHOOK_SECRET || null,
-  asaasApiKey: process.env.ASAAS_API_KEY || null,
-  asaasWebhookToken: process.env.ASAAS_WEBHOOK_TOKEN || null,
+  // ✅ Apenas Asaas agora
+  asaasApiKey: process.env.ASAAS_API_KEY,
+  asaasWebhookToken: process.env.ASAAS_WEBHOOK_TOKEN,
 
   whatsappToken: process.env.WHATSAPP_TOKEN,
   whatsappPhoneNumberId: process.env.WHATSAPP_PHONE_NUMBER_ID,
