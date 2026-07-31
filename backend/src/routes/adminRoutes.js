@@ -31,15 +31,15 @@ router.get('/analytics', async (req, res) => {
       [mesAtual, anoAtual]
     );
 
-    // Total recebido este mês (cobranças com status PAID, criadas este mês)
+   / Total recebido este mês (alterado de 'PAID' para 'PAGA' para bater com o banco)
     const recebidoResult = await pool.query(
       `SELECT COALESCE(SUM(valor), 0) as total FROM cobrancas 
-       WHERE status = 'PAID' 
+       WHERE status = 'PAGA' 
        AND EXTRACT(MONTH FROM criado_em) = $1 
        AND EXTRACT(YEAR FROM criado_em) = $2`,
       [mesAtual, anoAtual]
     );
-
+    
     const totalEmitido = parseFloat(emitidoResult.rows[0].total);
     const totalRecebido = parseFloat(recebidoResult.rows[0].total);
     const inadimplencia = totalEmitido > 0 ? ((totalEmitido - totalRecebido) / totalEmitido) * 100 : 0;
