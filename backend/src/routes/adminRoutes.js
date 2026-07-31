@@ -31,7 +31,7 @@ router.get('/analytics', async (req, res) => {
       [mesAtual, anoAtual]
     );
 
-   / Total recebido este mês (alterado de 'PAID' para 'PAGA' para bater com o banco)
+   // Total recebido este mês (alterado de 'PAID' para 'PAGA' para bater com o banco)
     const recebidoResult = await pool.query(
       `SELECT COALESCE(SUM(valor), 0) as total FROM cobrancas 
        WHERE status = 'PAGA' 
