@@ -1,5 +1,6 @@
 // backend/src/routes/authRoutes.js
 import express from 'express';
+import { z } from 'zod';
 import { upload } from '../middlewares/security.js';
 import { autenticar } from '../middlewares/authMiddleware.js';
 import { authLimiter } from '../middlewares/rateLimitMiddleware.js';
@@ -15,23 +16,82 @@ import { pool } from '../db.js';
 
 const router = express.Router();
 
+// ============ SCHEMAS DE VALIDAÇÃO (ZOD) ============
+
+const loginSchema = z.object({
+  email: z.string().email('Email inválido').trim().toLowerCase(),
+  senha: z.string().min(6, 'Senha deve ter no mínimo 6 caracteres').max(255),
+});
+
+const esquecioSenhaSchema = z.object({
+  email: z.string().email('Email inválido').trim().toLowerCase(),
+});
+
+const definirSenhaInicialSchema = z.object({
+  token: z.string().min(1, 'Token é obrigatório').trim(),
+  novaSenha: z.string().min(6, 'Senha deve ter no mínimo 6 caracteres').max(255),
+});
+
+const redefinirSenhaSchema = z.object({
+  token: z.string().min(1, 'Token é obrigatório').trim(),
+  novaSenha: z.string().min(6, 'Senha deve ter no mínimo 6 caracteres').max(255),
+});
+
+const atualizarPerfilSchema = z.object({
+  nome: z.string().min(3, 'Nome deve ter no mínimo 3 caracteres').optional(),
+  telefone: z.string().regex(/^[\d\s\-()]+$/, 'Telefone inválido').optional(),
+}).refine(
+  (data) => data.nome || data.telefone,
+  { message: 'Pelo menos um campo deve ser fornecido (nome ou telefone)' }
+);
+
+const trocarSenhaSchema = z.object({
+  senhaAtual: z.string().min(6, 'Senha deve ter no mínimo 6 caracteres'),
+  novaSenha: z.string().min(8, 'Nova senha deve ter no mínimo 8 caracteres').max(255),
+});
+
+// ============ MIDDLEWARE DE VALIDAÇÃO ZOD ============
+
+const validarSchema = (schema) => (req, res, next) => {
+  try {
+    const dadosValidados = schema.parse(req.body);
+    req.body = dadosValidados;
+    next();
+  } catch (err) {
+    if (err instanceof z.ZodError) {
+      const erros = err.errors.map((e) => ({
+        campo: e.path.join('.'),
+        mensagem: e.message,
+      }));
+      return res.status(400).json({ mensagem: 'Validação falhou', erros });
+    }
+    res.status(400).json({ mensagem: 'Erro ao validar dados' });
+  }
+};
+
 // ============ ROTAS PÚBLICAS (sem autenticação) ============
 
 // LOGIN (Protegido por Rate Limit: máx 10 tentativas a cada 15 min por IP)
-router.post('/login', authLimiter, async (req, res) => {
+router.post('/login', authLimiter, validarSchema(loginSchema), async (req, res) => {
   try {
     const { email, senha } = req.body;
-    if (!email || !senha) {
-      return res.status(400).json({ message: 'Email e senha são obrigatórios.' });
-    }
 
     const resultado = await loginUsuario({ email, senha });
-
-    // Atualiza status para 'ativo' ao fazer login
-    await pool.query(
-      'UPDATE usuarios SET status = $1 WHERE id = $2',
-      ['ativo', resultado.usuario.id]
+    
+    // Verificar se o usuário está ativo
+    const { rows } = await pool.query(
+      'SELECT status FROM usuarios WHERE id = $1',
+      [resultado.usuario.id]
     );
+
+    if (!rows.length || rows[0].status !== 'ativo') {
+      return res.status(403).json({
+        message: 'Usuário inativo. Contate o administrador.',
+      });
+    }
+
+    // ✅ REMOVIDO: UPDATE automático do status
+    // O status agora é definido apenas no momento de criação/edição pelo Gestor
 
     res.json({ message: 'Login realizado com sucesso.', ...resultado });
   } catch (err) {
@@ -41,12 +101,9 @@ router.post('/login', authLimiter, async (req, res) => {
 });
 
 // ESQUECI SENHA (Protegido contra envio massivo de e-mails de recuperação)
-router.post('/esqueci-senha', authLimiter, async (req, res) => {
+router.post('/esqueci-senha', authLimiter, validarSchema(esquecioSenhaSchema), async (req, res) => {
   try {
     const { email } = req.body;
-    if (!email) {
-      return res.status(400).json({ message: 'Email é obrigatório.' });
-    }
 
     await gerarTokenRecuperacao(email);
 
@@ -61,12 +118,9 @@ router.post('/esqueci-senha', authLimiter, async (req, res) => {
 });
 
 // DEFINIR SENHA INICIAL (via token de primeiro acesso)
-router.post('/definir-senha-inicial', authLimiter, async (req, res) => {
+router.post('/definir-senha-inicial', authLimiter, validarSchema(definirSenhaInicialSchema), async (req, res) => {
   try {
     const { token, novaSenha } = req.body;
-    if (!token || !novaSenha) {
-      return res.status(400).json({ message: 'Dados incompletos.' });
-    }
 
     const resultado = await definirSenhaComToken(token, novaSenha);
     res.json(resultado);
@@ -77,16 +131,9 @@ router.post('/definir-senha-inicial', authLimiter, async (req, res) => {
 });
 
 // REDEFINIR SENHA (via token de recuperação)
-router.post('/redefinir-senha', authLimiter, async (req, res) => {
+router.post('/redefinir-senha', authLimiter, validarSchema(redefinirSenhaSchema), async (req, res) => {
   try {
     const { token, novaSenha } = req.body;
-    if (!token || !novaSenha) {
-      return res.status(400).json({ message: 'Token e nova senha são obrigatórios.' });
-    }
-
-    if (novaSenha.length < 6) {
-      return res.status(400).json({ message: 'A senha deve ter no mínimo 6 caracteres.' });
-    }
 
     await redefinirSenhaComToken(token, novaSenha);
     res.json({ message: 'Senha redefinida com sucesso. Já pode fazer login.' });
@@ -142,14 +189,10 @@ router.get('/perfil', autenticar, async (req, res) => {
 });
 
 // ATUALIZAR PERFIL (dados básicos)
-router.put('/perfil', autenticar, async (req, res) => {
+router.put('/perfil', autenticar, validarSchema(atualizarPerfilSchema), async (req, res) => {
   try {
     const userId = req.user.userId;
     const { nome, telefone } = req.body;
-
-    if (!nome && !telefone) {
-      return res.status(400).json({ message: 'Dados de atualização não fornecidos.' });
-    }
 
     const updates = [];
     const values = [];
@@ -199,18 +242,10 @@ router.post('/foto', autenticar, upload.single('foto'), async (req, res) => {
 });
 
 // TROCAR SENHA (usuário autenticado)
-router.put('/senha', autenticar, async (req, res) => {
+router.put('/senha', autenticar, validarSchema(trocarSenhaSchema), async (req, res) => {
   try {
     const userId = req.user.userId;
     const { senhaAtual, novaSenha } = req.body;
-
-    if (!senhaAtual || !novaSenha) {
-      return res.status(400).json({ message: 'Senha atual e nova senha são obrigatórias.' });
-    }
-
-    if (novaSenha.length < 8) {
-      return res.status(400).json({ message: 'A nova senha deve ter no mínimo 8 caracteres.' });
-    }
 
     await trocarSenha(userId, senhaAtual, novaSenha);
     res.json({ message: 'Senha alterada com sucesso.' });
