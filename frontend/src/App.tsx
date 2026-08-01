@@ -57,18 +57,24 @@ export default function App() {
   })
 
   // ============================================================
-  // 🔧 NOVO: REGISTRAR SERVICE WORKER + PWA
+  // 🔧 REGISTRAR SERVICE WORKER + PWA
+  // 🔒 CORREÇÃO MEMORY LEAK: o setInterval agora é guardado numa
+  // variável no escopo do useEffect, permitindo que o cleanup
+  // (retorno da função) sempre consiga limpá-lo com clearInterval,
+  // mesmo tendo sido criado dentro do .then() assíncrono.
   // ============================================================
   useEffect(() => {
+    let intervalId: ReturnType<typeof setInterval> | undefined
+
     // Registrar Service Worker
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker
         .register('/service-worker.js', { scope: '/' })
         .then((registration) => {
           console.log('✅ Service Worker registrado:', registration)
-          
+
           // Verificar updates a cada 1 hora
-          setInterval(() => {
+          intervalId = setInterval(() => {
             registration.update()
           }, 1000 * 60 * 60)
         })
@@ -93,6 +99,13 @@ export default function App() {
       meta.name = 'theme-color'
       meta.content = '#4f46e5'
       document.head.appendChild(meta)
+    }
+
+    // 🔒 Cleanup: limpa o interval ao desmontar o componente
+    return () => {
+      if (intervalId) {
+        clearInterval(intervalId)
+      }
     }
   }, [])
 
