@@ -22,13 +22,26 @@ router.get('/:customerId', autenticar, async (req, res) => {
     }
 
     const { rows } = await pool.query(
-      `SELECT * FROM cobrancas
-       WHERE cliente_id = $1
-       ORDER BY criado_em DESC`,
-      [customerId]
-    );
+  `SELECT
+     c.id,
+     c.cliente_id as "clienteId",
+     c.valor,
+     c.descricao,
+     c.status,
+     c.criado_em as "criadoEm",
+     c.checkout_url as "checkoutUrl",
+     c.pix_copia_cola as "pixCopiaCola",
+     c.asaas_payment_id as "asaasPaymentId",
+     cl.nome as "nomeCliente",
+     cl.telefone
+   FROM cobrancas c
+   JOIN clientes cl ON c.cliente_id = cl.id
+   WHERE c.cliente_id = $1
+   ORDER BY c.criado_em DESC`,
+  [customerId]
+);
 
-    res.json({ data: rows });
+res.json({ data: rows });
   } catch (err) {
     console.error('[GET /api/cobrancas/:customerId]', err);
     res.status(500).json({ message: 'Erro ao listar cobranças.' });
