@@ -96,7 +96,7 @@ export const apiLimiter = rateLimit({
  * ============================================================
  * 
  * 1. IMPORTAR no seu arquivo de rotas:
- *    import { authLimiter, apiLimiter } from '../middleware/rateLimitMiddleware.js';
+ *    import { authLimiter, apiLimiter } from '../middlewares/rateLimitMiddleware.js';
  * 
  * 2. APLICAR em rotas sensíveis (AUTHENTICATION):
  *    router.post('/login', authLimiter, loginHandler);
