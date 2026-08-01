@@ -6,7 +6,7 @@ import { pool } from '../db.js';
 import { criarClienteComUsuario, listarClientes, editarCliente, removerCliente, reativarCliente, reativarComNovaData } from '../services/authService.js';
 import { criarClienteSchema } from '../validations/clienteSchema.js';
 import { expurgarDadosCliente } from '../controllers/lgpdController.js';
-import { obterDadosWhatsAppCobranca } from '../controllers/cobrancaController.js';
+import { obterDadosCobrancaParaWhatsApp } from '../services/cobrancaService.js';
 // Importação do middleware de rate-limiting (Caminho CORRIGIDO: middleware singular, não middlewares)
 import { apiLimiter } from '../middlewares/rateLimitMiddleware.js';
 import { AsaasAdapter } from '../services/payment/AsaasAdapter.js';
@@ -329,12 +329,14 @@ router.get('/cobranca/:cobrancaId/whatsapp', async (req, res) => {
   try {
     const cobrancaId = req.params.cobrancaId;
 
-    const dados = await obterDadosWhatsAppCobranca(cobrancaId);
+    const dados = await obterDadosCobrancaParaWhatsApp(cobrancaId);
 
     res.json({ data: dados });
   } catch (err) {
     console.error('[GET /api/admin/cobranca/:cobrancaId/whatsapp]', err);
-    res.status(500).json({ message: 'Erro ao obter dados de WhatsApp.' });
+
+    const status = err.message === 'Cobrança não encontrada' ? 404 : 500;
+    res.status(status).json({ message: err.message || 'Erro ao obter dados de WhatsApp.' });
   }
 });
 
