@@ -1,105 +1,178 @@
-import { pool } from '../db.js';
-
 /**
  * ============================================
- * COBRANÇA SERVICE
- * Regra de negócio pura para preparar dados de cobrança
- * para disparo via WhatsApp — sem nenhuma dependência de Express.
+ * SERVIÇO DE COBRANÇA
+ * cobrancaService.js
  * ============================================
- *
- * Esta função não conhece req/res. Ela recebe um clienteId,
- * busca a cobrança pendente/atrasada mais próxima do vencimento,
- * monta a mensagem e o link do WhatsApp, e retorna os dados prontos.
- *
- * Em caso de problema (ID inválido, sem cobrança, sem telefone),
- * lança um erro com `code` definido, para o controller traduzir
- * no status HTTP correto.
+ * Consulta dados de cobrança no Asaas
+ * Formata dados para disparo via WhatsApp
  */
-export async function buscarDadosCobrancaWhatsApp(clienteIdInput) {
-  const cobrancaId = String(clienteIdInput || '').trim();
 
-  if (!cobrancaId || !/^\d+$/.test(cobrancaId)) {
-    const erro = new Error('ID inválido.');
-    erro.code = 'ID_INVALIDO';
-    throw erro;
+import { pool } from '../db.js';
+import { getPaymentAdapter } from './payment/paymentFactory.js';
+
+/**
+ * Obter dados de cobrança atrasada para WhatsApp
+ * @param {number} cobrancaId - ID da cobrança no banco local
+ * @returns {Object} { cliente, cobranca, pix, boleto, mensagem }
+ */
+export async function obterDadosCobrancaParaWhatsApp(cobrancaId) {
+  try {
+    // 1. Buscar cobrança no banco
+    const cobrancaResult = await pool.query(
+      `SELECT c.id, c.cliente_id, c.valor, c.descricao, c.vencimento, c.status, 
+              c.checkout_url, c.pix_copia_cola, 
+              cl.nome, cl.telefone
+       FROM cobrancas c
+       JOIN clientes cl ON c.cliente_id = cl.id
+       WHERE c.id = $1`,
+      [cobrancaId]
+    );
+
+    if (cobrancaResult.rows.length === 0) {
+      throw new Error('Cobrança não encontrada');
+    }
+
+    const cobranca = cobrancaResult.rows[0];
+
+    // 2. Se ainda não tem Pix no banco, consulta Asaas
+    let pixPayload = cobranca.pix_copia_cola;
+
+    if (!pixPayload && cobranca.checkout_url) {
+      try {
+        // Tenta extrair o payment ID da URL
+        // URL formato: https://sandbox.asaas.com/i/PAY_ABC123
+        const paymentIdMatch = cobranca.checkout_url.match(/\/i\/([^/]+)$/);
+        
+        if (paymentIdMatch) {
+          const paymentId = paymentIdMatch[1];
+          const adapter = getPaymentAdapter();
+          const paymentDetails = await adapter.getPaymentDetails(paymentId);
+          
+          if (paymentDetails.pixPayload) {
+            pixPayload = paymentDetails.pixPayload;
+            
+            // Salva no banco para não consultar de novo
+            await pool.query(
+              `UPDATE cobrancas SET pix_copia_cola = $1 WHERE id = $2`,
+              [pixPayload, cobrancaId]
+            );
+          }
+        }
+      } catch (asaasErr) {
+        console.warn('[cobrancaService] Aviso ao consultar Asaas:', asaasErr.message);
+        // Continua sem Pix — usará apenas o link do boleto
+      }
+    }
+
+    // 3. Formatar dados para WhatsApp
+    const dataVencimento = new Date(cobranca.vencimento).toLocaleDateString('pt-BR');
+    const valorFormatado = `R$ ${parseFloat(cobranca.valor).toFixed(2).replace('.', ',')}`;
+
+    const mensagem = formatarMensagemCobranca({
+      nome: cobranca.nome,
+      valor: valorFormatado,
+      vencimento: dataVencimento,
+      descricao: cobranca.descricao,
+      pixPayload: pixPayload,
+      boleto: cobranca.checkout_url,
+    });
+
+    return {
+      cliente: {
+        id: cobranca.cliente_id,
+        nome: cobranca.nome,
+        telefone: cobranca.telefone,
+      },
+      cobranca: {
+        id: cobranca.id,
+        valor: cobranca.valor,
+        descricao: cobranca.descricao,
+        vencimento: cobranca.vencimento,
+        status: cobranca.status,
+      },
+      pix: pixPayload || null,
+      boleto: cobranca.checkout_url || null,
+      mensagem: mensagem,
+    };
+
+  } catch (err) {
+    console.error('[cobrancaService.obterDadosCobrancaParaWhatsApp] Erro:', err);
+    throw err;
+  }
+}
+
+/**
+ * Formatar mensagem de cobrança para WhatsApp
+ */
+function formatarMensagemCobranca({ nome, valor, vencimento, descricao, pixPayload, boleto }) {
+  let mensagem = `Olá ${nome}! 👋\n\n`;
+  mensagem += `Notamos que a sua mensalidade está em atraso.\n\n`;
+  mensagem += `📋 *Detalhes da Cobrança:*\n`;
+  mensagem += `• Descrição: ${descricao}\n`;
+  mensagem += `• Valor: ${valor}\n`;
+  mensagem += `• Vencimento: ${vencimento}\n\n`;
+
+  if (pixPayload) {
+    mensagem += `⚡ *Pix Copia e Cola (Copie e cole no seu banco):*\n`;
+    mensagem += `${pixPayload}\n\n`;
   }
 
-  // 👉 Buscar a PRIMEIRA cobrança vencida/atrasada deste cliente
-  const { rows } = await pool.query(
-    `SELECT 
-      c.id as "cobrancaId",
-      c.cliente_id as "clienteId",
-      c.descricao,
-      c.valor,
-      c.vencimento,
-      c.status,
-      c.checkout_url as "checkoutUrl",
-      cl.nome as "nomeCliente",
-      cl.telefone
-     FROM cobrancas c
-     JOIN clientes cl ON c.cliente_id = cl.id
-     WHERE cl.id = $1 
-       AND c.status IN ('PENDENTE', 'ATRASADA')
-     ORDER BY c.vencimento ASC
-     LIMIT 1`,
-    [cobrancaId]
-  );
-
-  if (rows.length === 0) {
-    const erro = new Error('Nenhuma cobrança pendente/atrasada encontrada para este cliente.');
-    erro.code = 'COBRANCA_NAO_ENCONTRADA';
-    throw erro;
+  if (boleto) {
+    mensagem += `📄 *Ou pague via Boleto/Cartão:*\n`;
+    mensagem += `${boleto}\n\n`;
   }
 
-  const cobranca = rows[0];
+  mensagem += `⚠️ *Atenção:* Para evitar bloqueio do sinal do seu veículo, efetue o pagamento o quanto antes!\n\n`;
+  mensagem += `Qualquer dúvida, estamos à disposição! 💬`;
 
-  // 👉 Validar telefone
-  if (!cobranca.telefone) {
-    const erro = new Error('Cliente não possui telefone cadastrado.');
-    erro.code = 'TELEFONE_AUSENTE';
-    throw erro;
+  return mensagem;
+}
+
+/**
+ * Listar todos os clientes com cobranças atrasadas
+ */
+export async function listarClientesAtrasados() {
+  try {
+    const result = await pool.query(
+      `SELECT 
+        cl.id as cliente_id,
+        cl.nome,
+        cl.telefone,
+        COUNT(c.id) as quantidade_atrasadas,
+        SUM(c.valor) as total_atrasado,
+        MIN(c.vencimento) as primeira_vencimento
+       FROM clientes cl
+       JOIN cobrancas c ON cl.id = c.cliente_id
+       WHERE c.status = 'ATRASADA' AND cl.deletado_em IS NULL
+       GROUP BY cl.id, cl.nome, cl.telefone
+       ORDER BY cl.nome`,
+    );
+
+    return result.rows;
+
+  } catch (err) {
+    console.error('[cobrancaService.listarClientesAtrasados] Erro:', err);
+    throw err;
   }
+}
 
-  // 👉 Converter valor para Number
-  const valor = Number(cobranca.valor);
+/**
+ * Obter todas as cobranças atrasadas de um cliente
+ */
+export async function obterCobrancasAtrasadasDoCliente(clienteId) {
+  try {
+    const result = await pool.query(
+      `SELECT id, valor, descricao, vencimento, status
+       FROM cobrancas
+       WHERE cliente_id = $1 AND status = 'ATRASADA'
+       ORDER BY vencimento ASC`,
+      [clienteId]
+    );
 
-  // 👉 Formatar data
-  const dataVencimento = new Date(cobranca.vencimento).toLocaleDateString('pt-BR');
+    return result.rows;
 
-  // 👉 Montar mensagem de WhatsApp
-  const mensagem = `Olá ${cobranca.nomeCliente}! 😊
-
-Espero que esteja tudo bem! 
-
-Vou te enviar os detalhes da sua cobrança:
-
-*Serviço:* ${cobranca.descricao}
-*Valor:* R$ ${valor.toFixed(2).replace('.', ',')}
-*Vencimento:* ${dataVencimento}
-
-Clique no link abaixo para realizar o pagamento de forma rápida e segura:
-${cobranca.checkoutUrl || 'Link de pagamento será enviado em breve'}
-
-Qualquer dúvida ou dificuldade, estamos à disposição para ajudar! 
-
-Obrigado pela confiança! 🙏`;
-
-  // 👉 Gerar link WhatsApp
-  const numeroWhatsApp = cobranca.telefone.replace(/\D/g, '');
-  const mensagemCodificada = encodeURIComponent(mensagem);
-  const linkWhatsApp = `https://wa.me/${numeroWhatsApp}?text=${mensagemCodificada}`;
-
-  return {
-    cobrancaId: cobranca.cobrancaId,
-    clienteId: cobranca.clienteId,
-    nomeCliente: cobranca.nomeCliente,
-    telefone: cobranca.telefone,
-    valor: valor,
-    vencimento: dataVencimento,
-    status: cobranca.status,
-    descricao: cobranca.descricao,
-    checkoutUrl: cobranca.checkoutUrl,
-    mensagem,
-    linkWhatsApp,
-  };
+  } catch (err) {
+    console.error('[cobrancaService.obterCobrancasAtrasadasDoCliente] Erro:', err);
+    throw err;
+  }
 }
