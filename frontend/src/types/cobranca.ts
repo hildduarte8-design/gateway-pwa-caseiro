@@ -6,16 +6,16 @@ export interface Cobranca {
   vencimento: string
   status: 'PENDENTE' | 'PAGA' | 'ATRASADA' | 'CANCELADA'
   checkoutUrl?: string
-  
-  // Novos campos adicionados para não quebrar o TypeScript no WhatsApp:
-  telefone?: string
-  telefone_cliente?: string
-  nome?: string
-  nome_cliente?: string
-  pix_copia_cola?: string
-  checkout_url?: string
-}
+  criadoEm?: string
 
+  // 🔧 Dados do cliente vindos via JOIN em cobrancasRoutes.js (GET /:customerId)
+  // Tudo em camelCase agora — sem mais duplicação snake_case/camelCase
+  // nem necessidade de cast `any` nos componentes que consomem isso.
+  nomeCliente?: string
+  telefone?: string
+  pixCopiaCola?: string
+  asaasPaymentId?: string
+}
 export interface Usuario {
   id: number
   nome: string
@@ -28,12 +28,10 @@ export interface Usuario {
   role?: 'gestor' | 'cliente'
   primeiroAcesso?: boolean
 }
-
 export interface AuthResponse {
   token: string
   usuario: Usuario
 }
-
 export interface NotificacaoStatus {
   ativada: boolean
   mensagem: string
