@@ -1,15 +1,13 @@
 /**
  * ============================================
  * PAYMENT ADAPTER FACTORY
- * Factory Pattern para instanciar o adapter correto
+ * Factory Pattern para instanciar o adapter Asaas
  * ============================================
- * Este factory centraliza a lógica de seleção de provider.
+ * Centraliza a instanciação do adapter.
  * Reduz acoplamento — rotas não precisam saber qual adapter usar.
  */
 
-import { MercadoPagoAdapter } from './MercadoPagoAdapter.js';
 import { AsaasAdapter } from './AsaasAdapter.js';
-import { paymentProviderConfig } from '../../config/paymentProviderConfig.js';
 
 /**
  * Singleton — cria adapter uma única vez e reutiliza
@@ -18,45 +16,23 @@ import { paymentProviderConfig } from '../../config/paymentProviderConfig.js';
 let cachedAdapter = null;
 
 /**
- * Factory: Instancia adapter baseado em PAYMENT_PROVIDER
+ * Factory: Instancia adapter Asaas
  */
 export function getPaymentAdapter() {
   if (cachedAdapter) {
     return cachedAdapter;
   }
 
-  const provider = paymentProviderConfig.activeProvider;
+  console.log('[PAYMENT FACTORY] Instanciando adapter: ASAAS');
 
-  console.log(`[PAYMENT FACTORY] Instanciando adapter: ${provider.toUpperCase()}`);
-
-  if (provider === 'mercado_pago') {
-    // Busca direto do process.env para garantir que pegue as chaves mais recentes
-    const mpToken = process.env.MERCADO_PAGO_ACCESS_TOKEN;
-    const mpWebhookSecret = process.env.MP_WEBHOOK_SECRET;
-
-    if (!mpToken) {
-      throw new Error(
-        '[PAYMENT FACTORY] Mercado Pago selecionado mas ' +
-        'MERCADO_PAGO_ACCESS_TOKEN não está configurado no .env.'
-      );
-    }
-
-    cachedAdapter = new MercadoPagoAdapter(mpToken, mpWebhookSecret);
-  } else if (provider === 'asaas') {
-    const asaasKey = process.env.ASAAS_API_KEY;
-    if (!asaasKey) {
-      throw new Error(
-        '[PAYMENT FACTORY] Asaas selecionado mas ' +
-        'ASAAS_API_KEY não está configurado no .env.'
-      );
-    }
-
-    cachedAdapter = new AsaasAdapter(asaasKey);
-  } else {
-    // Nunca deve chegar aqui (validado em paymentProviderConfig)
-    throw new Error(`[PAYMENT FACTORY] Provider inválido: ${provider}`);
+  const asaasKey = process.env.ASAAS_API_KEY;
+  if (!asaasKey) {
+    throw new Error(
+      '[PAYMENT FACTORY] ASAAS_API_KEY não está configurado no .env.'
+    );
   }
 
+  cachedAdapter = new AsaasAdapter(asaasKey);
   return cachedAdapter;
 }
 
@@ -83,7 +59,6 @@ export async function validatePaymentAdapter() {
   try {
     const adapter = getPaymentAdapter();
     const validation = await adapter.validate();
-
     return {
       valid: validation.valid,
       provider: adapter.getProviderName(),
