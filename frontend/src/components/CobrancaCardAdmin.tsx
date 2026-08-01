@@ -34,9 +34,11 @@ export default function CobrancaCardAdmin({ cobranca, token, onAtualizar }: Cobr
   };
 
   const dispararCobrancaWhatsApp = () => {
-    // Usando 'any' para evitar o erro do TS caso os campos não estejam no arquivo de types
-    const telefone = cobranca.telefone || (cobranca as any).telefone_cliente || '';
-    const nome = (cobranca as any).nome || (cobranca as any).nome_cliente || 'Cliente';
+    // 🔧 CORREÇÃO: dados agora vêm em camelCase direto do backend
+    // (JOIN com clientes + aliases explícitos em cobrancasRoutes.js),
+    // sem necessidade de cast `any` nem de fallbacks para snake_case.
+    const telefone = cobranca.telefone || '';
+    const nome = cobranca.nomeCliente || 'Cliente';
 
     const numeroLimpo = telefone.replace(/\D/g, '');
     const telefoneWhatsApp = numeroLimpo.startsWith('55') ? numeroLimpo : `55${numeroLimpo}`;
@@ -49,8 +51,8 @@ export default function CobrancaCardAdmin({ cobranca, token, onAtualizar }: Cobr
     const texto = `Olá, ${nome}! Tudo bem?\n\n` +
       `Notamos que a mensalidade da sua Central de Rastreamento está pendente.\n\n` +
       `Para manter o sinal do seu veículo ativo e evitar o bloqueio no sistema, você pode efetuar o pagamento rapidamente via Pix Copia e Cola. Basta copiar o código abaixo e colar no app do seu banco:\n\n` +
-      `\`${(cobranca as any).pix_copia_cola || 'Chave Pix não disponível'}\`\n\n` +
-      `📄 Se preferir pagar por boleto ou cartão de crédito, acesse o portal seguro:\n${cobranca.checkoutUrl || (cobranca as any).checkout_url || ''}\n\n` +
+      `\`${cobranca.pixCopiaCola || 'Chave Pix não disponível'}\`\n\n` +
+      `📄 Se preferir pagar por boleto ou cartão de crédito, acesse o portal seguro:\n${cobranca.checkoutUrl || ''}\n\n` +
       `Se você já efetuou o pagamento nas últimas horas, por favor, desconsidere esta mensagem. Qualquer dúvida, estamos à disposição!`;
 
     const url = `https://wa.me/${telefoneWhatsApp}?text=${encodeURIComponent(texto)}`;
@@ -75,7 +77,7 @@ export default function CobrancaCardAdmin({ cobranca, token, onAtualizar }: Cobr
             'Authorization': `Bearer ${token}`
           },
           body: JSON.stringify({
-            paymentId: (cobranca as any).asaas_payment_id || cobranca.id,
+            paymentId: cobranca.asaasPaymentId || cobranca.id,
             valor: cobranca.valor,
             dataPagamento: hoje
           })
@@ -103,6 +105,7 @@ export default function CobrancaCardAdmin({ cobranca, token, onAtualizar }: Cobr
 
       {cobranca.status !== 'PAGA' && (
         <button
+          type="button"
           onClick={dispararCobrancaWhatsApp}
           className="w-full bg-green-500 hover:bg-green-600 text-white font-bold py-2 px-4 rounded shadow flex items-center justify-center gap-2 transition-colors"
         >
@@ -117,6 +120,7 @@ export default function CobrancaCardAdmin({ cobranca, token, onAtualizar }: Cobr
         <div className="absolute -top-3 -right-3 z-30 flex gap-2">
           
           <button
+            type="button"
             onClick={handleBaixaManual}
             disabled={processandoBaixa}
             title="Dar Baixa Manual (Irreversível)"
@@ -128,6 +132,7 @@ export default function CobrancaCardAdmin({ cobranca, token, onAtualizar }: Cobr
           </button>
 
           <button
+            type="button"
             onClick={handleReforcarWhatsApp}
             disabled={enviandoWhatsapp}
             title={enviandoWhatsapp ? 'Enviando API...' : 'Reforçar via API WhatsApp'}
