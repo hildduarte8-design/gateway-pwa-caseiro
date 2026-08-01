@@ -3,8 +3,7 @@
  * PAYMENT ADAPTER INTERFACE (Base Class)
  * Strategy Pattern para abstrair provedor de pagamentos
  * ============================================
- * * Este arquivo define o contrato que TODOS os adapters devem seguir.
- * Permite trocar MP ↔ Asaas sem refatorar rotas no server.js
+ * * Este arquivo define o contrato que o adapter deve seguir.
  */
 
 /**
@@ -19,8 +18,8 @@
 /**
  * @typedef {Object} CheckoutResult
  * @property {string} checkoutUrl
- * @property {string} preferenceId - ID no provider (MP: preference_id, Asaas: payment_id)
- * @property {'mercado_pago' | 'asaas'} provider
+ * @property {string} preferenceId - ID no provider (Asaas: payment_id)
+ * @property {'asaas'} provider
  */
 
 /**
@@ -35,7 +34,7 @@
  * @property {number} [cobrancaId]
  * @property {string} [status] - 'PAGA', 'PENDENTE', etc.
  * @property {string} [message]
- * @property {'mercado_pago' | 'asaas'} provider
+ * @property {'asaas'} provider
  */
 
 /**
