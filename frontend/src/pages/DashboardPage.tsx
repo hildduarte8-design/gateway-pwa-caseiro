@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef } from 'react'
+import { useState, useEffect, useMemo, useRef, useCallback } from 'react'
 import { Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom'
 import { Cobranca, Usuario } from '../types/cobranca'
 import Header from '../components/Header'
@@ -71,31 +71,39 @@ export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }:
   }
 
   // ============ BUSCA DE COBRANÇAS ============
-  const buscarCobrancas = async (isAtualizacaoSilenciosa = false) => {
-    if (!usuario.clienteId) {
-      setCarregando(false)
-      return
-    }
-    if (!isAtualizacaoSilenciosa) setCarregando(true)
+  // 🔒 CORREÇÃO: envolvido em useCallback com dependência em usuario.clienteId.
+  // Antes, buscarCobrancas era recriada a cada render (nova referência de função),
+  // o que podia disparar loops de re-renderização e requisições de rede
+  // desnecessárias em componentes filhos/efeitos que dependessem dela.
+  // Agora a função só muda de referência quando usuario.clienteId muda de fato.
+  const buscarCobrancas = useCallback(
+    async (isAtualizacaoSilenciosa = false) => {
+      if (!usuario.clienteId) {
+        setCarregando(false)
+        return
+      }
+      if (!isAtualizacaoSilenciosa) setCarregando(true)
 
-    try {
-      const token = localStorage.getItem('token')
-      const response = await fetch(`${BACKEND_URL}/api/cobrancas/${usuario.clienteId}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      })
-      const data = await response.json()
-      setCobrancas(data.data || [])
-    } catch (err) {
-      console.error('Erro ao buscar cobranças:', err)
-    } finally {
-      if (!isAtualizacaoSilenciosa) setCarregando(false)
-    }
-  }
+      try {
+        const token = localStorage.getItem('token')
+        const response = await fetch(`${BACKEND_URL}/api/cobrancas/${usuario.clienteId}`, {
+          headers: { Authorization: `Bearer ${token}` },
+        })
+        const data = await response.json()
+        setCobrancas(data.data || [])
+      } catch (err) {
+        console.error('Erro ao buscar cobranças:', err)
+      } finally {
+        if (!isAtualizacaoSilenciosa) setCarregando(false)
+      }
+    },
+    [usuario.clienteId]
+  )
 
   // ============ EFEITO: BUSCAR COBRANÇAS AO MONTAR ============
   useEffect(() => {
     buscarCobrancas()
-  }, [usuario.id, usuario.clienteId])
+  }, [buscarCobrancas])
 
   // ============ EFEITO: INICIALIZAR SERVICE WORKER E NOTIFICAÇÕES ============
   useEffect(() => {
