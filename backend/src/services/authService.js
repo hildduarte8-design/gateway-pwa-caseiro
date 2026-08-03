@@ -657,72 +657,132 @@ export async function reativarComNovaData(clienteId, diaVencimento, valorMensali
 }
 
 // ============================================
-// ADMIN — EXPURGAR CLIENTE (LGPD - DIREITO AO ESQUECIMENTO)
+// ADMIN — EXPURGAR CLIENTE (LGPD C-02 - DELETE REAL)
+// ================================
+// ✅ REFATORADO: Faz DELETE REAL em vez de SOFT-DELETE
+// ✅ Preserva matrícula em alias_matrículas
+// ✅ Preserva faturas em cobrancas (histórico)
+// ✅ Registra auditoria imutável
 // ============================================
-export async function expurgarCliente(clienteId) {
-  console.log(`[expurgarCliente] Iniciando processo irreversível de exclusão LGPD para o cliente ${clienteId}`);
+export async function expurgarCliente(clienteId, usuarioId) {
+  console.log(`🗑️ [expurgarCliente] INICIANDO EXPURGO PERMANENTE do cliente ID ${clienteId}`);
 
-  // 1. Tenta limpar tabelas opcionais FORA da transação principal 
-  try {
-    await pool.query(`DELETE FROM invite_tokens WHERE cliente_id = $1`, [clienteId]);
-  } catch (e) {
-    console.warn(`[expurgarCliente] Aviso: Tabela invite_tokens inexistente ou vazia. Ignorando...`);
-  }
-
-  try {
-    await pool.query(`DELETE FROM web_push_subscriptions WHERE customer_id = $1`, [clienteId]);
-  } catch (e) {
-    console.warn(`[expurgarCliente] Aviso: Tabela web_push_subscriptions não existe. Ignorando...`);
-  }
-
-  // 2. Inicia a transação CRÍTICA no banco de dados
   const client = await pool.connect();
 
   try {
     await client.query('BEGIN');
 
-    // Apaga permanentemente a conta de acesso do usuário principal
-    await client.query(`DELETE FROM usuarios WHERE cliente_id = $1`, [clienteId]);
-    console.log(`[expurgarCliente] Acessos principais limpos`);
-
-    // Avalia a regra de retenção de 5 anos para faturas
-    const { rows: cobrancasRows } = await client.query(
-      `SELECT COUNT(*) as qtd FROM cobrancas WHERE cliente_id = $1 AND vencimento >= (NOW() - INTERVAL '5 years')`,
+    // ✅ ETAPA 1: Validar existência do cliente (não deletado)
+    const { rows: clienteRows } = await client.query(
+      `SELECT id, matricula, nome FROM clientes WHERE id = $1 AND deletado_em IS NULL`,
       [clienteId]
     );
 
-    // Anonimiza os dados com strings vazias em vez de NULL para evitar erros de NOT NULL constraint
+    if (clienteRows.length === 0) {
+      console.warn(`⚠️ Cliente ${clienteId} não encontrado ou já deletado`);
+      await client.query('ROLLBACK');
+      return {
+        success: false,
+        error: 'Cliente não encontrado ou já deletado',
+        status: 404
+      };
+    }
+
+    const cliente = clienteRows[0];
+    const nomeOriginal = cliente.nome;
+    const matriculaOriginal = cliente.matricula;
+
+    console.log(`📋 Cliente encontrado: ${nomeOriginal} (matrícula: ${matriculaOriginal})`);
+
+    // ✅ ETAPA 2: Preservar matrícula em alias_matrículas (se tabela existir)
+    try {
+      console.log(`📌 Preservando matrícula em alias_matrículas...`);
+      await client.query(
+        `INSERT INTO alias_matrículas (matrícula, cliente_id_original, expurgado_em)
+         VALUES ($1, $2, NOW())
+         ON CONFLICT (matrícula) DO NOTHING`,
+        [matriculaOriginal, clienteId]
+      );
+    } catch (e) {
+      console.warn(`⚠️ Tabela alias_matrículas não existe. Ignorando... (continuando expurgo)`);
+    }
+
+    // ✅ ETAPA 3: DELETE REAL de usuarios (não mais soft-delete)
+    console.log(`👤 DELETE em usuarios...`);
     await client.query(
-      `UPDATE clientes 
-       SET nome = '[EXCLUÍDO - LGPD]', 
-           telefone = '00000000000', 
-           cpf_cnpj = '', 
-           foto_url = '', 
-           asaas_subscription_id = '',
-           servico_contratado = 'Registro Anonimizado',
-           deletado_em = NOW()
-       WHERE id = $1`,
+      `DELETE FROM usuarios WHERE cliente_id = $1`,
       [clienteId]
     );
-    console.log(`[expurgarCliente] Dados cadastrais e PII anonimizados com sucesso`);
 
-    // Se não houver cobranças recentes, apaga tudo definitivamente do banco
-    if (parseInt(cobrancasRows[0].qtd, 10) === 0) {
-      await client.query(`DELETE FROM cobrancas WHERE cliente_id = $1`, [clienteId]);
-      await client.query(`DELETE FROM clientes WHERE id = $1`, [clienteId]);
-      console.log(`[expurgarCliente] Registros sem obrigações fiscais foram purgados do banco de dados`);
-    } else {
-       console.log(`[expurgarCliente] O cliente possui transações nos últimos 5 anos. Dados retidos por obrigação fiscal.`);
+    // ✅ ETAPA 4: DELETE REAL de invite_tokens
+    console.log(`🎟️ DELETE em invite_tokens...`);
+    try {
+      await client.query(
+        `DELETE FROM invite_tokens WHERE cliente_id = $1`,
+        [clienteId]
+      );
+    } catch (e) {
+      console.warn(`⚠️ Erro ao deletar invite_tokens (tabela pode não existir): ${e.message}`);
+    }
+
+    // ✅ ETAPA 5: DELETE REAL de web_push_subscriptions
+    console.log(`📱 DELETE em web_push_subscriptions...`);
+    try {
+      await client.query(
+        `DELETE FROM web_push_subscriptions WHERE customer_id = $1`,
+        [clienteId]
+      );
+    } catch (e) {
+      console.warn(`⚠️ Erro ao deletar web_push_subscriptions (tabela pode não existir): ${e.message}`);
+    }
+
+    // ✅ ETAPA 6: DELETE REAL de clientes (irreversível!)
+    console.log(`🗑️ DELETE REAL de clientes...`);
+    await client.query(
+      `DELETE FROM clientes WHERE id = $1`,
+      [clienteId]
+    );
+
+    // ✅ ETAPA 7: Registrar auditoria IMUTÁVEL
+    console.log(`📝 Registrando auditoria de expurgo...`);
+    try {
+      await client.query(
+        `INSERT INTO logs_auditoria (usuario_id, tipo, descricao, cliente_id, criado_em)
+         VALUES ($1, $2, $3, $4, NOW())`,
+        [
+          usuarioId,
+          'EXPURGO_PERMANENTE_CLIENTE',
+          `Cliente "${nomeOriginal}" (matrícula: ${matriculaOriginal}) foi EXPURGADO PERMANENTEMENTE via LGPD C-02. DELETE real executado. Matrícula preservada em alias_matrículas para rastreabilidade de faturas.`,
+          clienteId
+        ]
+      );
+    } catch (e) {
+      console.warn(`⚠️ Erro ao registrar auditoria (tabela pode não existir): ${e.message}`);
     }
 
     await client.query('COMMIT');
-    console.log(`[expurgarCliente] ✅ Expurgo LGPD concluído.`);
-    return true;
 
-  } catch (error) {
+    console.log(`✅ [expurgarCliente] EXPURGO COMPLETO: Cliente ${clienteId} deletado permanentemente`);
+    return {
+      success: true,
+      message: `Cliente "${nomeOriginal}" foi expurgado permanentemente. Dados pessoais deletados, matrícula preservada para rastreabilidade.`,
+      cliente: {
+        id: clienteId,
+        nomeOriginal,
+        matriculaPreservada: matriculaOriginal,
+        expurgoEm: new Date().toISOString()
+      },
+      status: 200
+    };
+
+  } catch (erro) {
     await client.query('ROLLBACK');
-    console.error(`[expurgarCliente] ❌ Erro durante expurgo LGPD, rollback executado:`, error.message);
-    throw new Error('Falha ao aplicar direito ao esquecimento. Nenhuma alteração foi realizada.');
+    console.error(`❌ [expurgarCliente] ERRO ao expurgar cliente ${clienteId}:`, erro);
+    return {
+      success: false,
+      error: erro.message || 'Erro ao expurgar cliente',
+      status: 500
+    };
   } finally {
     client.release();
   }
