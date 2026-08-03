@@ -15,6 +15,7 @@ export const ModalConfirmaExpurgo: React.FC<ModalConfirmaExpurgoProps> = ({
   isOpen,
   onClose,
   onExpurgoCompleto,
+  token,
 }) => {
   const [etapa, setEtapa] = useState<'confirmacao1' | 'confirmacao2' | 'carregando' | 'sucesso' | 'erro'>(
     'confirmacao1'
