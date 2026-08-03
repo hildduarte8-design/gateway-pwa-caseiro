@@ -622,8 +622,6 @@ export default function TabClientes({ token, onMensagem, onUpdateAnalytics }: Ta
   />
 )}
               onCancelar={() => setClienteParaExpurgar(null)}
-            />
-          )}
         </>
       )}
     </div>
