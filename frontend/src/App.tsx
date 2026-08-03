@@ -1,3 +1,4 @@
+import { CookieConsent } from './components/CookieConsent'
 import { Routes, Route, Navigate, useSearchParams } from 'react-router-dom'
 import { useState, useEffect } from 'react'
 import { Usuario } from './types/cobranca'
@@ -188,6 +189,8 @@ export default function App() {
             }
           />
         </Routes>
+
+        <CookieConsent />
       </ToastProvider>
     </ThemeProvider>
   )
