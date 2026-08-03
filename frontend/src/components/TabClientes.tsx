@@ -6,7 +6,6 @@ import HistoricoCobrancasModal from './HistoricoCobrancasModal'
 import ConviteWhatsAppModal from './ConviteWhatsAppModal'
 import EmptyState from './EmptyState'
 import { PerfilCliente } from './PerfilCliente'
-import { ModalConfirmaExpurgo } from './ModalConfirmaExpurgo'
 
 interface ClienteAdmin {
   id: number
@@ -72,9 +71,6 @@ export default function TabClientes({ token, onMensagem, onUpdateAnalytics }: Ta
   const [salvando, setSalvando] = useState(false)
   const [notificandoId, setNotificandoId] = useState<number | null>(null)
   const [historicoCliente, setHistoricoCliente] = useState<{ id: number; nome: string } | null>(null)
-
-  // LGPD: Estado para o modal de expurgo permanente
-  const [clienteParaExpurgar, setClienteParaExpurgar] = useState<number | null>(null)
 
   const buscarDadosIniciais = async () => {
     setCarregando(true)
@@ -530,16 +526,7 @@ export default function TabClientes({ token, onMensagem, onUpdateAnalytics }: Ta
                             title="Ver Perfil Completo"
                           >
                             ➡️ Perfil
-                          </button>    
-                          {cliente.deletadoEm && (
-  <button
-    onClick={() => setClienteParaExpurgar(cliente.id)}
-    className="px-3 py-1.5 text-sm font-semibold text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 rounded-lg transition"
-    title="LGPD C-02: Deletar permanentemente (irreversível)"
-  >
-    🗑️ Expurgar
-  </button>
-)}
+                          </button> 
 
                           {cliente.temCobrancaAtrasada && (
                             <button
@@ -609,22 +596,6 @@ export default function TabClientes({ token, onMensagem, onUpdateAnalytics }: Ta
               onClose={() => setConviteAberto(null)}
             />
           )}
-
-          {/* ============ MODAL EXPURGO LGPD ============ */}
-{clienteParaExpurgar && (
-  <ModalConfirmaExpurgo
-    clienteId={clienteParaExpurgar}
-    clienteNome={clientes.find(c => c.id === clienteParaExpurgar)?.nome || 'Cliente Desconhecido'}
-    isOpen={true}
-    onClose={() => setClienteParaExpurgar(null)}
-    onExpurgoCompleto={() => {
-      setClienteParaExpurgar(null);
-      buscarDadosIniciais();
-      onUpdateAnalytics();
-    }}
-  />
-)}
-              onCancelar={() => setClienteParaExpurgar(null)}
         </>
       )}
     </div>
