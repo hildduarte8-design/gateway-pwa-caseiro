@@ -672,18 +672,19 @@ export async function expurgarCliente(clienteId, usuarioId) {
   try {
     await client.query('BEGIN');
 
-    // ✅ ETAPA 1: Validar existência do cliente (não deletado)
+    // ✅ ETAPA 1: Validar existência do cliente (REMOVIDO O "AND deletado_em IS NULL")
+    // Agora ele consegue achar clientes que já estão desativados (na lixeira)
     const { rows: clienteRows } = await client.query(
-      `SELECT id, matricula, nome FROM clientes WHERE id = $1 AND deletado_em IS NULL`,
+      `SELECT id, matricula, nome FROM clientes WHERE id = $1`,
       [clienteId]
     );
 
     if (clienteRows.length === 0) {
-      console.warn(`⚠️ Cliente ${clienteId} não encontrado ou já deletado`);
+      console.warn(`⚠️ Cliente ${clienteId} não encontrado`);
       await client.query('ROLLBACK');
       return {
         success: false,
-        error: 'Cliente não encontrado ou já deletado',
+        error: 'Cliente não encontrado',
         status: 404
       };
     }
