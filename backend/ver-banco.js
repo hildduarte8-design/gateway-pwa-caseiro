@@ -1,4 +1,3 @@
-cat << 'EOF' > ver-banco.js
 import { pool } from './src/db.js';
 
 async function verTabelas() {
@@ -18,5 +17,3 @@ async function verTabelas() {
 }
 
 verTabelas();
-EOF
-node ver-banco.js
