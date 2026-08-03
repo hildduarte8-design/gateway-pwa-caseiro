@@ -608,15 +608,19 @@ export default function TabClientes({ token, onMensagem, onUpdateAnalytics }: Ta
           )}
 
           {/* ============ MODAL EXPURGO LGPD ============ */}
-          {clienteParaExpurgar && (
-            <ModalConfirmaExpurgo
-              clienteId={clienteParaExpurgar}
-              clienteNome={clientes.find(c => c.id === clienteParaExpurgar)?.nome || 'Cliente Desconhecido'}
-              onConfirmar={() => {
-                setClienteParaExpurgar(null);
-                buscarDadosIniciais(); // Atualiza a lista após deletar
-                onUpdateAnalytics();
-              }}
+{clienteParaExpurgar && (
+  <ModalConfirmaExpurgo
+    clienteId={clienteParaExpurgar}
+    clienteNome={clientes.find(c => c.id === clienteParaExpurgar)?.nome || 'Cliente Desconhecido'}
+    isOpen={true}
+    onClose={() => setClienteParaExpurgar(null)}
+    onExpurgoCompleto={() => {
+      setClienteParaExpurgar(null);
+      buscarDadosIniciais();
+      onUpdateAnalytics();
+    }}
+  />
+)}
               onCancelar={() => setClienteParaExpurgar(null)}
             />
           )}
