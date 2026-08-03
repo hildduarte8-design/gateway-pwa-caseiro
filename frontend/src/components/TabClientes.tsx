@@ -24,6 +24,7 @@ interface ClienteAdmin {
   temCobrancaAtrasada?: boolean
   servico_id?: number | null
   criado_em?: string
+  deletadoEm?: string | null
 }
 
 interface Servico {
