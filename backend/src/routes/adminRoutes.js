@@ -3,9 +3,8 @@ import express from 'express';
 import crypto from 'crypto';
 import { autenticar, exigirGestor, registrarLog } from '../middlewares/authMiddleware.js';
 import { pool } from '../db.js';
-import { criarClienteComUsuario, listarClientes, editarCliente, removerCliente, reativarCliente, reativarComNovaData } from '../services/authService.js';
+import { criarClienteComUsuario, listarClientes, editarCliente, removerCliente, reativarCliente, reativarComNovaData, expurgarCliente } from '../services/authService.js';
 import { criarClienteSchema } from '../validations/clienteSchema.js';
-import { expurgarDadosCliente } from '../controllers/lgpdController.js';
 import { obterDadosCobrancaParaWhatsApp } from '../services/cobrancaService.js';
 // Importação do middleware de rate-limiting (Caminho CORRIGIDO: middleware singular, não middlewares)
 import { apiLimiter } from '../middlewares/rateLimitMiddleware.js';
@@ -191,19 +190,52 @@ router.delete('/clientes/:id', async (req, res) => {
   }
 });
 
-// Expurgo de dados (LGPD - Direito ao Esquecimento)
+// DELETE /api/admin/clientes/:id/purge
+// Expurga PERMANENTEMENTE um cliente (LGPD C-02)
 router.delete('/clientes/:id/purge', async (req, res) => {
   try {
     const clienteId = parseInt(req.params.id);
+    const usuarioId = req.user.id; // Gestor que está fazendo o expurgo
 
-    await expurgarDadosCliente(clienteId);
+    if (isNaN(clienteId)) {
+      return res.status(400).json({
+        success: false,
+        error: 'ID do cliente inválido'
+      });
+    }
 
-    await registrarLog(req.user.userId, `Expurgou dados do cliente ID ${clienteId}`, 'lgpd_purge', clienteId);
+    // Chama a função refatorada que faz DELETE real
+    const resultado = await expurgarCliente(clienteId, usuarioId);
 
-    res.json({ message: 'Dados do cliente foram expurgados conforme LGPD.' });
-  } catch (err) {
-    console.error('[DELETE /api/admin/clientes/:id/purge]', err);
-    res.status(500).json({ message: err.message || 'Erro ao expurgar dados.' });
+    if (!resultado.success) {
+      console.warn(`⚠️ Falha ao expurgar cliente ${clienteId}: ${resultado.error}`);
+      return res.status(resultado.status || 400).json({
+        success: false,
+        error: resultado.error
+      });
+    }
+
+    // Registra na auditoria
+    await registrarLog(
+      req.user.id,
+      `Expurgou PERMANENTEMENTE cliente ID ${clienteId} (${resultado.cliente.nomeOriginal}) - LGPD C-02`,
+      'EXPURGO_PERMANENTE_CLIENTE',
+      clienteId
+    );
+
+    console.log(`✅ Cliente ${clienteId} expurgado com sucesso`);
+    return res.status(200).json({
+      success: true,
+      message: resultado.message,
+      cliente: resultado.cliente
+    });
+
+  } catch (erro) {
+    console.error(`❌ Erro ao expurgar cliente ${req.params.id}:`, erro);
+    return res.status(500).json({
+      success: false,
+      error: erro.message || 'Erro ao expurgar cliente'
+    });
   }
 });
 
