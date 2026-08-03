@@ -6,6 +6,7 @@ interface ModalConfirmaExpurgoProps {
   isOpen: boolean;
   onClose: () => void;
   onExpurgoCompleto?: () => void; // Callback após sucesso (pra recarregar lista)
+  token: string;
 }
 
 export const ModalConfirmaExpurgo: React.FC<ModalConfirmaExpurgoProps> = ({
