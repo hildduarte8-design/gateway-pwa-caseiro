@@ -9,6 +9,8 @@ interface ModalConfirmaExpurgoProps {
   token: string;
 }
 
+const BACKEND_URL = import.meta.env.VITE_API_URL || 'https://gateway-backend-imperial.onrender.com';
+
 export const ModalConfirmaExpurgo: React.FC<ModalConfirmaExpurgoProps> = ({
   clienteId,
   clienteNome,
@@ -42,19 +44,26 @@ export const ModalConfirmaExpurgo: React.FC<ModalConfirmaExpurgoProps> = ({
 
     try {
       // Chamada DELETE para backend
-      const response = await fetch(`/api/admin/clientes/${clienteId}/purge`, {
+      const response = await fetch(`${BACKEND_URL}/api/admin/clientes/${clienteId}/purge`, {
         method: 'DELETE',
         headers: {
           'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}` // 👈 O Vercel agora vai ver que você usou o token!
         },
       });
 
-      if (!response.ok) {
-        const data = await response.json();
-        throw new Error(data.error || data.message || 'Erro ao expurgar cliente');
+      // Leitura segura do JSON para não quebrar a tela (Tratamento do "Unexpected end of JSON")
+      const text = await response.text();
+      let data: any = {};
+      try {
+        data = text ? JSON.parse(text) : {};
+      } catch (e) {
+        throw new Error(`Resposta inválida do servidor (Status ${response.status})`);
       }
 
-      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.error || data.message || 'Erro ao expurgar cliente');
+      }
 
       setEtapa('sucesso');
       setMensagem(data.message || 'Cliente expurgado com sucesso!');
