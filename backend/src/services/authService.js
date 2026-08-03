@@ -672,8 +672,7 @@ export async function expurgarCliente(clienteId, usuarioId) {
   try {
     await client.query('BEGIN');
 
-    // ✅ ETAPA 1: Validar existência do cliente (REMOVIDO O "AND deletado_em IS NULL")
-    // Agora ele consegue achar clientes que já estão desativados (na lixeira)
+    // ✅ ETAPA 1: Validar existência do cliente
     const { rows: clienteRows } = await client.query(
       `SELECT id, matricula, nome FROM clientes WHERE id = $1`,
       [clienteId]
@@ -695,7 +694,8 @@ export async function expurgarCliente(clienteId, usuarioId) {
 
     console.log(`📋 Cliente encontrado: ${nomeOriginal} (matrícula: ${matriculaOriginal})`);
 
-    // ✅ ETAPA 2: Preservar matrícula em alias_matrículas (se tabela existir)
+    // ✅ ETAPA 2: Preservar matrícula (com SAVEPOINT para não quebrar a transação se a tabela não existir)
+    await client.query('SAVEPOINT sp_alias');
     try {
       console.log(`📌 Preservando matrícula em alias_matrículas...`);
       await client.query(
@@ -705,60 +705,67 @@ export async function expurgarCliente(clienteId, usuarioId) {
         [matriculaOriginal, clienteId]
       );
     } catch (e) {
-      console.warn(`⚠️ Tabela alias_matrículas não existe. Ignorando... (continuando expurgo)`);
+      await client.query('ROLLBACK TO SAVEPOINT sp_alias');
+      console.warn(`⚠️ Tabela alias_matrículas não existe ou falhou. Ignorando...`);
     }
 
-    // ✅ ETAPA 3: DELETE REAL de usuarios (não mais soft-delete)
+    // ✅ ETAPA 3: DELETE REAL de usuarios
     console.log(`👤 DELETE em usuarios...`);
     await client.query(
       `DELETE FROM usuarios WHERE cliente_id = $1`,
       [clienteId]
     );
 
-    // ✅ ETAPA 4: DELETE REAL de invite_tokens
-    console.log(`🎟️ DELETE em invite_tokens...`);
+    // ✅ ETAPA 4: DELETE REAL de invite_tokens (com SAVEPOINT)
+    await client.query('SAVEPOINT sp_tokens');
     try {
+      console.log(`🎟️ DELETE em invite_tokens...`);
       await client.query(
         `DELETE FROM invite_tokens WHERE cliente_id = $1`,
         [clienteId]
       );
     } catch (e) {
-      console.warn(`⚠️ Erro ao deletar invite_tokens (tabela pode não existir): ${e.message}`);
+      await client.query('ROLLBACK TO SAVEPOINT sp_tokens');
+      console.warn(`⚠️ Erro ao deletar invite_tokens: ${e.message}`);
     }
 
-    // ✅ ETAPA 5: DELETE REAL de web_push_subscriptions
-    console.log(`📱 DELETE em web_push_subscriptions...`);
+    // ✅ ETAPA 5: DELETE REAL de web_push_subscriptions (com SAVEPOINT)
+    await client.query('SAVEPOINT sp_push');
     try {
+      console.log(`📱 DELETE em web_push_subscriptions...`);
       await client.query(
         `DELETE FROM web_push_subscriptions WHERE customer_id = $1`,
         [clienteId]
       );
     } catch (e) {
-      console.warn(`⚠️ Erro ao deletar web_push_subscriptions (tabela pode não existir): ${e.message}`);
+      await client.query('ROLLBACK TO SAVEPOINT sp_push');
+      console.warn(`⚠️ Erro ao deletar web_push_subscriptions: ${e.message}`);
     }
 
-    // ✅ ETAPA 6: DELETE REAL de clientes (irreversível!)
+    // ✅ ETAPA 6: DELETE REAL de clientes (Obrigatório)
     console.log(`🗑️ DELETE REAL de clientes...`);
     await client.query(
       `DELETE FROM clientes WHERE id = $1`,
       [clienteId]
     );
 
-    // ✅ ETAPA 7: Registrar auditoria IMUTÁVEL
-    console.log(`📝 Registrando auditoria de expurgo...`);
+    // ✅ ETAPA 7: Registrar auditoria IMUTÁVEL (com SAVEPOINT)
+    await client.query('SAVEPOINT sp_audit');
     try {
+      console.log(`📝 Registrando auditoria de expurgo...`);
       await client.query(
         `INSERT INTO logs_auditoria (usuario_id, tipo, descricao, cliente_id, criado_em)
          VALUES ($1, $2, $3, $4, NOW())`,
         [
           usuarioId,
           'EXPURGO_PERMANENTE_CLIENTE',
-          `Cliente "${nomeOriginal}" (matrícula: ${matriculaOriginal}) foi EXPURGADO PERMANENTEMENTE via LGPD C-02. DELETE real executado. Matrícula preservada em alias_matrículas para rastreabilidade de faturas.`,
+          `Cliente "${nomeOriginal}" (matrícula: ${matriculaOriginal}) foi EXPURGADO PERMANENTEMENTE via LGPD C-02. DELETE real executado.`,
           clienteId
         ]
       );
     } catch (e) {
-      console.warn(`⚠️ Erro ao registrar auditoria (tabela pode não existir): ${e.message}`);
+      await client.query('ROLLBACK TO SAVEPOINT sp_audit');
+      console.warn(`⚠️ Erro ao registrar auditoria: ${e.message}`);
     }
 
     await client.query('COMMIT');
@@ -766,7 +773,7 @@ export async function expurgarCliente(clienteId, usuarioId) {
     console.log(`✅ [expurgarCliente] EXPURGO COMPLETO: Cliente ${clienteId} deletado permanentemente`);
     return {
       success: true,
-      message: `Cliente "${nomeOriginal}" foi expurgado permanentemente. Dados pessoais deletados, matrícula preservada para rastreabilidade.`,
+      message: `Cliente "${nomeOriginal}" foi expurgado permanentemente. Dados pessoais deletados com sucesso.`,
       cliente: {
         id: clienteId,
         nomeOriginal,
