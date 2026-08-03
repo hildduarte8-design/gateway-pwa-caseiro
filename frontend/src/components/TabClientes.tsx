@@ -529,14 +529,7 @@ export default function TabClientes({ token, onMensagem, onUpdateAnalytics }: Ta
                             title="Ver Perfil Completo"
                           >
                             ➡️ Perfil
-                          </button>
-                          <button
-                            onClick={() => setClienteParaExpurgar(cliente.id)}
-                            className="px-3 py-1.5 text-sm font-semibold text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 rounded-lg transition"
-                            title="LGPD C-02: Deletar permanentemente"
-                          >
-                            🗑️ Expurgar
-                          </button>
+                          </button>                          
 
                           {cliente.temCobrancaAtrasada && (
                             <button
