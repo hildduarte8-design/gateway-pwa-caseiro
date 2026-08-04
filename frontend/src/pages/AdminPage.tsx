@@ -5,6 +5,7 @@ import TabClientes from '../components/TabClientes'
 import TabAuditoria from '../components/TabAuditoria'
 import TabDesativados from '../components/TabDesativados'
 import { TabServicos } from '../components/TabServicos'
+import { useToast } from '../contexts/ToastContext'
 
 interface AnalyticsStats {
   totalEmitido?: number
@@ -16,13 +17,14 @@ interface AnalyticsStats {
 const BACKEND_URL = import.meta.env.VITE_API_URL || 'http://localhost:3333'
 
 export default function AdminPage() {
+  const { mostrarToast } = useToast()
+
   const [stats, setStats] = useState<AnalyticsStats>({
     totalEmitido: 0,
     totalRecebido: 0,
     percentualRecebido: 0,
     taxaInadimplencia: 0
   })
-  const [mensagem, setMensagem] = useState<{ tipo: 'erro' | 'sucesso'; texto: string } | null>(null)
   const [carregandoAnalytics, setCarregandoAnalytics] = useState(false)
   const [expurgoCarregando, setExpurgoCarregando] = useState(false)
   const [ultimoExpurgo, setUltimoExpurgo] = useState<string | null>(null)
@@ -59,14 +61,14 @@ export default function AdminPage() {
       })
       if (!response.ok) {
         const erro = await response.json()
-        setMensagem({ tipo: 'erro', texto: erro.message || 'Erro ao expurgar logs' })
+        mostrarToast(erro.message || 'Erro ao expurgar logs', 'erro')
         return
       }
       const resultado = await response.json()
-      setMensagem({ tipo: 'sucesso', texto: resultado.message || `✅ Logs expurgados com sucesso!` })
+      mostrarToast(resultado.message || `✅ Logs expurgados com sucesso!`, 'sucesso')
       setUltimoExpurgo(new Date().toISOString())
     } catch (erro: any) {
-      setMensagem({ tipo: 'erro', texto: erro.message || 'Erro ao expurgar logs' })
+      mostrarToast(erro.message || 'Erro ao expurgar logs', 'erro')
     } finally {
       setExpurgoCarregando(false)
     }
@@ -81,17 +83,6 @@ export default function AdminPage() {
       <Header />
       <div className="bg-white dark:bg-slate-900 rounded-lg p-4 md:p-8 m-2 md:m-6 shadow-sm border border-gray-100 dark:border-slate-800 transition-colors">
         
-        {/* ============ MENSAGENS GLOBAIS ============ */}
-        {mensagem && (
-          <div className={`mb-6 px-4 py-3 rounded-lg text-sm border-2 transition-colors ${
-            mensagem.tipo === 'erro'
-              ? 'bg-red-100 dark:bg-red-900/30 border-red-300 dark:border-red-800 text-red-800 dark:text-red-300'
-              : 'bg-green-100 dark:bg-green-900/30 border-green-300 dark:border-green-800 text-green-800 dark:text-green-300'
-          }`}>
-            {mensagem.texto}
-          </div>
-        )}
-
         {/* ============ ROTEADOR INTERNO DO ADMIN ============ */}
         <Routes>
           {/* VISÃO GERAL (DASHBOARD) */}
@@ -130,9 +121,9 @@ export default function AdminPage() {
           } />
 
           {/* DEMAIS ABAS */}
-          <Route path="clientes" element={<TabClientes token={token || ''} onMensagem={setMensagem} onUpdateAnalytics={buscarAnalytics} />} />
-          <Route path="desativados" element={<TabDesativados token={token || ''} onMensagem={setMensagem} onUpdateAnalytics={buscarAnalytics} />} />
-          <Route path="servicos" element={<TabServicos token={token || ''} onMensagem={setMensagem} BACKEND_URL={BACKEND_URL} />} />
+          <Route path="clientes" element={<TabClientes token={token || ''} onUpdateAnalytics={buscarAnalytics} />} />
+          <Route path="desativados" element={<TabDesativados token={token || ''} onMensagem={(msg) => mostrarToast(msg.texto, msg.tipo)} onUpdateAnalytics={buscarAnalytics} />} />
+          <Route path="servicos" element={<TabServicos token={token || ''} onMensagem={(msg) => mostrarToast(msg.texto, msg.tipo)} BACKEND_URL={BACKEND_URL} />} />
           <Route path="financeiro" element={<div className="p-8 text-center text-gray-500 font-medium">💰 Em breve: Módulo Financeiro e Fiscal</div>} />
           
           <Route path="auditoria" element={
