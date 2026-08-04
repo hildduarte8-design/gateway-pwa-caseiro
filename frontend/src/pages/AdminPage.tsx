@@ -1,8 +1,7 @@
-import ClientesPage from './ClientesPage'
 import { useState, useEffect } from 'react'
 import { Routes, Route, Navigate } from 'react-router-dom'
 import Header from '../components/Header'
-import TabClientes from '../components/TabClientes'
+import ClientesPage from './ClientesPage' // ✅ Nosso novo gerenciador com abas
 import TabAuditoria from '../components/TabAuditoria'
 import { TabServicos } from '../components/TabServicos'
 import { TabFinanceiro } from '../components/TabFinanceiro'
@@ -121,10 +120,9 @@ export default function AdminPage() {
             </div>
           } />
 
-          {/* DEMAIS ABAS PADRONIZADAS */}
-          <Route path="clientes" element={<TabClientes token={token || ''} onUpdateAnalytics={buscarAnalytics} />} />
+          {/* ROTA PRINCIPAL DE CLIENTES CONTENDO AS ABAS INTERNAS */}
           <Route path="clientes" element={<ClientesPage token={token || ''} />} />
-          <Route path="servicos" element={<TabServicos token={token || ''} onMensagem={(msg) => mostrarToast(msg.texto, msg.tipo)} BACKEND_URL={BACKEND_URL} />} />
+          <Route path="servicos" element={<TabServicos token={token || ''} BACKEND_URL={BACKEND_URL} />} />
           <Route path="financeiro" element={<TabFinanceiro token={token || ''} />} />
           
           <Route path="auditoria" element={
