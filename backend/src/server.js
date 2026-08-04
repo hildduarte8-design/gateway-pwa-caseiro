@@ -27,6 +27,7 @@ import servicosRoutes from './routes/servicosRoutes.js';
 
 // ============ IMPORTS DE SERVIÇOS (mantém apenas o essencial) ============
 import { iniciarCronCobrancas } from './services/cronService.js';
+import { iniciarCronCobrancas, iniciarCronExpurgoLogs } from './services/cronService.js';
 
 // ============ CONFIGURAÇÃO DA APLICAÇÃO ============
 const app = express();
