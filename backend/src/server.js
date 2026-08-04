@@ -70,11 +70,14 @@ app.use('/api/auth', authRoutes);
 app.use('/api/admin', adminRoutes);
 
 // Cobranças & Webhooks (mix de público e protegido)
-app.use('/api/cobrancas', cobrancasRoutes);  // ← adicionar '/cobrancas'
+app.use('/api/cobrancas', cobrancasRoutes); 
 app.use('/api/servicos', servicosRoutes);
 
 // Push & Notificações
 app.use('/api', pushRoutes);
+
+//============ PORTABILIDADE DE DADOS ============
+app.use('/api/cliente', clienteRoutes);
 
 // ============ CRON JOBS ============
 iniciarCronCobrancas();
