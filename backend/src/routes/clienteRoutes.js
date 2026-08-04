@@ -8,13 +8,16 @@ const router = express.Router();
 // LGPD C-05: Exportar dados pessoais do próprio cliente logado
 router.get('/exportar-dados', autenticar, async (req, res) => {
   try {
-    // Garante que o usuário logado possui um cliente_id associado
-    const clienteId = req.user.cliente_id;
+    // 🕵️ ESPIÃO: Isso vai imprimir no terminal do Render exatamente o que tem dentro do token
+    console.log("🕵️ Payload JWT do usuário logado:", req.user);
+
+    // Garante que o usuário logado possui um cliente_id associado (tenta snake_case e camelCase)
+    const clienteId = req.user.cliente_id || req.user.clienteId;
 
     if (!clienteId) {
       return res.status(403).json({ 
         success: false, 
-        message: 'Acesso restrito ou perfil sem vínculo de cliente.' 
+        message: 'Acesso restrito. Não encontramos o ID do cliente no seu token de acesso.' 
       });
     }
 
