@@ -14,8 +14,6 @@ import PrimeiroAcessoPage from './pages/PrimeiroAcessoPage'
 
 // ============================================================
 // WRAPPER COMPONENTS — EXTRAEM QUERY PARAMS COM useSearchParams()
-// Isso resolve o bug do "Link Inválido" onde window.location.search
-// estava vazio no mount do componente
 // ============================================================
 
 function ResetPasswordRoute({ onConcluido }: { onConcluido: () => void }) {
@@ -58,24 +56,13 @@ export default function App() {
     return saved ? JSON.parse(saved) : null
   })
 
-  // ============================================================
-  // 🔧 REGISTRAR SERVICE WORKER + PWA
-  // 🔒 CORREÇÃO MEMORY LEAK: o setInterval agora é guardado numa
-  // variável no escopo do useEffect, permitindo que o cleanup
-  // (retorno da função) sempre consiga limpá-lo com clearInterval,
-  // mesmo tendo sido criado dentro do .then() assíncrono.
-  // ============================================================
   useEffect(() => {
     let intervalId: ReturnType<typeof setInterval> | undefined
 
-    // Registrar Service Worker
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker
         .register('/service-worker.js', { scope: '/' })
         .then((registration) => {
-          console.log('✅ Service Worker registrado:', registration)
-
-          // Verificar updates a cada 1 hora
           intervalId = setInterval(() => {
             registration.update()
           }, 1000 * 60 * 60)
@@ -85,7 +72,6 @@ export default function App() {
         })
     }
 
-    // Garantir que manifest.json está linkado
     const linkManifest = document.querySelector('link[rel="manifest"]')
     if (!linkManifest) {
       const link = document.createElement('link')
@@ -94,7 +80,6 @@ export default function App() {
       document.head.appendChild(link)
     }
 
-    // Adicionar theme-color se não existir
     const metaTheme = document.querySelector('meta[name="theme-color"]')
     if (!metaTheme) {
       const meta = document.createElement('meta')
@@ -103,7 +88,6 @@ export default function App() {
       document.head.appendChild(meta)
     }
 
-    // 🔒 Cleanup: limpa o interval ao desmontar o componente
     return () => {
       if (intervalId) {
         clearInterval(intervalId)
@@ -132,7 +116,7 @@ export default function App() {
     })
   }
 
-  // Pra onde o usuário logado deve ir por padrão
+  // 👑 Destino padrão corrigido para /admin se for gestor
   const destinoPosLogin = usuario?.role === 'gestor' ? '/admin' : '/cliente/inicio'
 
   return (
@@ -175,7 +159,7 @@ export default function App() {
             element={<AceitarConviteRoute onConcluido={() => (window.location.href = '/login')} />}
           />
 
-          {/* ============ ROTAS PROTEGIDAS ============ */}
+          {/* ============ ROTAS PROTEGIDAS (GERENCIADAS PELO LAYOUT) ============ */}
           <Route
             path="/*"
             element={
