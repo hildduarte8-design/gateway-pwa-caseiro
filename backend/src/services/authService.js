@@ -475,10 +475,25 @@ export async function trocarSenhaInicial(usuarioId, novaSenha) {
     throw new Error('A nova senha precisa ter no mínimo 8 caracteres.');
   }
   const novoHash = await bcrypt.hash(novaSenha, SALT_ROUNDS);
-  await pool.query(
-    `UPDATE usuarios SET senha_hash = $1, primeiro_acesso = false, token_version = token_version + 1 WHERE id = $2`,
-    [novoHash, usuarioId]
-  );
+
+    // ✅ ATUALIZADO: Define a senha, ativa o usuário e grava o aceite dos Termos (LGPD C-04)
+    await pool.query(
+      `UPDATE usuarios 
+       SET senha_hash = $1, 
+           primeiro_acesso = false, 
+           token_version = token_version + 1,
+           status = 'ativo',
+           consentimento_lgpd = $3,
+           data_consentimento = NOW(),
+           versao_termos = '1.0'
+       WHERE id = $2`,
+      [novoHash, invite.usuario_id, true]
+    );
+
+    await pool.query(
+      `UPDATE invite_tokens SET usado = TRUE, usado_em = NOW() WHERE id = $1`,
+      [invite.id]
+    );
   return { sucesso: true };
 }
 
