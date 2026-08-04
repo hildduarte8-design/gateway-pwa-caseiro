@@ -36,10 +36,11 @@ export default function PrimeiroAcessoModal({ token, onSenhaTrocada }: PrimeiroA
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
+          // Opcional: mantemos o header caso queira, mas o body vai carregar os dados
+          Authorization: `Bearer ${token}`, 
         },
-        // ✅ Enviando o aceiteTermos junto para registrar a auditoria LGPD
-        body: JSON.stringify({ novaSenha, aceiteTermos }),
+        // ✅ ADICIONADO O TOKEN AQUI NO BODY PARA O ZOD VALIDAR CORRETAMENTE
+        body: JSON.stringify({ token, novaSenha, aceiteTermos }),
       });
       const data = await resp.json();
       if (!resp.ok) {
@@ -52,7 +53,6 @@ export default function PrimeiroAcessoModal({ token, onSenhaTrocada }: PrimeiroA
       setErro('Não foi possível conectar ao servidor.');
       setCarregando(false);
     }
-  }
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm">
