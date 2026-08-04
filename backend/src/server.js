@@ -1,3 +1,4 @@
+import clienteRoutes from './routes/clienteRoutes.js';
 import dotenv from 'dotenv';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -83,6 +84,9 @@ iniciarCronExpurgoLogs();
 app.use((req, res) => {
   res.status(404).json({ message: `Rota não encontrada: ${req.method} ${req.path}` });
 });
+
+//============ PORTABILIDADE DE DADOS ============
+app.use('/api/cliente', clienteRoutes);
 
 // ============ MIDDLEWARE GLOBAL DE TRATAMENTO DE ERROS ============
 app.use((err, req, res, next) => {
