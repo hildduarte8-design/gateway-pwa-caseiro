@@ -11,10 +11,6 @@ interface SidebarProps {
   onLogout: () => void
 }
 
-const menuClientesAdmin = [
-  { nome: 'Gestão de Clientes', rota: '/admin/clientes', icone: '👥' },
-]
-
 const menuCliente = [
   { nome: 'Início', rota: '/cliente/inicio', icone: '🏠' },
   { nome: 'Minhas Faturas', rota: '/cliente/faturas', icone: '📄' },
@@ -31,7 +27,6 @@ export default function Sidebar({
   onLogout,
 }: SidebarProps) {
   const [expandido, setExpandido] = useState(false)
-  const [menuClientesAdminAberto, setMenuClientesAdminAberto] = useState(false)
   const [drawerAberto, setDrawerAberto] = useState(false)
   const [confirmarSaidaAberto, setConfirmarSaidaAberto] = useState(false)
   const location = useLocation()
@@ -47,7 +42,6 @@ export default function Sidebar({
     const handleClickFora = (e: MouseEvent) => {
       if (asideRef.current && !asideRef.current.contains(e.target as Node)) {
         setExpandido(false)
-        setMenuClientesAdminAberto(false)
       }
     }
 
@@ -93,7 +87,7 @@ export default function Sidebar({
 
     return (
       <div className="flex flex-col h-full overflow-hidden">
-       <div className="flex-1 overflow-y-auto overflow-x-hidden">
+        <div className="flex-1 overflow-y-auto overflow-x-hidden">
           {isAdmin ? (
             <div className="space-y-1 p-2">
               <p className={`px-4 text-xs font-bold text-gray-400 uppercase tracking-wider mb-2 ${!estaExpandido && 'hidden'}`}>
@@ -114,7 +108,7 @@ export default function Sidebar({
                 <Label><span className="font-semibold text-sm">Painel Admin</span></Label>
               </Link>
 
-              {/* Clientes (Direto com 1 clique) */}
+              {/* Clientes */}
               <Link
                 to="/admin/clientes"
                 onClick={fecharDrawerSeMobile}
@@ -171,7 +165,6 @@ export default function Sidebar({
               </Link>
             </div>
           ) : (
-            
             <nav className="p-2 space-y-1">
               {menuCliente.map((item) => (
                 <Link
