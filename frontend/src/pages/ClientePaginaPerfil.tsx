@@ -37,6 +37,9 @@ export default function ClientePaginaPerfil({ usuario, onAtualizarUsuario }: Cli
     texto: string
   } | null>(null)
 
+  // Novo estado para o carregamento do botão LGPD
+  const [exportandoDados, setExportandoDados] = useState(false)
+
   const handleSelecionarFoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const arquivo = e.target.files?.[0]
     if (!arquivo) return
@@ -164,6 +167,40 @@ export default function ClientePaginaPerfil({ usuario, onAtualizarUsuario }: Cli
       setMensagemSenha({ tipo: 'erro', texto: 'Erro de conexão. Tente novamente.' })
     } finally {
       setTrocandoSenha(false)
+    }
+  }
+
+  const handleExportarDadosLGPD = async () => {
+    setExportandoDados(true)
+    try {
+      const token = localStorage.getItem('token')
+      const response = await fetch(`${BACKEND_URL}/api/cliente/exportar-dados`, {
+        method: 'GET',
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      })
+
+      if (!response.ok) {
+        throw new Error('Erro ao exportar dados')
+      }
+
+      const blob = await response.blob()
+      const url = window.URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `meus-dados-lgpd-${new Date().toISOString().split('T')[0]}.json`
+      document.body.appendChild(a)
+      a.click()
+      window.URL.revokeObjectURL(url)
+      a.remove()
+      
+      mostrarToast('Dados exportados com sucesso!', 'sucesso')
+    } catch (err) {
+      console.error('Erro ao exportar dados LGPD:', err)
+      mostrarToast('Não foi possível exportar seus dados no momento.', 'erro')
+    } finally {
+      setExportandoDados(false)
     }
   }
 
@@ -396,6 +433,33 @@ export default function ClientePaginaPerfil({ usuario, onAtualizarUsuario }: Cli
           </form>
         )}
       </div>
+
+      {/* ============ PRIVACIDADE E PORTABILIDADE (LGPD C-05) ============ */}
+      <div className="mt-10 max-w-md border-t border-gray-100 dark:border-slate-800 pt-6 transition-colors">
+        <h3 className="text-lg font-bold text-gray-800 dark:text-white mb-2 transition-colors">
+          🔒 Privacidade e Dados (LGPD)
+        </h3>
+        <p className="text-sm text-gray-600 dark:text-gray-400 mb-4 transition-colors">
+          Em conformidade com a LGPD (Artigo 18), você tem o direito à portabilidade. Baixe uma cópia estruturada de todas as suas informações cadastrais e histórico financeiro armazenados em nosso sistema.
+        </p>
+        <button
+          onClick={handleExportarDadosLGPD}
+          disabled={exportandoDados}
+          className="w-full px-4 py-2 bg-slate-800 dark:bg-slate-700 text-white rounded-lg hover:bg-slate-900 dark:hover:bg-slate-600 transition font-medium text-sm flex items-center justify-center gap-2 shadow-sm disabled:opacity-50"
+        >
+          {exportandoDados ? (
+             <>
+               <span className="animate-spin">⏳</span>
+               Exportando Dados...
+             </>
+          ) : (
+             <>
+               📥 Baixar Meus Dados (JSON)
+             </>
+          )}
+        </button>
+      </div>
+
     </div>
   )
 }
