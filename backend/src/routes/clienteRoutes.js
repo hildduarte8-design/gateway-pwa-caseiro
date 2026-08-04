@@ -8,10 +8,7 @@ const router = express.Router();
 // LGPD C-05: Exportar dados pessoais do próprio cliente logado
 router.get('/exportar-dados', autenticar, async (req, res) => {
   try {
-    // 🕵️ ESPIÃO: Isso vai imprimir no terminal do Render exatamente o que tem dentro do token
-    console.log("🕵️ Payload JWT do usuário logado:", req.user);
-
-    // Garante que o usuário logado possui um cliente_id associado (tenta snake_case e camelCase)
+    // Pega o ID do cliente usando ambas as nomenclaturas comuns (garantia contra erro 403)
     const clienteId = req.user.cliente_id || req.user.clienteId;
 
     if (!clienteId) {
@@ -21,9 +18,9 @@ router.get('/exportar-dados', autenticar, async (req, res) => {
       });
     }
 
-    // 1. Buscar dados cadastrais
+    // 1. Buscar dados cadastrais (selecionamos todas as colunas com *)
     const clienteRes = await pool.query(
-      'SELECT id, matricula, nome, telefone, servico_contratado, dia_vencimento, valor_mensalidade, criado_em FROM clientes WHERE id = $1',
+      'SELECT * FROM clientes WHERE id = $1',
       [clienteId]
     );
 
@@ -31,9 +28,9 @@ router.get('/exportar-dados', autenticar, async (req, res) => {
       return res.status(404).json({ success: false, message: 'Cliente não encontrado.' });
     }
 
-    // 2. Buscar histórico de cobranças/faturas
+    // 2. Buscar histórico de cobranças/faturas (selecionamos todas as colunas reais com *)
     const cobrancasRes = await pool.query(
-      'SELECT id, valor, status, data_emissao, data_pagamento, descricao FROM cobrancas WHERE cliente_id = $1 ORDER BY data_emissao DESC',
+      'SELECT * FROM cobrancas WHERE cliente_id = $1 ORDER BY criado_em DESC',
       [clienteId]
     );
 
