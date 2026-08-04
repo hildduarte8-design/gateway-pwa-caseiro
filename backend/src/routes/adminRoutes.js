@@ -695,7 +695,7 @@ const handleExpurgarLogsAgora = async () => {
     // Recarregar logs (se tiver função buscarLogs)
     buscarLogs?.();
 
-  } catch (erro: any) {
+  } catch (erro) {
     console.error('Erro ao expurgar logs:', erro);
     onMensagem?.(erro.message || 'Erro ao expurgar logs', 'erro');
   } finally {
