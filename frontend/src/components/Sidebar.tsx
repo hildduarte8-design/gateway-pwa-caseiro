@@ -12,8 +12,7 @@ interface SidebarProps {
 }
 
 const menuClientesAdmin = [
-  { nome: 'Clientes Ativos', rota: '/admin/clientes', icone: '👥' },
-  { nome: 'Desativados', rota: '/admin/desativados', icone: '🚫' },
+  { nome: 'Gestão de Clientes', rota: '/admin/clientes', icone: '👥' },
 ]
 
 const menuCliente = [
