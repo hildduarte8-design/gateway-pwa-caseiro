@@ -77,6 +77,7 @@ app.use('/api', pushRoutes);
 
 // ============ CRON JOBS ============
 iniciarCronCobrancas();
+iniciarCronExpurgoLogs();
 
 // ============ 404 HANDLER ============
 app.use((req, res) => {
