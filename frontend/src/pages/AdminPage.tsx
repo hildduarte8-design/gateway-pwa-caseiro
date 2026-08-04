@@ -25,6 +25,10 @@ export default function AdminPage() {
   const [mensagem, setMensagem] = useState<{ tipo: 'erro' | 'sucesso'; texto: string } | null>(null)
   const [carregandoAnalytics, setCarregandoAnalytics] = useState(false)
 
+  // ✅ Estados do C-03 (Expurgo de Logs)
+  const [expurgoCarregando, setExpurgoCarregando] = useState(false)
+  const [ultimoExpurgo, setUltimoExpurgo] = useState<string | null>(null)
+
   const token = localStorage.getItem('token')
 
   console.log('AdminPage renderizou às', new Date().toLocaleTimeString())
@@ -54,6 +58,48 @@ export default function AdminPage() {
     }
   }
 
+  // ✅ Função de Expurgo Manual de Logs (C-03)
+  const handleExpurgarLogsAgora = async () => {
+    if (!window.confirm('Tem certeza? Isso vai deletar TODOS os logs com mais de 60 dias (irreversível).')) {
+      return
+    }
+
+    setExpurgoCarregando(true)
+
+    try {
+      const response = await fetch(`${BACKEND_URL}/api/admin/logs/expurgar-agora`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+      })
+
+      if (!response.ok) {
+        const erro = await response.json()
+        setMensagem({ tipo: 'erro', texto: erro.message || 'Erro ao expurgar logs' })
+        return
+      }
+
+      const resultado = await response.json()
+
+      // Mostrar resultado usando o sistema de mensagens existente
+      setMensagem({
+        tipo: 'sucesso',
+        texto: resultado.message || `✅ Logs expurgados com sucesso!`
+      })
+
+      // Armazenar timestamp do último expurgo
+      setUltimoExpurgo(new Date().toISOString())
+
+    } catch (erro: any) {
+      console.error('Erro ao expurgar logs:', erro)
+      setMensagem({ tipo: 'erro', texto: erro.message || 'Erro ao expurgar logs' })
+    } finally {
+      setExpurgoCarregando(false)
+    }
+  }
+
   useEffect(() => {
     buscarAnalytics()
   }, [])
@@ -64,7 +110,7 @@ export default function AdminPage() {
       <div className="bg-white dark:bg-slate-900 rounded-lg p-6 md:p-8 m-4 md:m-6 shadow-sm border border-gray-100 dark:border-slate-800 transition-colors">
       {/* ============ CABEÇALHO COM ABAS ============ */}
       <div className="flex items-center justify-between mb-6 flex-wrap gap-4 border-b border-gray-100 dark:border-slate-800 pb-4">
-        <div className="flex gap-4">
+        <div className="flex gap-4 flex-wrap">
           <button
             onClick={() => setAbaAtiva('clientes')}
             className={`text-xl font-bold pb-2 transition-all ${
@@ -96,15 +142,15 @@ export default function AdminPage() {
             Desativados
           </button>
           <button
-  onClick={() => setAbaAtiva('servicos')}
-  className={`px-4 py-2 font-semibold rounded-t-lg transition ${
-    abaAtiva === 'servicos'
-      ? 'bg-indigo-600 text-white'
-      : 'bg-gray-200 dark:bg-slate-700 text-gray-900 dark:text-gray-300'
-  }`}
->
-  ⚙️ Serviços
-</button>
+            onClick={() => setAbaAtiva('servicos')}
+            className={`px-4 py-2 font-semibold rounded-t-lg transition ${
+              abaAtiva === 'servicos'
+                ? 'bg-indigo-600 text-white'
+                : 'bg-gray-200 dark:bg-slate-700 text-gray-900 dark:text-gray-300'
+            }`}
+          >
+            ⚙️ Serviços
+          </button>
         </div>
       </div>
 
@@ -170,7 +216,42 @@ export default function AdminPage() {
       )}
 
       {abaAtiva === 'auditoria' && (
-        <TabAuditoria token={token || ''} />
+        <div>
+          {/* ✅ BOTÃO E INFO DE EXPURGO MANUAL (C-03) */}
+          <div className="mb-6 p-4 bg-slate-50 dark:bg-slate-800/40 border border-gray-100 dark:border-slate-800 rounded-xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+            <div>
+              <h4 className="text-sm font-bold text-gray-700 dark:text-gray-300">🧹 Expurgo de Logs (LGPD C-03)</h4>
+              <p className="text-xs text-gray-500 dark:text-gray-400">
+                Logs com mais de 60 dias são limpos automaticamente todo dia às 02:00 UTC.
+              </p>
+              {ultimoExpurgo && (
+                <p className="text-xs text-green-600 dark:text-green-400 mt-1 font-medium">
+                  ✅ Último expurgo manual: {new Date(ultimoExpurgo).toLocaleString('pt-BR')}
+                </p>
+              )}
+            </div>
+
+            <button
+              onClick={handleExpurgarLogsAgora}
+              disabled={expurgoCarregando}
+              className="px-4 py-2 bg-orange-600 text-white rounded-lg hover:bg-orange-700 transition font-medium text-sm flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
+              title="Deletar logs com 60+ dias imediatamente"
+            >
+              {expurgoCarregando ? (
+                <>
+                  <span className="animate-spin">⏳</span>
+                  Expurgando...
+                </>
+              ) : (
+                <>
+                  🧹 Limpar Logs Agora
+                </>
+              )}
+            </button>
+          </div>
+
+          <TabAuditoria token={token || ''} />
+        </div>
       )}
 
       {abaAtiva === 'desativados' && (
@@ -181,13 +262,13 @@ export default function AdminPage() {
         />
       )}
 
-        {abaAtiva === 'servicos' && (
-  <TabServicos
-    token={token || ''}
-    onMensagem={setMensagem}
-    BACKEND_URL={BACKEND_URL}
-  />
-)}
+      {abaAtiva === 'servicos' && (
+        <TabServicos
+          token={token || ''}
+          onMensagem={setMensagem}
+          BACKEND_URL={BACKEND_URL}
+        />
+      )}
     </div>
   </div>
   )
