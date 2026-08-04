@@ -8,6 +8,7 @@ interface PrimeiroAcessoModalProps {
 export default function PrimeiroAcessoModal({ token, onSenhaTrocada }: PrimeiroAcessoModalProps) {
   const [novaSenha, setNovaSenha] = useState('');
   const [confirmarSenha, setConfirmarSenha] = useState('');
+  const [aceiteTermos, setAceiteTermos] = useState(false); // ✅ Novo estado para LGPD (C-04)
   const [erro, setErro] = useState('');
   const [carregando, setCarregando] = useState(false);
 
@@ -23,20 +24,26 @@ export default function PrimeiroAcessoModal({ token, onSenhaTrocada }: PrimeiroA
       setErro('As senhas não coincidem.');
       return;
     }
+    // ✅ Validação do consentimento LGPD
+    if (!aceiteTermos) {
+      setErro('Você deve aceitar os Termos de Uso e a Política de Privacidade para continuar.');
+      return;
+    }
 
     setCarregando(true);
     try {
-      const resp = await fetch(`${import.meta.env.VITE_API_URL}/api/auth/trocar-senha-inicial`, {
+      const resp = await fetch(`${import.meta.env.VITE_API_URL}/api/auth/definir-senha-inicial`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({ novaSenha }),
+        // ✅ Enviando o aceiteTermos junto para registrar a auditoria LGPD
+        body: JSON.stringify({ novaSenha, aceiteTermos }),
       });
       const data = await resp.json();
       if (!resp.ok) {
-        setErro(data.erro || 'Erro ao trocar senha.');
+        setErro(data.message || data.erro || 'Erro ao definir senha.');
         setCarregando(false);
         return;
       }
@@ -78,12 +85,28 @@ export default function PrimeiroAcessoModal({ token, onSenhaTrocada }: PrimeiroA
             />
           </div>
 
-          {erro && <p className="text-sm text-red-600">{erro}</p>}
+          {/* ✅ Checkbox de Consentimento LGPD (C-04) */}
+          <div className="flex items-start gap-2 pt-1">
+            <input
+              type="checkbox"
+              id="aceiteTermos"
+              checked={aceiteTermos}
+              onChange={(e) => setAceiteTermos(e.target.checked)}
+              className="mt-1 h-4 w-4 rounded border-gray-300 text-black focus:ring-black cursor-pointer"
+            />
+            <label htmlFor="aceiteTermos" className="text-xs text-gray-600 leading-relaxed cursor-pointer">
+              Li e concordo com os{' '}
+              <span className="text-indigo-600 font-medium underline">Termos de Uso</span> e a{' '}
+              <span className="text-indigo-600 font-medium underline">Política de Privacidade</span> em conformidade com a LGPD.
+            </label>
+          </div>
+
+          {erro && <p className="text-sm text-red-600 mt-1">{erro}</p>}
 
           <button
             type="submit"
             disabled={carregando}
-            className="w-full bg-black text-white rounded-lg py-2 text-sm font-medium disabled:opacity-50"
+            className="w-full bg-black text-white rounded-lg py-2 text-sm font-medium disabled:opacity-50 mt-2"
           >
             {carregando ? 'Salvando...' : 'Definir senha e continuar'}
           </button>
