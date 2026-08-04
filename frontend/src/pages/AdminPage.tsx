@@ -1,3 +1,4 @@
+import { TabFinanceiro } from '../components/TabFinanceiro'
 import { useState, useEffect } from 'react'
 import { Routes, Route, Navigate } from 'react-router-dom'
 import Header from '../components/Header'
@@ -124,7 +125,7 @@ export default function AdminPage() {
           <Route path="clientes" element={<TabClientes token={token || ''} onUpdateAnalytics={buscarAnalytics} />} />
           <Route path="desativados" element={<TabDesativados token={token || ''} onMensagem={(msg) => mostrarToast(msg.texto, msg.tipo)} onUpdateAnalytics={buscarAnalytics} />} />
           <Route path="servicos" element={<TabServicos token={token || ''} onMensagem={(msg) => mostrarToast(msg.texto, msg.tipo)} BACKEND_URL={BACKEND_URL} />} />
-          <Route path="financeiro" element={<div className="p-8 text-center text-gray-500 font-medium">💰 Em breve: Módulo Financeiro e Fiscal</div>} />
+         <Route path="financeiro" element={<TabFinanceiro token={token || ''} />} />
           
           <Route path="auditoria" element={
             <div>
