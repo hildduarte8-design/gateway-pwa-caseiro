@@ -11,6 +11,11 @@ interface SidebarProps {
   onLogout: () => void
 }
 
+const menuClientesAdmin = [
+  { nome: 'Clientes Ativos', rota: '/admin/clientes', icone: '👥' },
+  { nome: 'Desativados', rota: '/admin/desativados', icone: '🚫' },
+];
+
 const menuCliente = [
   { nome: 'Início', rota: '/cliente/inicio', icone: '🏠' },
   { nome: 'Minhas Faturas', rota: '/cliente/faturas', icone: '📄' },
