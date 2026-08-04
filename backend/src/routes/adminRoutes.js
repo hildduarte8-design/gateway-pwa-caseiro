@@ -4,6 +4,7 @@ import crypto from 'crypto';
 import { autenticar, exigirGestor, registrarLog } from '../middlewares/authMiddleware.js';
 import { pool } from '../db.js';
 import { criarClienteComUsuario, listarClientes, editarCliente, removerCliente, reativarCliente, reativarComNovaData, expurgarCliente } from '../services/authService.js';
+import { expurgarLogsManual } from '../services/cronService.js';
 import { criarClienteSchema } from '../validations/clienteSchema.js';
 import { obterDadosCobrancaParaWhatsApp } from '../services/cobrancaService.js';
 // Importação do middleware de rate-limiting (Caminho CORRIGIDO: middleware singular, não middlewares)
@@ -597,5 +598,129 @@ router.post('/cobrancas/baixa-manual', async (req, res) => {
     });
   }
 });
+
+// ============================================================================
+// ✅ ADICIONE ISTO AO SEU AdminPage.tsx
+// ============================================================================
+
+// ============================================================================
+// 1. ADICIONAR ESTADO (perto dos outros estados)
+// ============================================================================
+
+const [expurgoCarregando, setExpurgoCarregando] = useState(false);
+const [ultimoExpurgo, setUltimoExpurgo] = useState<string | null>(null);
+
+// ============================================================================
+// 2. ADICIONAR FUNÇÃO DE EXPURGO MANUAL
+// ============================================================================
+
+const handleExpurgarLogsAgora = async () => {
+  if (!window.confirm('Tem certeza? Isso vai deletar TODOS os logs com mais de 60 dias (irreversível).')) {
+    return;
+  }
+
+  setExpurgoCarregando(true);
+
+  try {
+    const response = await fetch('/api/admin/logs/expurgar-agora', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+    });
+
+    if (!response.ok) {
+      const erro = await response.json();
+      onMensagem?.(erro.erro || 'Erro ao expurgar logs', 'erro');
+      return;
+    }
+
+    const resultado = await response.json();
+
+    // Mostrar resultado
+    onMensagem?.(
+      `✅ ${resultado.deletados} logs expurgados com sucesso!`,
+      'sucesso'
+    );
+
+    // Armazenar timestamp do último expurgo
+    setUltimoExpurgo(resultado.timestamp);
+
+    // Recarregar logs (se tiver função buscarLogs)
+    buscarLogs?.();
+
+  } catch (erro: any) {
+    console.error('Erro ao expurgar logs:', erro);
+    onMensagem?.(erro.message || 'Erro ao expurgar logs', 'erro');
+  } finally {
+    setExpurgoCarregando(false);
+  }
+};
+
+// ============================================================================
+// 3. ADICIONAR BOTÃO NA ABA AUDITORIA (TabAuditoria ou onde renderiza logs)
+// ============================================================================
+
+// Procure onde você renderiza a aba de auditoria/logs e adicione:
+
+{state === 'auditoria' && (
+  <div className="p-6">
+    {/* HEADER COM BOTÃO EXPURGO */}
+    <div className="flex justify-between items-center mb-6">
+      <h2 className="text-2xl font-bold text-gray-900">📋 Auditoria / Logs</h2>
+      
+      {/* ✅ BOTÃO EXPURGO MANUAL */}
+      <div className="flex gap-3">
+        <button
+          onClick={handleExpurgarLogsAgora}
+          disabled={expurgoCarregando}
+          className="px-4 py-2 bg-orange-600 text-white rounded-lg hover:bg-orange-700 transition font-medium text-sm flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+          title="LGPD C-03: Deletar logs com 60+ dias (cron automático roda às 02:00 UTC)"
+        >
+          {expurgoCarregando ? (
+            <>
+              <span className="animate-spin">⏳</span>
+              Expurgando...
+            </>
+          ) : (
+            <>
+              🧹 Limpar Logs Agora
+            </>
+          )}
+        </button>
+
+        {ultimoExpurgo && (
+          <span className="text-sm text-gray-600 flex items-center gap-1">
+            ✅ Último expurgo: {new Date(ultimoExpurgo).toLocaleString('pt-BR')}
+          </span>
+        )}
+      </div>
+    </div>
+
+    {/* INFORMAÇÃO SOBRE O CRON */}
+    <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
+      <p className="text-sm text-blue-800">
+        <strong>🔔 Cron Automático:</strong> Logs com mais de 60 dias são expurgados automaticamente todos os dias às 02:00 UTC.
+        Você também pode clicar no botão acima para fazer uma limpeza manual agora mesmo.
+      </p>
+    </div>
+
+    {/* LISTA DE LOGS (seu código existente) */}
+    {/* ... resto da aba de auditoria ... */}
+  </div>
+)}
+
+// ============================================================================
+// 4. ADICIONAR FUNÇÃO buscarLogs (se não tiver)
+// ============================================================================
+
+// Se você já tem uma função que carrega logs, use-a no handleExpurgarLogsAgora:
+// buscarLogs?.();
+
+// Se não tem, pode deixar vazio ou criar:
+const buscarLogs = async () => {
+  // Função que recarrega a lista de logs (se aplicável)
+};
 
 export default router;
