@@ -1,18 +1,16 @@
 import { useState } from 'react'
 import TabClientes from '../components/TabClientes'
 import TabDesativados from '../components/TabDesativados'
+import { useToast } from '../contexts/ToastContext'
 
 interface ClientesPageProps {
   token: string
 }
 
-const BACKEND_URL = import.meta.env.VITE_API_URL || 'http://localhost:3333'
-
 export default function ClientesPage({ token }: ClientesPageProps) {
-  // Controla qual aba está ativa ('ativos' ou 'desativados')
+  const { mostrarToast } = useToast()
   const [abaClientes, setAbaClientes] = useState<'ativos' | 'desativados'>('ativos')
 
-  // Função fictícia de analytics caso o componente exija (ou você pode passar a real do AdminPage)
   const handleUpdateAnalytics = async () => {}
 
   return (
@@ -54,7 +52,11 @@ export default function ClientesPage({ token }: ClientesPageProps) {
         {abaClientes === 'ativos' ? (
           <TabClientes token={token} onUpdateAnalytics={handleUpdateAnalytics} />
         ) : (
-          <TabDesativados token={token} onUpdateAnalytics={handleUpdateAnalytics} />
+          <TabDesativados 
+            token={token} 
+            onMensagem={(msg) => mostrarToast(msg.texto, msg.tipo)} 
+            onUpdateAnalytics={handleUpdateAnalytics} 
+          />
         )}
       </div>
     </div>
