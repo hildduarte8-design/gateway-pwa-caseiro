@@ -67,10 +67,16 @@ export default function ModalReenviarAcesso({
 
   const copiarLink = () => {
     const link = gerarLink()
-    navigator.clipboard.writeText(link).then(() => {
-      setCopiado(true)
-      setTimeout(() => setCopiado(false), 2000)
-    })
+    navigator.clipboard.writeText(link)
+      .then(() => {
+        setCopiado(true)
+        setTimeout(() => setCopiado(false), 2000)
+      })
+      // ✅ AQUI ESTÁ A CORREÇÃO CRÍTICA DO RELATÓRIO
+      .catch((err) => {
+        console.error('Ocorreu um erro ao tentar copiar o link:', err)
+        alert('Não foi possível copiar o link automaticamente. Por favor, copie e cole o texto manualmente.')
+      })
   }
 
   const abrirWhatsApp = () => {
@@ -116,13 +122,17 @@ export default function ModalReenviarAcesso({
             </div>
 
             <div className="flex gap-2 mb-4">
+              {/* ✅ type="button" adicionado */}
               <button
+                type="button"
                 onClick={copiarLink}
                 className="flex-1 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition-colors text-sm"
               >
                 {copiado ? '✓ Copiado' : '📋 Copiar Link'}
               </button>
+              {/* ✅ type="button" adicionado */}
               <button
+                type="button"
                 onClick={abrirWhatsApp}
                 className="flex-1 px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg font-medium transition-colors text-sm"
               >
@@ -132,7 +142,9 @@ export default function ModalReenviarAcesso({
           </>
         )}
 
+        {/* ✅ type="button" adicionado */}
         <button
+          type="button"
           onClick={() => {
             onReenviar()  // Atualiza lista
             onFechar()    // Depois fecha modal
