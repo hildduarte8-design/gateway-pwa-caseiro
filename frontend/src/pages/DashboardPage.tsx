@@ -318,7 +318,7 @@ export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }:
             element={<ClientePaginaSuporte usuario={usuario} />}
           />
 
-          <Route path="/admin" element={<AdminPage />} />
+          <Route path="/admin/*" element={<AdminPage />} />
 
           <Route path="/" element={<Navigate to="/cliente/inicio" replace />} />
           <Route path="*" element={<Navigate to="/cliente/inicio" replace />} />
