@@ -122,7 +122,7 @@ export default function AdminPage() {
 
           {/* ROTA PRINCIPAL DE CLIENTES CONTENDO AS ABAS INTERNAS */}
           <Route path="clientes" element={<ClientesPage token={token || ''} />} />
-          <Route path="servicos" element={<TabServicos token={token || ''} BACKEND_URL={BACKEND_URL} />} />
+          <Route path="servicos" element={<TabServicos token={token || ''} onMensagem={(msg) => mostrarToast(msg.texto, msg.tipo)} BACKEND_URL={BACKEND_URL} />} />
           <Route path="financeiro" element={<TabFinanceiro token={token || ''} />} />
           
           <Route path="auditoria" element={
