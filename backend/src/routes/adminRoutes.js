@@ -814,4 +814,5 @@ router.post('/logs/expurgar-agora', async (req, res) => {
     });
   }
 });
+
 export default router;
