@@ -87,6 +87,18 @@ export default function Sidebar({
 
     return (
       <div className="flex flex-col h-full overflow-hidden">
+        {/* BOTÃO PARA EXPANDIR SE ESTIVER RECOLHIDA (DESKTOP) */}
+        {!ehMobile && !estaExpandido && (
+          <button
+            type="button"
+            onClick={() => setExpandido(true)}
+            className="p-3 m-2 text-center text-gray-500 hover:bg-gray-100 dark:hover:bg-slate-800 rounded-lg text-xs font-bold transition flex items-center justify-center"
+            title="Expandir Menu"
+          >
+            <span>➡️</span>
+          </button>
+        )}
+
         <div className="flex-1 overflow-y-auto overflow-x-hidden">
           {isAdmin ? (
             <div className="space-y-1 p-2">
@@ -256,16 +268,6 @@ export default function Sidebar({
         {criarConteudo(true, true)}
       </div>
 
-      <aside
-        ref={asideRef}
-        onMouseEnter={() => setExpandido(true)}
-        className={`hidden md:flex flex-col h-full transition-all duration-300 border-r border-gray-200 dark:border-slate-800 bg-white dark:bg-slate-900 ${
-          expandido ? 'w-64' : 'w-20'
-        }`}
-      >
-        {criarConteudo(expandido, false)}
-      </aside>
-      
       <aside
         ref={asideRef}
         className={`hidden md:flex flex-col h-full transition-all duration-300 border-r border-gray-200 dark:border-slate-800 bg-white dark:bg-slate-900 ${
