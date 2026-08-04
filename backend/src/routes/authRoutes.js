@@ -16,24 +16,25 @@ import { pool } from '../db.js';
 
 const router = express.Router();
 
-// ============ SCHEMAS DE VALIDAÇÃO (ZOD) ============
+// ============ MIDDLEWARE DE VALIDAÇÃO ZOD SEGURO ============
 
-const loginSchema = z.object({
-  email: z.string().email('Email inválido').trim().toLowerCase(),
-  senha: z.string().min(6, 'Senha deve ter no mínimo 6 caracteres').max(255),
-});
-
-const esquecioSenhaSchema = z.object({
-  email: z.string().email('Email inválido').trim().toLowerCase(),
-});
-
-const definirSenhaInicialSchema = z.object({
-  token: z.string().min(1, 'Token é obrigatório').trim(),
-  novaSenha: z.string().min(8, 'Senha deve ter no mínimo 8 caracteres').max(255),
-  aceiteTermos: z.boolean().refine((val) => val === true, {
-    message: 'Você deve aceitar os Termos de Uso e a Política de Privacidade para continuar.',
-  }),
-});
+const validarSchema = (schema) => (req, res, next) => {
+  try {
+    const dadosValidados = schema.parse(req.body);
+    req.body = dadosValidados;
+    next();
+  } catch (err) {
+    if (err instanceof z.ZodError) {
+      const erros = (err.errors || []).map((e) => ({
+        campo: e.path ? e.path.join('.') : 'geral',
+        mensagem: e.message,
+      }));
+      return res.status(400).json({ mensagem: 'Validação falhou', erros });
+    }
+    console.error('[Zod Validation Error]', err);
+    return res.status(400).json({ mensagem: 'Erro ao validar dados', detalhe: err.message });
+  }
+};
 
 const redefinirSenhaSchema = z.object({
   token: z.string().min(1, 'Token é obrigatório').trim(),
