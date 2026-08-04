@@ -258,6 +258,16 @@ export default function Sidebar({
 
       <aside
         ref={asideRef}
+        onMouseEnter={() => setExpandido(true)}
+        className={`hidden md:flex flex-col h-full transition-all duration-300 border-r border-gray-200 dark:border-slate-800 bg-white dark:bg-slate-900 ${
+          expandido ? 'w-64' : 'w-20'
+        }`}
+      >
+        {criarConteudo(expandido, false)}
+      </aside>
+      
+      <aside
+        ref={asideRef}
         className={`hidden md:flex flex-col h-full transition-all duration-300 border-r border-gray-200 dark:border-slate-800 bg-white dark:bg-slate-900 ${
           expandido ? 'w-64' : 'w-20'
         }`}
