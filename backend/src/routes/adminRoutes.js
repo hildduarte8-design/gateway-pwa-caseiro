@@ -1,10 +1,10 @@
 // backend/src/routes/adminRoutes.js
+import { expurgarLogsManual } from '../services/cronService.js';
 import express from 'express';
 import crypto from 'crypto';
 import { autenticar, exigirGestor, registrarLog } from '../middlewares/authMiddleware.js';
 import { pool } from '../db.js';
 import { criarClienteComUsuario, listarClientes, editarCliente, removerCliente, reativarCliente, reativarComNovaData, expurgarCliente } from '../services/authService.js';
-import { expurgarLogsManual } from '../services/cronService.js';
 import { criarClienteSchema } from '../validations/clienteSchema.js';
 import { obterDadosCobrancaParaWhatsApp } from '../services/cobrancaService.js';
 // Importação do middleware de rate-limiting (Caminho CORRIGIDO: middleware singular, não middlewares)
@@ -723,4 +723,50 @@ const buscarLogs = async () => {
   // Função que recarrega a lista de logs (se aplicável)
 };
 
+router.post('/logs/expurgar-agora', async (req, res) => {
+  try {
+    console.log(`🧹 [EXPURGO MANUAL] Gestor ${req.user?.id} solicitou expurgo de logs`);
+ 
+    // Chamar função de expurgo (do cronService)
+    const resultado = await expurgarLogsManual();
+ 
+    if (!resultado.success) {
+      console.warn(`⚠️ [EXPURGO MANUAL] Erro ao expurgar: ${resultado.erro}`);
+      return res.status(500).json({
+        success: false,
+        erro: resultado.erro,
+        mensagem: 'Erro ao expurgar logs',
+      });
+    }
+ 
+    // Registrar auditoria do expurgo manual
+    try {
+      await registrarLog(
+        req.user?.id,
+        `Executou expurgo manual de logs — ${resultado.deletados} registros deletados (dados com 60+ dias)`,
+        'EXPURGO_MANUAL_LOGS',
+        null // sem cliente_id (é ação de sistema)
+      );
+    } catch (logError) {
+      console.warn(`⚠️ Erro ao registrar auditoria do expurgo: ${logError.message}`);
+      // Não interrompe a resposta ao usuário
+    }
+ 
+    console.log(`✅ [EXPURGO MANUAL] ${resultado.deletados} logs deletados com sucesso`);
+    return res.status(200).json({
+      success: true,
+      deletados: resultado.deletados,
+      mensagem: resultado.mensagem,
+      dataLimite: resultado.dataLimite,
+      timestamp: new Date().toISOString(),
+    });
+ 
+  } catch (erro) {
+    console.error(`❌ [EXPURGO MANUAL] ERRO:`, erro);
+    return res.status(500).json({
+      success: false,
+      erro: erro.message || 'Erro ao expurgar logs',
+    });
+  }
+});
 export default router;
