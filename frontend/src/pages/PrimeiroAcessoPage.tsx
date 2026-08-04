@@ -11,7 +11,7 @@ interface PrimeiroAcessoPageProps {
 export default function PrimeiroAcessoPage({ token, onLogin }: PrimeiroAcessoPageProps) {
   const [novaSenha, setNovaSenha] = useState('')
   const [confirmarSenha, setConfirmarSenha] = useState('')
-  const [aceiteTermos, setAceiteTermos] = useState(false) // ✅ Novo estado para LGPD (C-04)
+  const [aceiteTermos, setAceiteTermos] = useState(false)
   const [erro, setErro] = useState('')
   const [loading, setLoading] = useState(false)
 
@@ -29,7 +29,6 @@ export default function PrimeiroAcessoPage({ token, onLogin }: PrimeiroAcessoPag
       return
     }
 
-    // ✅ Validação do consentimento obrigatório LGPD
     if (!aceiteTermos) {
       setErro('Você deve aceitar os Termos de Uso e a Política de Privacidade para continuar.')
       return
@@ -41,7 +40,6 @@ export default function PrimeiroAcessoPage({ token, onLogin }: PrimeiroAcessoPag
       const response = await fetch(`${API_URL}/api/auth/definir-senha-inicial`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        // ✅ Enviando token, senha e aceiteTermos juntos para o backend
         body: JSON.stringify({ token, novaSenha, aceiteTermos }),
       })
 
@@ -97,7 +95,7 @@ export default function PrimeiroAcessoPage({ token, onLogin }: PrimeiroAcessoPag
               />
             </div>
 
-            {/* ✅ Checkbox de Consentimento LGPD (C-04) */}
+            {/* Checkbox de Consentimento LGPD com links externos */}
             <div className="flex items-start gap-2 pt-1">
               <input
                 type="checkbox"
@@ -106,10 +104,26 @@ export default function PrimeiroAcessoPage({ token, onLogin }: PrimeiroAcessoPag
                 onChange={(e) => setAceiteTermos(e.target.checked)}
                 className="mt-1 h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
               />
-              <label htmlFor="aceiteTermos" className="text-xs text-gray-600 leading-relaxed cursor-pointer">
+              <label htmlFor="aceiteTermos" className="text-xs text-gray-600 leading-relaxed">
                 Li e concordo com os{' '}
-                <span className="text-indigo-600 font-medium underline">Termos de Uso</span> e a{' '}
-                <span className="text-indigo-600 font-medium underline">Política de Privacidade</span> em conformidade com a LGPD.
+                <a
+                  href="/termos"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-indigo-600 font-medium underline hover:text-indigo-800"
+                >
+                  Termos de Uso
+                </a>{' '}
+                e a{' '}
+                <a
+                  href="/privacidade"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-indigo-600 font-medium underline hover:text-indigo-800"
+                >
+                  Política de Privacidade
+                </a>{' '}
+                em conformidade com a LGPD.
               </label>
             </div>
 
