@@ -93,7 +93,7 @@ export default function Sidebar({
 
     return (
       <div className="flex flex-col h-full overflow-hidden">
-        <div className="flex-1 overflow-y-auto overflow-x-hidden">
+       <div className="flex-1 overflow-y-auto overflow-x-hidden">
           {isAdmin ? (
             <div className="space-y-1 p-2">
               <p className={`px-4 text-xs font-bold text-gray-400 uppercase tracking-wider mb-2 ${!estaExpandido && 'hidden'}`}>
@@ -105,7 +105,7 @@ export default function Sidebar({
                 to="/admin"
                 onClick={fecharDrawerSeMobile}
                 className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-all ${
-                  isAtivo('/admin') && !isAtivo('/admin/clientes') && !isAtivo('/admin/desativados') && !isAtivo('/admin/servicos') && !isAtivo('/admin/financeiro') && !isAtivo('/admin/auditoria')
+                  isAtivo('/admin') && !isAtivo('/admin/clientes') && !isAtivo('/admin/servicos') && !isAtivo('/admin/financeiro') && !isAtivo('/admin/auditoria')
                     ? 'bg-orange-100 dark:bg-orange-900/40 text-orange-700 dark:text-orange-300 font-semibold'
                     : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
                 }`}
@@ -114,54 +114,19 @@ export default function Sidebar({
                 <Label><span className="font-semibold text-sm">Painel Admin</span></Label>
               </Link>
 
-              {/* Menu Clientes com Submenu (Ativos / Desativados) */}
-              <div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (!estaExpandido) {
-                      setExpandido(true)
-                      return
-                    }
-                    setMenuClientesAdminAberto(!menuClientesAdminAberto)
-                  }}
-                  className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-all ${
-                    menuClientesAdmin.some((item) => isAtivo(item.rota))
-                      ? 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300'
-                      : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
-                  }`}
-                >
-                  <span className="text-xl">👥</span>
-                  <Label largura="max-w-[110px]">
-                    <span className="font-semibold text-sm">Clientes</span>
-                  </Label>
-                  {estaExpandido && (
-                    <span className={`text-sm transition-transform ml-auto ${menuClientesAdminAberto ? 'rotate-180' : ''}`}>▼</span>
-                  )}
-                </button>
-
-                <div
-                  className={`ml-4 mt-1 space-y-1 overflow-hidden transition-all duration-200 ${
-                    menuClientesAdminAberto && estaExpandido ? 'max-h-96 opacity-100' : 'max-h-0 opacity-0'
-                  }`}
-                >
-                  {menuClientesAdmin.map((item) => (
-                    <Link
-                      key={item.rota}
-                      to={item.rota}
-                      onClick={fecharDrawerSeMobile}
-                      className={`flex items-center gap-3 px-4 py-2 rounded-lg text-sm transition-all ${
-                        isAtivo(item.rota)
-                          ? 'bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 font-semibold'
-                          : 'text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-slate-800/50'
-                      }`}
-                    >
-                      <span>{item.icone}</span>
-                      <span>{item.nome}</span>
-                    </Link>
-                  ))}
-                </div>
-              </div>
+              {/* Clientes (Direto com 1 clique) */}
+              <Link
+                to="/admin/clientes"
+                onClick={fecharDrawerSeMobile}
+                className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-all ${
+                  isAtivo('/admin/clientes')
+                    ? 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 font-semibold'
+                    : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
+                }`}
+              >
+                <span className="text-xl">👥</span>
+                <Label><span className="font-semibold text-sm">Clientes</span></Label>
+              </Link>
 
               {/* Serviços */}
               <Link
@@ -206,6 +171,7 @@ export default function Sidebar({
               </Link>
             </div>
           ) : (
+            
             <nav className="p-2 space-y-1">
               {menuCliente.map((item) => (
                 <Link
