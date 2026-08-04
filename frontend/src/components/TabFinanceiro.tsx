@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { useToast } from '../contexts/ToastContext'
 
 interface Transacao {
@@ -21,8 +21,7 @@ export function TabFinanceiro({ token }: TabFinanceiroProps) {
   const [carregando, setCarregando] = useState(false)
   const [filtroStatus, setFiltroStatus] = useState<string>('todos')
 
-  // Dados simulados / prontos para puxar da sua API financeira real quando quiser
-  const [resumo, setResumo] = useState({
+  const [resumo] = useState({
     recebidoMes: 12450.00,
     aReceber: 3200.00,
     inadimplente: 850.00,
@@ -39,7 +38,6 @@ export function TabFinanceiro({ token }: TabFinanceiroProps) {
   const handleSincronizarGateway = async () => {
     setCarregando(true)
     try {
-      // Exemplo de chamada caso queira sincronizar com o Asaas/Backend
       const response = await fetch(`${BACKEND_URL}/api/admin/financeiro/sincronizar`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}` }
@@ -47,7 +45,6 @@ export function TabFinanceiro({ token }: TabFinanceiroProps) {
       if (!response.ok) throw new Error('Erro ao sincronizar com o gateway')
       mostrarToast('Dados financeiros atualizados com sucesso!', 'sucesso')
     } catch (err) {
-      // Como é uma estrutura nova, se a rota não existir ainda no backend, tratamos amigavelmente
       mostrarToast('Sincronização simulada com sucesso (rota em desenvolvimento).', 'info')
     } finally {
       setCarregando(false)
@@ -61,7 +58,6 @@ export function TabFinanceiro({ token }: TabFinanceiroProps) {
 
   return (
     <div className="space-y-6">
-      {/* CABEÇALHO DO MÓDULO */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-4 border-b border-gray-100 dark:border-slate-800">
         <div>
           <h2 className="text-xl font-bold text-gray-800 dark:text-white">💰 Painel Financeiro e Fiscal</h2>
@@ -78,7 +74,6 @@ export function TabFinanceiro({ token }: TabFinanceiroProps) {
         </div>
       </div>
 
-      {/* CARDS DE KPI (INDICADORES) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="p-4 bg-white dark:bg-slate-800/60 rounded-xl border border-gray-100 dark:border-slate-800 shadow-sm">
           <p className="text-xs text-gray-500 dark:text-gray-400 font-medium">Recebido no Mês</p>
@@ -113,12 +108,10 @@ export function TabFinanceiro({ token }: TabFinanceiroProps) {
         </div>
       </div>
 
-      {/* SEÇÃO DE TRANSAÇÕES E FILTROS */}
       <div className="bg-slate-50 dark:bg-slate-800/40 p-4 rounded-xl border border-gray-100 dark:border-slate-800 space-y-4">
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
           <h3 className="text-sm font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wide">Últimas Transações</h3>
           
-          {/* Filtros de Status */}
           <div className="flex gap-1.5 flex-wrap">
             {['todos', 'pago', 'pendente', 'atrasado'].map((status) => (
               <button
@@ -136,7 +129,6 @@ export function TabFinanceiro({ token }: TabFinanceiroProps) {
           </div>
         </div>
 
-        {/* TABELA DE TRANSAÇÕES */}
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
