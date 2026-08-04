@@ -27,6 +27,9 @@ const menuCliente = [
 export default function Sidebar({ usuarioNome = 'Usuário', usuarioEmail = 'user@email.com', usuarioFotoUrl, isAdmin = false, onLogout }: SidebarProps) {
   const [expandido, setExpandido] = useState(false)
   const [menuClienteAberto, setMenuClienteAberto] = useState(false)
+
+  const [menuClientesAdminAberto, setMenuClientesAdminAberto] = useState(false)
+  
   const [drawerAberto, setDrawerAberto] = useState(false)
   const [confirmarSaidaAberto, setConfirmarSaidaAberto] = useState(false)
   const location = useLocation()
@@ -172,26 +175,111 @@ export default function Sidebar({ usuarioNome = 'Usuário', usuarioEmail = 'user
             </>
           )}
 
-          {!isAdmin && (
-            <nav className="p-2 space-y-1">
-              {menuCliente.map((item) => (
-                <Link
-                  key={item.rota}
-                  to={item.rota}
-                  onClick={handleClickItemCliente}
-                  className={`flex items-center gap-3 px-4 py-3 mx-2 rounded-lg text-sm font-medium transition-all ${
-                    isAtivo(item.rota)
-                      ? 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300'
-                      : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
-                  }`}
-                >
-                  <span className="text-lg">{item.icone}</span>
-                  <Label largura="max-w-[160px]"><span>{item.nome}</span></Label>
-                </Link>
-              ))}
-            </nav>
-          )}
-        </div>
+          {isAdmin && (
+  <div className="space-y-1 p-2">
+    <p className={`px-4 text-xs font-bold text-gray-400 uppercase tracking-wider mb-2 ${!estaExpandido && 'hidden'}`}>
+      Gestão
+    </p>
+
+    {/* Visão Geral / Dashboard Admin */}
+    <Link
+      to="/admin/dashboard"
+      onClick={fecharDrawerSeMobile}
+      className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-all ${
+        isAtivo('/admin/dashboard')
+          ? 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 font-semibold'
+          : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
+      }`}
+    >
+      <span className="text-xl">📊</span>
+      <Label><span>Visão Geral</span></Label>
+    </Link>
+
+    {/* Menu Clientes com Submenu (Ativos / Desativados) */}
+    <div>
+      <button
+        type="button"
+        onClick={() => {
+          if (!estaExpandido) { setExpandido(true); return; }
+          setMenuClientesAdminAberto(!menuClientesAdminAberto)
+        }}
+        className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-all ${
+          menuClientesAdmin.some(item => isAtivo(item.rota))
+            ? 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300'
+            : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
+        }`}
+      >
+        <span className="text-xl">👥</span>
+        <Label largura="max-w-[110px]"><span className="font-semibold text-sm">Clientes</span></Label>
+        {estaExpandido && (
+          <span className={`text-sm transition-transform ml-auto ${menuClientesAdminAberto ? 'rotate-180' : ''}`}>▼</span>
+        )}
+      </button>
+
+      <div className={`ml-4 mt-1 space-y-1 overflow-hidden transition-all duration-200 ${
+        menuClientesAdminAberto && estaExpandido ? 'max-h-96 opacity-100' : 'max-h-0 opacity-0'
+      }`}>
+        {menuClientesAdmin.map((item) => (
+          <Link
+            key={item.rota}
+            to={item.rota}
+            onClick={fecharDrawerSeMobile}
+            className={`flex items-center gap-3 px-4 py-2 rounded-lg text-sm transition-all ${
+              isAtivo(item.rota)
+                ? 'bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 font-semibold'
+                : 'text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-slate-800/50'
+            }`}
+          >
+            <span>{item.icone}</span>
+            <span>{item.nome}</span>
+          </Link>
+        ))}
+      </div>
+    </div>
+
+    {/* Serviços */}
+    <Link
+      to="/admin/servicos"
+      onClick={fecharDrawerSeMobile}
+      className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-all ${
+        isAtivo('/admin/servicos')
+          ? 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 font-semibold'
+          : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
+      }`}
+    >
+      <span className="text-xl">⚙️</span>
+      <Label><span>Serviços</span></Label>
+    </Link>
+
+    {/* Financeiro / Fiscal (Espaço reservado para as suas próximas features) */}
+    <Link
+      to="/admin/financeiro"
+      onClick={fecharDrawerSeMobile}
+      className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-all ${
+        isAtivo('/admin/financeiro')
+          ? 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 font-semibold'
+          : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
+      }`}
+    >
+      <span className="text-xl">💰</span>
+      <Label><span>Financeiro / Fiscal</span></Label>
+    </Link>
+
+    {/* Auditoria */}
+    <Link
+      to="/admin/auditoria"
+      onClick={fecharDrawerSeMobile}
+      className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-all ${
+        isAtivo('/admin/auditoria')
+          ? 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 font-semibold'
+          : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
+      }`}
+    >
+      <span className="text-xl">📋</span>
+      <Label><span>Auditoria</span></Label>
+    </Link>
+  </div>
+)}
 
         <div className="border-t border-gray-200 dark:border-slate-700 p-2 space-y-1 flex-shrink-0">
           <button
