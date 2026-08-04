@@ -139,6 +139,7 @@ export default function App() {
       <ToastProvider>
         <Routes>
           {/* ============ ROTAS PÚBLICAS ============ */}
+          <Route path="/termos" element={<TermosPage />} />
           <Route path="/privacidade" element={<PrivacidadePage />} />
 
           <Route
