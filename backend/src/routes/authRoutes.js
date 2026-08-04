@@ -29,7 +29,10 @@ const esquecioSenhaSchema = z.object({
 
 const definirSenhaInicialSchema = z.object({
   token: z.string().min(1, 'Token é obrigatório').trim(),
-  novaSenha: z.string().min(6, 'Senha deve ter no mínimo 6 caracteres').max(255),
+  novaSenha: z.string().min(8, 'Senha deve ter no mínimo 8 caracteres').max(255),
+  aceiteTermos: z.boolean().refine((val) => val === true, {
+    message: 'Você deve aceitar os Termos de Uso e a Política de Privacidade para continuar.',
+  }),
 });
 
 const redefinirSenhaSchema = z.object({
@@ -139,9 +142,10 @@ router.post('/esqueci-senha', authLimiter, validarSchema(esquecioSenhaSchema), a
 // DEFINIR SENHA INICIAL (via token de primeiro acesso)
 router.post('/definir-senha-inicial', authLimiter, validarSchema(definirSenhaInicialSchema), async (req, res) => {
   try {
-    const { token, novaSenha } = req.body;
+    const { token, novaSenha, aceiteTermos } = req.body;
 
-    const resultado = await definirSenhaComToken(token, novaSenha);
+    // Passamos o aceiteTermos para o service
+    const resultado = await definirSenhaComToken(token, novaSenha, aceiteTermos);
     res.json(resultado);
   } catch (err) {
     console.error('[POST /api/auth/definir-senha-inicial]', err);
