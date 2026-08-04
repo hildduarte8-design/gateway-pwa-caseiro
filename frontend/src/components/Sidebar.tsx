@@ -87,13 +87,9 @@ export default function Sidebar({
 
     return (
       <div className="flex flex-col h-full overflow-hidden">
-        <div className="flex-1 overflow-y-auto overflow-x-hidden">
+        <div className="flex-1 overflow-y-auto overflow-x-hidden pt-2">
           {isAdmin ? (
             <div className="space-y-1 p-2">
-              <p className={`px-4 text-xs font-bold text-gray-400 uppercase tracking-wider mb-2 ${!estaExpandido && 'hidden'}`}>
-                Gestão
-              </p>
-
               {/* Painel Admin / Início */}
               <Link
                 to="/admin"
@@ -261,7 +257,6 @@ export default function Sidebar({
         onClick={(e) => {
           if (!expandido) {
             const target = e.target as HTMLElement
-            // Expande apenas se o clique foi em um botão ou link (elemento interativo)
             if (target.closest('button, a')) {
               setExpandido(true)
             }
