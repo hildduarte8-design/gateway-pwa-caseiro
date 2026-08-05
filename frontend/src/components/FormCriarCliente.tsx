@@ -119,47 +119,47 @@ export default function FormCriarCliente({ token, servicos, onCancelar, onSucess
   }
 
   return (
-    <form ref={formRef} onSubmit={handleCriarConta} className="mb-6 p-4 bg-indigo-50 dark:bg-indigo-900/20 border-2 border-indigo-200 rounded-lg space-y-3" style={{ scrollMarginTop: '120px' }}>
+    <form ref={formRef} onSubmit={handleCriarConta} className="mb-6 p-4 bg-indigo-50 dark:bg-indigo-900/20 border-2 border-indigo-200 dark:border-indigo-800/50 rounded-lg space-y-3" style={{ scrollMarginTop: '120px' }}>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
-          <label className="block font-semibold text-gray-600 mb-1 text-sm">Nome</label>
-          <input required value={novaContaForm.nome} onChange={(e) => setNovaContaForm({ ...novaContaForm, nome: e.target.value })} className="w-full px-3 py-2 border-2 rounded-lg bg-white dark:bg-slate-800" />
+          <label className="block font-semibold text-gray-700 dark:text-gray-300 mb-1 text-sm">Nome</label>
+          <input required value={novaContaForm.nome} onChange={(e) => setNovaContaForm({ ...novaContaForm, nome: e.target.value })} className="w-full px-3 py-2 border-2 border-gray-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-gray-900 dark:text-white focus:border-indigo-500 outline-none transition-colors" />
         </div>
         <div>
-          <label className="block font-semibold text-gray-600 mb-1 text-sm">Telefone</label>
-          <input inputMode="tel" value={novaContaForm.telefone} onChange={(e) => setNovaContaForm({ ...novaContaForm, telefone: formatarTelefone(e.target.value) })} placeholder="(11) 99999-9999" className="w-full px-3 py-2 border-2 rounded-lg bg-white dark:bg-slate-800" />
+          <label className="block font-semibold text-gray-700 dark:text-gray-300 mb-1 text-sm">Telefone</label>
+          <input inputMode="tel" value={novaContaForm.telefone} onChange={(e) => setNovaContaForm({ ...novaContaForm, telefone: formatarTelefone(e.target.value) })} placeholder="(11) 99999-9999" className="w-full px-3 py-2 border-2 border-gray-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:border-indigo-500 outline-none transition-colors" />
         </div>
         <div>
-          <label className="block font-semibold text-gray-600 mb-1 text-sm">CPF/CNPJ</label>
-          <input inputMode="numeric" value={novaContaForm.cpfCnpj} onChange={(e) => setNovaContaForm({ ...novaContaForm, cpfCnpj: formatarCPFouCNPJ(e.target.value) })} placeholder="000.000.000-00" className="w-full px-3 py-2 border-2 rounded-lg bg-white dark:bg-slate-800" />
+          <label className="block font-semibold text-gray-700 dark:text-gray-300 mb-1 text-sm">CPF/CNPJ</label>
+          <input inputMode="numeric" value={novaContaForm.cpfCnpj} onChange={(e) => setNovaContaForm({ ...novaContaForm, cpfCnpj: formatarCPFouCNPJ(e.target.value) })} placeholder="000.000.000-00" className="w-full px-3 py-2 border-2 border-gray-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:border-indigo-500 outline-none transition-colors" />
         </div>
         <div>
-          <label className="block font-semibold text-gray-600 mb-1 text-sm">Serviço Oferecido</label>
-          <select value={novaContaForm.servicoId} onChange={handleServicoChange} className="w-full px-3 py-2 border-2 rounded-lg bg-white dark:bg-slate-800">
-            <option value="">Selecione um serviço...</option>
+          <label className="block font-semibold text-gray-700 dark:text-gray-300 mb-1 text-sm">Serviço Oferecido</label>
+          <select value={novaContaForm.servicoId} onChange={handleServicoChange} className="w-full px-3 py-2 border-2 border-gray-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-gray-900 dark:text-white focus:border-indigo-500 outline-none transition-colors">
+            <option value="" className="text-gray-500 dark:text-gray-400">Selecione um serviço...</option>
             {servicos.map(servico => (
-              <option key={servico.id} value={servico.id}>{servico.nome} - R$ {servico.preco}</option>
+              <option key={servico.id} value={servico.id} className="text-gray-900 dark:text-white">{servico.nome} - R$ {servico.preco}</option>
             ))}
           </select>
         </div>
         <div>
-          <label className="block font-semibold text-gray-600 mb-1 text-sm">Valor Mensalidade (R$)</label>
-          <input inputMode="decimal" value={novaContaForm.valorMensalidade} onChange={(e) => setNovaContaForm({ ...novaContaForm, valorMensalidade: formatarValor(e.target.value) })} disabled={!!novaContaForm.servicoId} className={`w-full px-3 py-2 border-2 rounded-lg ${novaContaForm.servicoId ? 'bg-gray-100 opacity-80' : 'bg-white dark:bg-slate-800'}`} />
+          <label className="block font-semibold text-gray-700 dark:text-gray-300 mb-1 text-sm">Valor Mensalidade (R$)</label>
+          <input inputMode="decimal" value={novaContaForm.valorMensalidade} onChange={(e) => setNovaContaForm({ ...novaContaForm, valorMensalidade: formatarValor(e.target.value) })} disabled={!!novaContaForm.servicoId} className={`w-full px-3 py-2 border-2 border-gray-200 dark:border-slate-700 rounded-lg text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:border-indigo-500 outline-none transition-colors ${novaContaForm.servicoId ? 'bg-gray-100 dark:bg-slate-700/50 opacity-80 cursor-not-allowed' : 'bg-white dark:bg-slate-800'}`} />
         </div>
         <div>
-          <label className="block font-semibold text-gray-600 mb-1 text-sm">Dia de Vencimento</label>
-          <input inputMode="numeric" min="1" max="28" value={novaContaForm.diaVencimento} onChange={(e) => setNovaContaForm({ ...novaContaForm, diaVencimento: e.target.value })} placeholder="Ex: 5" className="w-full px-3 py-2 border-2 rounded-lg bg-white dark:bg-slate-800" />
+          <label className="block font-semibold text-gray-700 dark:text-gray-300 mb-1 text-sm">Dia de Vencimento</label>
+          <input inputMode="numeric" min="1" max="28" value={novaContaForm.diaVencimento} onChange={(e) => setNovaContaForm({ ...novaContaForm, diaVencimento: e.target.value })} placeholder="Ex: 5" className="w-full px-3 py-2 border-2 border-gray-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:border-indigo-500 outline-none transition-colors" />
         </div>
         <div>
-          <label className="block font-semibold text-gray-600 mb-1 text-sm">Email</label>
-          <input type="email" required value={novaContaForm.email} onChange={(e) => setNovaContaForm({ ...novaContaForm, email: e.target.value })} className="w-full px-3 py-2 border-2 rounded-lg bg-white dark:bg-slate-800" />
+          <label className="block font-semibold text-gray-700 dark:text-gray-300 mb-1 text-sm">Email</label>
+          <input type="email" required value={novaContaForm.email} onChange={(e) => setNovaContaForm({ ...novaContaForm, email: e.target.value })} placeholder="email@exemplo.com" className="w-full px-3 py-2 border-2 border-gray-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:border-indigo-500 outline-none transition-colors" />
         </div>
       </div>
       <div className="flex gap-3 mt-4">
-        <button type="submit" disabled={criandoConta} className="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-6 py-2 rounded-lg flex-1">
+        <button type="submit" disabled={criandoConta} className="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-6 py-2 rounded-lg flex-1 transition-colors disabled:opacity-70">
           {criandoConta ? 'Criando...' : '➕ Criar Conta'}
         </button>
-        <button type="button" onClick={onCancelar} className="bg-gray-300 hover:bg-gray-400 text-gray-800 font-semibold px-6 py-2 rounded-lg">
+        <button type="button" onClick={onCancelar} className="bg-gray-300 hover:bg-gray-400 dark:bg-slate-700 dark:hover:bg-slate-600 text-gray-800 dark:text-white font-semibold px-6 py-2 rounded-lg transition-colors">
           Cancelar
         </button>
       </div>
