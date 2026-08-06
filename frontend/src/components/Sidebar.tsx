@@ -29,11 +29,18 @@ export default function Sidebar({
   const [expandido, setExpandido] = useState(false)
   const [drawerAberto, setDrawerAberto] = useState(false)
   const [confirmarSaidaAberto, setConfirmarSaidaAberto] = useState(false)
+  
   const location = useLocation()
   const { theme, toggleTheme } = useTheme()
   const asideRef = useRef<HTMLElement>(null)
 
+  // Identifica rotas normais (para os clientes)
   const isAtivo = (rota: string) => location.pathname.startsWith(rota)
+
+  // NOVO: Identifica qual aba do Admin está ativa lendo a URL (?tab=...)
+  const params = new URLSearchParams(location.search)
+  const tabAtual = params.get('tab') || 'dashboard'
+  const isAdminTabActive = (tabEsperada: string) => location.pathname.startsWith('/admin') && tabAtual === tabEsperada
 
   // Clique fora retrai a sidebar DESKTOP
   useEffect(() => {
@@ -92,10 +99,10 @@ export default function Sidebar({
             <div className="space-y-1 p-2">
               {/* Painel Admin / Início */}
               <Link
-                to="/admin"
+                to="/admin?tab=dashboard"
                 onClick={fecharDrawerSeMobile}
                 className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-all ${
-                  isAtivo('/admin') && !isAtivo('/admin/clientes') && !isAtivo('/admin/servicos') && !isAtivo('/admin/financeiro') && !isAtivo('/admin/auditoria')
+                  isAdminTabActive('dashboard')
                     ? 'bg-orange-100 dark:bg-orange-900/40 text-orange-700 dark:text-orange-300 font-semibold'
                     : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
                 }`}
@@ -106,10 +113,10 @@ export default function Sidebar({
 
               {/* Clientes */}
               <Link
-                to="/admin/clientes"
+                to="/admin?tab=clientes"
                 onClick={fecharDrawerSeMobile}
                 className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-all ${
-                  isAtivo('/admin/clientes')
+                  isAdminTabActive('clientes')
                     ? 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 font-semibold'
                     : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
                 }`}
@@ -120,10 +127,10 @@ export default function Sidebar({
 
               {/* Serviços */}
               <Link
-                to="/admin/servicos"
+                to="/admin?tab=servicos"
                 onClick={fecharDrawerSeMobile}
                 className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-all ${
-                  isAtivo('/admin/servicos')
+                  isAdminTabActive('servicos')
                     ? 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 font-semibold'
                     : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
                 }`}
@@ -134,10 +141,10 @@ export default function Sidebar({
 
               {/* Financeiro / Fiscal */}
               <Link
-                to="/admin/financeiro"
+                to="/admin?tab=financeiro"
                 onClick={fecharDrawerSeMobile}
                 className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-all ${
-                  isAtivo('/admin/financeiro')
+                  isAdminTabActive('financeiro')
                     ? 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 font-semibold'
                     : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
                 }`}
@@ -148,10 +155,10 @@ export default function Sidebar({
 
               {/* Auditoria */}
               <Link
-                to="/admin/auditoria"
+                to="/admin?tab=auditoria"
                 onClick={fecharDrawerSeMobile}
                 className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-all ${
-                  isAtivo('/admin/auditoria')
+                  isAdminTabActive('auditoria')
                     ? 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 font-semibold'
                     : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
                 }`}
