@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import { useState, useEffect } from 'react'
 import { Routes, Route, Navigate } from 'react-router-dom'
 import Header from '../components/Header'
-import ClientesPage from './ClientesPage' // ✅ Nosso novo gerenciador com abas
+import ClientesPage from './ClientesPage'
 import TabAuditoria from '../components/TabAuditoria'
 import { TabServicos } from '../components/TabServicos'
 import { TabFinanceiro } from '../components/TabFinanceiro'
@@ -27,8 +27,6 @@ export default function AdminPage() {
     taxaInadimplencia: 0
   })
   const [carregandoAnalytics, setCarregandoAnalytics] = useState(false)
-  const [expurgoCarregando, setExpurgoCarregando] = useState(false)
-  const [ultimoExpurgo, setUltimoExpurgo] = useState<string | null>(null)
 
   const token = localStorage.getItem('token')
 
@@ -52,29 +50,6 @@ export default function AdminPage() {
     }
   }
 
-  const handleExpurgarLogsAgora = async () => {
-    if (!window.confirm('Tem certeza? Isso vai deletar TODOS os logs com mais de 60 dias (irreversível).')) return
-    setExpurgoCarregando(true)
-    try {
-      const response = await fetch(`${BACKEND_URL}/api/admin/logs/expurgar-agora`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      })
-      if (!response.ok) {
-        const erro = await response.json()
-        mostrarToast(erro.message || 'Erro ao expurgar logs', 'erro')
-        return
-      }
-      const resultado = await response.json()
-      mostrarToast(resultado.message || `✅ Logs expurgados com sucesso!`, 'sucesso')
-      setUltimoExpurgo(new Date().toISOString())
-    } catch (erro: any) {
-      mostrarToast(erro.message || 'Erro ao expurgar logs', 'erro')
-    } finally {
-      setExpurgoCarregando(false)
-    }
-  }
-
   useEffect(() => {
     buscarAnalytics()
   }, [])
@@ -89,7 +64,6 @@ export default function AdminPage() {
           {/* VISÃO GERAL (DASHBOARD) */}
           <Route path="dashboard" element={
             <div className="space-y-6">
-              {/* Cabeçalho da Seção */}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-gray-100 dark:border-slate-800 pb-4">
                 <div>
                   <h2 className="text-xl font-extrabold text-gray-900 dark:text-white tracking-tight flex items-center gap-2">
@@ -104,14 +78,12 @@ export default function AdminPage() {
                 </span>
               </div>
 
-              {/* CARD DE DESEMPENHO FINANCEIRO */}
               <div className="p-5 md:p-6 bg-slate-50/60 dark:bg-slate-800/30 border border-gray-100 dark:border-slate-800/80 rounded-2xl shadow-sm">
                 <h3 className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider mb-4">
                   Indicadores de Arrecadação
                 </h3>
                 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
-                  {/* Card 1 */}
                   <div className="bg-white dark:bg-slate-800/80 p-4 rounded-xl shadow-xs border border-gray-100 dark:border-slate-700/50 relative overflow-hidden group hover:border-indigo-200 transition-all">
                     <div className="absolute top-0 left-0 w-1 h-full bg-blue-500"></div>
                     <p className="text-xs text-gray-500 dark:text-gray-400 font-medium mb-1">Faturamento Emitido</p>
@@ -120,7 +92,6 @@ export default function AdminPage() {
                     </p>
                   </div>
 
-                  {/* Card 2 */}
                   <div className="bg-white dark:bg-slate-800/80 p-4 rounded-xl shadow-xs border border-gray-100 dark:border-slate-700/50 relative overflow-hidden group hover:border-emerald-200 transition-all">
                     <div className="absolute top-0 left-0 w-1 h-full bg-emerald-500"></div>
                     <p className="text-xs text-gray-500 dark:text-gray-400 font-medium mb-1">Total Recebido</p>
@@ -129,7 +100,6 @@ export default function AdminPage() {
                     </p>
                   </div>
 
-                  {/* Card 3 */}
                   <div className="bg-white dark:bg-slate-800/80 p-4 rounded-xl shadow-xs border border-gray-100 dark:border-slate-700/50 relative overflow-hidden group hover:border-red-200 transition-all">
                     <div className="absolute top-0 left-0 w-1 h-full bg-red-500"></div>
                     <p className="text-xs text-gray-500 dark:text-gray-400 font-medium mb-1">Taxa de Inadimplência</p>
@@ -139,7 +109,6 @@ export default function AdminPage() {
                   </div>
                 </div>
 
-                {/* Barra de Progresso */}
                 <div className="bg-white dark:bg-slate-800/50 p-4 rounded-xl border border-gray-100 dark:border-slate-700/50">
                   <div className="flex justify-between items-center text-xs font-bold text-gray-600 dark:text-gray-300 mb-2">
                     <span>Progresso de Arrecadação Geral</span>
@@ -156,7 +125,6 @@ export default function AdminPage() {
                 </div>
               </div>
 
-              {/* SEÇÃO DE AÇÕES RÁPIDAS (ATALHOS DE PRODUTIVIDADE) */}
               <div>
                 <h3 className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider mb-3">
                   Ações Rápidas
@@ -205,28 +173,15 @@ export default function AdminPage() {
             </div>
           } />
 
-          {/* ROTA PRINCIPAL DE CLIENTES CONTENDO AS ABAS INTERNAS */}
-          <Route path="clientes" element={<ClientesPage token={token || ''} />} />
+          {/* ROTA PRINCIPAL DE CLIENTES */}
+          <Route path="clientes/*" element={<ClientesPage token={token || ''} />} />
+          
           <Route path="servicos" element={<TabServicos token={token || ''} onMensagem={(msg) => mostrarToast(msg.texto, msg.tipo)} BACKEND_URL={BACKEND_URL} />} />
+          
           <Route path="financeiro" element={<TabFinanceiro token={token || ''} />} />
           
-          <Route path="auditoria" element={
-            <div>
-              <div className="mb-6 p-4 bg-slate-50 dark:bg-slate-800/40 border border-gray-100 dark:border-slate-800 rounded-xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                <div>
-                  <h4 className="text-sm font-bold text-gray-700 dark:text-gray-300">🧹 Expurgo de Logs (LGPD C-03)</h4>
-                  <p className="text-xs text-gray-500 dark:text-gray-400">Logs antigos são limpos automaticamente às 02:00.</p>
-                  {ultimoExpurgo && <p className="text-xs text-green-600 mt-1">✅ Último expurgo manual: {new Date(ultimoExpurgo).toLocaleString('pt-BR')}</p>}
-                </div>
-                <button onClick={handleExpurgarLogsAgora} disabled={expurgoCarregando} className="px-4 py-2 bg-orange-600 text-white rounded-lg hover:bg-orange-700 font-medium text-sm disabled:opacity-50">
-                  {expurgoCarregando ? '⏳ Expurgando...' : '🧹 Limpar Logs Agora'}
-                </button>
-              </div>
-              <TabAuditoria token={token || ''} />
-            </div>
-          } />
+          <Route path="auditoria" element={<TabAuditoria token={token || ''} />} />
 
-          {/* Redirecionamento Padrão */}
           <Route path="/" element={<Navigate to="dashboard" replace />} />
           <Route path="*" element={<Navigate to="dashboard" replace />} />
         </Routes>
