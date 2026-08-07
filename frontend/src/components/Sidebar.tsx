@@ -8,7 +8,7 @@ interface SidebarProps {
   usuarioEmail?: string
   usuarioFotoUrl?: string
   isAdmin?: boolean
-  usuarioRole?: string // ✅ Novo campo para sabermos o cargo exato
+  usuarioRole?: string
   onLogout: () => void
 }
 
@@ -36,8 +36,6 @@ export default function Sidebar({
   const asideRef = useRef<HTMLElement>(null)
 
   const isAtivo = (rota: string) => location.pathname.startsWith(rota)
-
-  // Verifica se é superuser (admin ou gestor) para mostrar a aba de equipe
   const ehSuperUser = isAdmin || usuarioRole === 'admin' || usuarioRole === 'gestor'
 
   // Clique fora retrai a sidebar DESKTOP
@@ -90,105 +88,128 @@ export default function Sidebar({
       </span>
     )
 
+    // Componente Tooltip integrado com o estado de expansão
+    const MenuItemTooltip = ({ label, children, onClick, className, to }: { label: string; children: React.ReactNode; onClick?: () => void; className: string; to?: string }) => {
+      const content = (
+        <div
+          onClick={onClick}
+          className={`relative group flex items-center gap-3 px-4 py-3 rounded-lg transition-all ${className}`}
+        >
+          {children}
+          {/* Tooltip aparece apenas se a sidebar estiver recolhida (Desktop) */}
+          {!estaExpandido && !ehMobile && (
+            <div className="absolute left-full ml-3 px-2.5 py-1 bg-slate-900 dark:bg-slate-700 text-white text-xs font-semibold rounded-md shadow-xl opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity duration-200 z-50 whitespace-nowrap">
+              {label}
+            </div>
+          )}
+        </div>
+      )
+
+      if (to) {
+        return <Link to={to} onClick={fecharDrawerSeMobile}>{content}</Link>
+      }
+      return content
+    }
+
     return (
       <div className="flex flex-col h-full overflow-hidden">
         <div className="flex-1 overflow-y-auto overflow-x-hidden pt-2">
           {isAdmin ? (
             <div className="space-y-1 p-2">
               {/* Painel Admin / Início */}
-              <Link
+              <MenuItemTooltip
+                label="Painel Admin"
                 to="/admin"
-                onClick={fecharDrawerSeMobile}
-                className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-all ${
+                className={
                   location.pathname === '/admin' || location.pathname === '/admin/' || location.pathname === '/admin/dashboard'
                     ? 'bg-orange-100 dark:bg-orange-900/40 text-orange-700 dark:text-orange-300 font-semibold'
                     : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
-                }`}
+                }
               >
                 <span className="text-xl">👑</span>
                 <Label><span className="font-semibold text-sm">Painel Admin</span></Label>
-              </Link>
+              </MenuItemTooltip>
 
               {/* Clientes */}
-              <Link
+              <MenuItemTooltip
+                label="Clientes"
                 to="/admin/clientes"
-                onClick={fecharDrawerSeMobile}
-                className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-all ${
+                className={
                   isAtivo('/admin/clientes')
                     ? 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 font-semibold'
                     : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
-                }`}
+                }
               >
                 <span className="text-xl">👥</span>
                 <Label><span className="font-semibold text-sm">Clientes</span></Label>
-              </Link>
+              </MenuItemTooltip>
 
               {/* Serviços */}
-              <Link
+              <MenuItemTooltip
+                label="Serviços"
                 to="/admin/servicos"
-                onClick={fecharDrawerSeMobile}
-                className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-all ${
+                className={
                   isAtivo('/admin/servicos')
                     ? 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 font-semibold'
                     : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
-                }`}
+                }
               >
                 <span className="text-xl">⚙️</span>
                 <Label><span className="font-semibold text-sm">Serviços</span></Label>
-              </Link>
+              </MenuItemTooltip>
 
               {/* Financeiro / Fiscal */}
-              <Link
+              <MenuItemTooltip
+                label="Financeiro / Fiscal"
                 to="/admin/financeiro"
-                onClick={fecharDrawerSeMobile}
-                className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-all ${
+                className={
                   isAtivo('/admin/financeiro')
                     ? 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 font-semibold'
                     : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
-                }`}
+                }
               >
                 <span className="text-xl">💰</span>
                 <Label><span className="font-semibold text-sm">Financeiro / Fiscal</span></Label>
-              </Link>
+              </MenuItemTooltip>
 
               {/* Auditoria */}
-              <Link
+              <MenuItemTooltip
+                label="Auditoria"
                 to="/admin/auditoria"
-                onClick={fecharDrawerSeMobile}
-                className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-all ${
+                className={
                   isAtivo('/admin/auditoria')
                     ? 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 font-semibold'
                     : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
-                }`}
+                }
               >
                 <span className="text-xl">📋</span>
                 <Label><span className="font-semibold text-sm">Auditoria</span></Label>
-              </Link>
+              </MenuItemTooltip>
 
-              {/* ✅ NOVA ABA: Equipe & Permissões (Apenas para Superuser) */}
+              {/* Equipe & Permissões */}
               {ehSuperUser && (
-                <Link
+                <MenuItemTooltip
+                  label="Equipe & Permissões"
                   to="/admin/usuarios"
-                  onClick={fecharDrawerSeMobile}
-                  className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-all ${
+                  className={
                     isAtivo('/admin/usuarios')
                       ? 'bg-purple-100 dark:bg-purple-900/40 text-purple-700 dark:text-purple-300 font-semibold'
                       : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
-                  }`}
+                  }
                 >
                   <span className="text-xl">🛡️</span>
                   <Label><span className="font-semibold text-sm">Equipe & Permissões</span></Label>
-                </Link>
+                </MenuItemTooltip>
               )}
             </div>
           ) : (
             <nav className="p-2 space-y-1">
               {menuCliente.map((item) => (
-                <Link
+                <MenuItemTooltip
                   key={item.rota}
+                  label={item.nome}
                   to={item.rota}
-                  onClick={fecharDrawerSeMobile}
-                  className={`flex items-center gap-3 px-4 py-3 mx-2 rounded-lg text-sm font-medium transition-all ${
+                  className={`mx-2 ${
                     isAtivo(item.rota)
                       ? 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300'
                       : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
@@ -196,36 +217,50 @@ export default function Sidebar({
                 >
                   <span className="text-lg">{item.icone}</span>
                   <Label largura="max-w-[160px]">
-                    <span>{item.nome}</span>
+                    <span className="text-sm font-medium">{item.nome}</span>
                   </Label>
-                </Link>
+                </MenuItemTooltip>
               ))}
             </nav>
           )}
         </div>
 
         <div className="border-t border-gray-200 dark:border-slate-700 p-2 space-y-1 flex-shrink-0">
-          <button
-            type="button"
-            onClick={toggleTheme}
-            className="w-full flex items-center gap-3 px-4 py-2 rounded-lg text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800 transition-all"
-          >
-            <span className="text-lg">{theme === 'dark' ? '☀️' : '🌙'}</span>
-            <Label>
-              <span>{theme === 'dark' ? 'Modo Claro' : 'Modo Escuro'}</span>
-            </Label>
-          </button>
+          <div className="relative group">
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className="w-full flex items-center gap-3 px-4 py-2 rounded-lg text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800 transition-all"
+            >
+              <span className="text-lg">{theme === 'dark' ? '☀️' : '🌙'}</span>
+              <Label>
+                <span>{theme === 'dark' ? 'Modo Claro' : 'Modo Escuro'}</span>
+              </Label>
+            </button>
+            {!estaExpandido && !ehMobile && (
+              <div className="absolute left-full ml-3 px-2.5 py-1 bg-slate-900 dark:bg-slate-700 text-white text-xs font-semibold rounded-md shadow-xl opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity duration-200 z-50 whitespace-nowrap">
+                {theme === 'dark' ? 'Modo Claro' : 'Modo Escuro'}
+              </div>
+            )}
+          </div>
 
-          <button
-            type="button"
-            onClick={() => setConfirmarSaidaAberto(true)}
-            className="w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-all text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20"
-          >
-            <span className="text-xl">🚪</span>
-            <Label>
-              <span className="font-semibold text-sm">Sair</span>
-            </Label>
-          </button>
+          <div className="relative group">
+            <button
+              type="button"
+              onClick={() => setConfirmarSaidaAberto(true)}
+              className="w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-all text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20"
+            >
+              <span className="text-xl">🚪</span>
+              <Label>
+                <span className="font-semibold text-sm">Sair</span>
+              </Label>
+            </button>
+            {!estaExpandido && !ehMobile && (
+              <div className="absolute left-full ml-3 px-2.5 py-1 bg-slate-900 dark:bg-slate-700 text-white text-xs font-semibold rounded-md shadow-xl opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity duration-200 z-50 whitespace-nowrap">
+                Sair
+              </div>
+            )}
+          </div>
         </div>
 
         <Link
