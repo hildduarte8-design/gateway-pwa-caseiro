@@ -1,9 +1,8 @@
-import { Link } from 'react-router-dom'
-import { useState } from 'react'
-import { Routes, Route, Navigate } from 'react-router-dom'
-import Header from '../components/Header'
-import TabAuditoria from '../components/TabAuditoria'
-import TabDesativados from '../components/TabDesativados'
+import React, { useState, useCallback } from 'react';
+import TabAuditoria from '../components/TabAuditoria';
+import TabDesativados from '../components/TabDesativados';
+import TabClientes from '../components/TabClientes';
+import { TabServicos } from '../components/TabServicos'; 
 
 interface AdminPageProps {
   token?: string;
@@ -65,7 +64,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ token }) => {
       console.log(`🔄 Fetching ${cacheKey}...`);
       try {
         const response = await fetch(endpoint, {
-          headers: { Authorization: `Bearer ${token}` },
+          headers: { Authorization: `Bearer ${token || ''}` },
         });
 
         if (!response.ok) throw new Error(`Erro: ${response.status}`);
@@ -195,7 +194,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ token }) => {
         {/* TAB: CLIENTES */}
         {state === 'clientes' && (
           <TabClientes 
-            token={token} 
+            token={token || ''} 
             onMensagem={onMensagem}
             fetchComCache={fetchComCache}
             invalidarCache={() => invalidarCache('clientes')}
@@ -205,7 +204,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ token }) => {
         {/* TAB: DESATIVADOS */}
         {state === 'desativados' && (
           <TabDesativados 
-            token={token} 
+            token={token || ''} 
             onMensagem={onMensagem}
             fetchComCache={fetchComCache}
             invalidarCache={() => invalidarCache('desativados')}
@@ -215,7 +214,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ token }) => {
         {/* TAB: AUDITORIA */}
         {state === 'auditoria' && (
           <TabAuditoria 
-            token={token}
+            token={token || ''}
             fetchComCache={fetchComCache}
             invalidarCache={() => invalidarCache('auditoria')}
           />
@@ -224,7 +223,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ token }) => {
         {/* TAB: SERVIÇOS */}
         {state === 'servicos' && (
           <TabServicos 
-            token={token} 
+            token={token || ''} 
             onMensagem={onMensagem}
             fetchComCache={fetchComCache}
             invalidarCache={() => invalidarCache('servicos')}
