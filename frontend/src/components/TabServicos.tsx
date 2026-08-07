@@ -2,14 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { formatarValor, converterValorParaBackend } from '../utils/formatters';
 import { ListaClientesServico } from './ListaClientesServico';
 
-interface TabServicosProps {
-  token?: string;
-  onMensagem?: (msg: string, tipo: 'sucesso' | 'erro' | 'info') => void;
-  // ✅ NOVO
-  fetchComCache?: (endpoint: string, cacheKey: string) => Promise<any[]>;
-  invalidarCache?: () => void;
-}
-
 interface Servico {
   id: number;
   nome: string;
