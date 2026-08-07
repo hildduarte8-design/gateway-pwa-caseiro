@@ -9,13 +9,9 @@ import { TermosPage } from './pages/TermosPage'
 import { PrivacidadePage } from './pages/PrivacidadePage'
 import { ToastProvider } from './contexts/ToastContext'
 import { ThemeProvider } from './contexts/ThemeContext'
-import { PermissionsProvider } from './contexts/PermissionsContext' // ✅ Nosso novo provedor de permissões
+import { PermissionsProvider } from './contexts/PermissionsContext'
 import AppLayout from './layouts/AppLayout'
 import PrimeiroAcessoPage from './pages/PrimeiroAcessoPage'
-
-// ============================================================
-// WRAPPER COMPONENTS — EXTRAEM QUERY PARAMS COM useSearchParams()
-// ============================================================
 
 function ResetPasswordRoute({ onConcluido }: { onConcluido: () => void }) {
   const [searchParams] = useSearchParams()
@@ -48,9 +44,6 @@ function AceitarConviteRoute({ onConcluido }: { onConcluido: () => void }) {
   return <AceitarConvitePage token={token} onConcluido={onConcluido} />
 }
 
-// ============================================================
-// APP PRINCIPAL
-// ============================================================
 export default function App() {
   const [usuario, setUsuario] = useState<Usuario | null>(() => {
     const saved = localStorage.getItem('usuario')
@@ -117,16 +110,15 @@ export default function App() {
     })
   }
 
-  // 👑 Destino padrão para /admin se for gestor ou admin
-  const destinoPosLogin = (usuario?.role === 'gestor' || usuario?.role === 'admin') ? '/admin' : '/cliente/inicio'
+  // Tratamento seguro do cargo convertendo para string
+  const userRole = String(usuario?.role || '')
+  const destinoPosLogin = (userRole === 'gestor' || userRole === 'admin') ? '/admin' : '/cliente/inicio'
 
   return (
     <ThemeProvider>
       <ToastProvider>
-        {/* Envolvemos a árvore com o PermissionsProvider repassando o cargo atual do usuário */}
         <PermissionsProvider role={usuario?.role}>
           <Routes>
-            {/* ============ ROTAS PÚBLICAS ============ */}
             <Route path="/termos" element={<TermosPage />} />
             <Route path="/privacidade" element={<PrivacidadePage />} />
 
@@ -162,7 +154,6 @@ export default function App() {
               element={<AceitarConviteRoute onConcluido={() => (window.location.href = '/login')} />}
             />
 
-            {/* ============ ROTAS PROTEGIDAS (GERENCIADAS PELO LAYOUT) ============ */}
             <Route
               path="/*"
               element={
