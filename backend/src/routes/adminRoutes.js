@@ -531,11 +531,11 @@ router.post('/clientes/:id/registrar-visualizacao-cpf', async (req, res) => {
 
 // ============ GESTÃO DE USUÁRIOS ============
 
-// 1. ROTA PARA LISTAR USUÁRIOS (Sem duplicar /api/admin)
+// 1. ROTA PARA LISTAR USUÁRIOS
 router.get('/usuarios', async (req, res) => {
   try {
     const { rows } = await pool.query(
-      'SELECT id, nome, email, role FROM usuarios ORDER BY nome ASC'
+      'SELECT id, COALESCE(nome, email) as nome, email, role FROM usuarios ORDER BY id ASC'
     );
     return res.json({ success: true, data: rows });
   } catch (err) {
