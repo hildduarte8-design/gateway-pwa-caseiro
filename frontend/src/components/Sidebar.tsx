@@ -87,115 +87,19 @@ export default function Sidebar({
       <div className="flex flex-col h-full">
         <div className="flex-1 overflow-y-auto pt-2">
           {isAdmin ? (
-            <div className="space-y-1 p-2">
-              <Tooltip content="Painel Admin" disabled={estaExpandido || ehMobile}>
-                <Link
-                  to="/admin"
-                  onClick={fecharDrawerSeMobile}
-                  className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-all ${
-                    location.pathname === '/admin' || location.pathname === '/admin/' || location.pathname === '/admin/dashboard'
-                      ? 'bg-orange-100 dark:bg-orange-900/40 text-orange-700 dark:text-orange-300 font-semibold'
-                      : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
-                  }`}
-                >
-                  <span className="text-xl">👑</span>
-                  <Label><span className="font-semibold text-sm">Painel Admin</span></Label>
-                </Link>
-              </Tooltip>
-
-              <Tooltip content="Clientes" disabled={estaExpandido || ehMobile}>
-                <Link
-                  to="/admin/clientes"
-                  onClick={fecharDrawerSeMobile}
-                  className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-all ${
-                    isAtivo('/admin/clientes')
-                      ? 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 font-semibold'
-                      : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
-                  }`}
-                >
-                  <span className="text-xl">👥</span>
-                  <Label><span className="font-semibold text-sm">Clientes</span></Label>
-                </Link>
-              </Tooltip>
-
-              <Tooltip content="Serviços" disabled={estaExpandido || ehMobile}>
-                <Link
-                  to="/admin/servicos"
-                  onClick={fecharDrawerSeMobile}
-                  className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-all ${
-                    isAtivo('/admin/servicos')
-                      ? 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 font-semibold'
-                      : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
-                  }`}
-                >
-                  <span className="text-xl">⚙️</span>
-                  <Label><span className="font-semibold text-sm">Serviços</span></Label>
-                </Link>
-              </Tooltip>
-
-              <Tooltip content="Financeiro / Fiscal" disabled={estaExpandido || ehMobile}>
-                <Link
-                  to="/admin/financeiro"
-                  onClick={fecharDrawerSeMobile}
-                  className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-all ${
-                    isAtivo('/admin/financeiro')
-                      ? 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 font-semibold'
-                      : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
-                  }`}
-                >
-                  <span className="text-xl">💰</span>
-                  <Label><span className="font-semibold text-sm">Financeiro / Fiscal</span></Label>
-                </Link>
-              </Tooltip>
-
-              <Tooltip content="Auditoria" disabled={estaExpandido || ehMobile}>
-                <Link
-                  to="/admin/auditoria"
-                  onClick={fecharDrawerSeMobile}
-                  className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-all ${
-                    isAtivo('/admin/auditoria')
-                      ? 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 font-semibold'
-                      : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
-                  }`}
-                >
-                <span className="text-xl">📈</span>
-    <Label><span className="font-semibold text-sm">Analytics</span></Label>
-  </MenuItemTooltip>
-
-  {/* Auditoria */}
-  <MenuItemTooltip
-    label="Auditoria"
-    to="/admin/auditoria"
-    className={
-      isAtivo('/admin/auditoria')
-        ? 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 font-semibold'
-        : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
-    }
-  >
-                  
-                  <span className="text-xl">📋</span>
-                  <Label><span className="font-semibold text-sm">Auditoria</span></Label>
-                </Link>
-              </Tooltip>
-
-              {ehSuperUser && (
-                <Tooltip content="Equipe & Permissões" disabled={estaExpandido || ehMobile}>
-                  <Link
-                    to="/admin/usuarios"
-                    onClick={fecharDrawerSeMobile}
-                    className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-all ${
-                      isAtivo('/admin/usuarios')
-                        ? 'bg-purple-100 dark:bg-purple-900/40 text-purple-700 dark:text-purple-300 font-semibold'
-                        : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
-                    }`}
-                  >
-                    <span className="text-xl">🛡️</span>
-                    <Label><span className="font-semibold text-sm">Equipe & Permissões</span></Label>
-                  </Link>
-                </Tooltip>
-              )}
-            </div>
-          ) : (
+{/* Analytics & Relatórios */}
+<MenuItemTooltip
+  label="Analytics"
+  to="/admin/analytics"
+  className={
+    isAtivo('/admin/analytics')
+      ? 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 font-semibold'
+      : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
+  }
+>
+  <span className="text-xl">📈</span>
+  <Label><span className="font-semibold text-sm">Analytics</span></Label>
+</MenuItemTooltip>          ) : (
             <nav className="p-2 space-y-1">
               {menuCliente.map((item) => (
                 <Tooltip key={item.rota} content={item.nome} disabled={estaExpandido || ehMobile}>
