@@ -21,9 +21,15 @@ interface TabDesativadosProps {
 
 const BACKEND_URL = import.meta.env.VITE_API_URL || 'http://localhost:3333'
 
+// ============================================================
+// ⚡ CACHE GLOBAL PARA CLIENTES DESATIVADOS
+// ============================================================
+let cacheDesativadosGlobal: ClienteAdmin[] | null = null
+
 export default function TabDesativados({ token, onMensagem, onUpdateAnalytics }: TabDesativadosProps) {
-  const [clientesDesativados, setClientesDesativados] = useState<ClienteAdmin[]>([])
-  const [carregandoDesativados, setCarregandoDesativados] = useState(false)
+  // Inicializa com o cache existente para evitar tela de carregamento na troca de abas
+  const [clientesDesativados, setClientesDesativados] = useState<ClienteAdmin[]>(cacheDesativadosGlobal || [])
+  const [carregandoDesativados, setCarregandoDesativados] = useState<boolean>(!cacheDesativadosGlobal)
   const [filtroBusca, setFiltroBusca] = useState('')
   const [paginaAtual, setPaginaAtual] = useState(1)
   const itensPorPagina = 5
@@ -35,7 +41,14 @@ export default function TabDesativados({ token, onMensagem, onUpdateAnalytics }:
   const [clienteParaExpurgar, setClienteParaExpurgar] = useState<number | null>(null)
 
   // ============ BUSCA DE DESATIVADOS ============
-  const buscarClientesDesativados = async () => {
+  const buscarClientesDesativados = async (forcarAtualizacao = false) => {
+    // Se já temos cache válido e não foi pedido force-refresh, usa o cache local
+    if (!forcarAtualizacao && cacheDesativadosGlobal) {
+      setClientesDesativados(cacheDesativadosGlobal)
+      setCarregandoDesativados(false)
+      return
+    }
+
     setCarregandoDesativados(true)
     try {
       const res = await fetch(`${BACKEND_URL}/api/admin/clientes-desativados`, {
@@ -43,7 +56,11 @@ export default function TabDesativados({ token, onMensagem, onUpdateAnalytics }:
       })
       if (res.ok) {
         const data = await res.json()
-        setClientesDesativados(data.data || [])
+        const lista = data.data || []
+        
+        // Atualiza o cache global
+        cacheDesativadosGlobal = lista
+        setClientesDesativados(lista)
       }
     } catch (err) {
       console.error('Erro ao buscar desativados:', err)
@@ -59,7 +76,8 @@ export default function TabDesativados({ token, onMensagem, onUpdateAnalytics }:
   // ============ APÓS REATIVAR COM SUCESSO ============
   const handleReativarSucesso = async () => {
     onMensagem({ tipo: 'sucesso', texto: `Cliente reativado com sucesso!` })
-    await buscarClientesDesativados()
+    cacheDesativadosGlobal = null // Invalida o cache para recarregar atualizado
+    await buscarClientesDesativados(true)
     onUpdateAnalytics()
   }
 
@@ -80,7 +98,7 @@ export default function TabDesativados({ token, onMensagem, onUpdateAnalytics }:
       <div className="flex justify-between items-center mb-4 flex-wrap gap-4">
         <h3 className="text-lg font-bold text-gray-700 dark:text-gray-300">Clientes Desativados</h3>
         <button 
-          onClick={buscarClientesDesativados} 
+          onClick={() => buscarClientesDesativados(true)} 
           className="text-xs font-bold text-indigo-600 bg-indigo-50 dark:bg-slate-800 px-3 py-1.5 rounded-lg hover:bg-indigo-100 transition-colors"
         >
           Atualizar
@@ -199,7 +217,8 @@ export default function TabDesativados({ token, onMensagem, onUpdateAnalytics }:
           onClose={() => setClienteParaExpurgar(null)}
           onExpurgoCompleto={() => {
             setClienteParaExpurgar(null);
-            buscarClientesDesativados();
+            cacheDesativadosGlobal = null; // Invalida o cache após expurgar
+            buscarClientesDesativados(true);
             onUpdateAnalytics();
           }}
         />
