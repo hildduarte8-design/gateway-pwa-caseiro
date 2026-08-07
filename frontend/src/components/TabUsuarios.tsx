@@ -1,14 +1,10 @@
 import { useState, useEffect } from 'react'
 import { useToast } from '../contexts/ToastContext'
-import EmptyState from './EmptyState'
 
-interface UsuarioSistema {
-  id: number
-  nome: string
-  email: string
-  role: 'admin' | 'gestor' | 'suporte' | 'financeiro'
-  ativo?: boolean
-}
+// ============================================================
+// ⚡ CACHE GLOBAL (Fica fora da função para sobreviver à troca de abas)
+// ============================================================
+let cacheUsuarios: { data: any[]; timestamp: number } | null = null
 
 interface TabUsuariosProps {
   token: string
@@ -17,104 +13,159 @@ interface TabUsuariosProps {
 
 export default function TabUsuarios({ token, BACKEND_URL }: TabUsuariosProps) {
   const { mostrarToast } = useToast()
-  const [usuarios, setUsuarios] = useState<UsuarioSistema[]>([])
-  const [carregando, setCarregando] = useState(false)
-  const [salvandoId, setSalvandoId] = useState<number | null>(null)
+  
+  // Já inicia com os dados do cache se existirem
+  const [usuarios, setUsuarios] = useState<any[]>(cacheUsuarios ? cacheUsuarios.data : [])
+  const [carregando, setCarregando] = useState(!cacheUsuarios)
+  const [atualizandoId, setAtualizandoId] = useState<number | null>(null)
 
-  const buscarUsuarios = async () => {
+  const carregarUsuarios = async (forcarAtualizacao = false) => {
+    // Se não for forçado e o cache tiver menos de 5 minutos, usa o cache instantaneamente
+    if (!forcarAtualizacao && cacheUsuarios && Date.now() - cacheUsuarios.timestamp < 5 * 60 * 1000) {
+      setUsuarios(cacheUsuarios.data)
+      setCarregando(false)
+      return
+    }
+
     setCarregando(true)
     try {
-      const res = await fetch(`${BACKEND_URL}/api/admin/usuarios`, {
+      const response = await fetch(`${BACKEND_URL}/api/admin/usuarios`, {
         headers: { Authorization: `Bearer ${token}` }
       })
-      if (!res.ok) throw new Error('Falha ao carregar usuários')
-      const data = await res.json()
-      setUsuarios(data.data || [])
-    } catch (err: any) {
-      mostrarToast(err.message || 'Erro ao buscar usuários', 'erro')
+
+      if (response.ok) {
+        const result = await response.json()
+        const dados = result.data || []
+        
+        // Salva no cache
+        cacheUsuarios = { data: dados, timestamp: Date.now() }
+        setUsuarios(dados)
+      } else {
+        mostrarToast('Erro ao buscar usuários', 'erro')
+      }
+    } catch (error) {
+      console.error('Erro na requisição de usuários:', error)
+      mostrarToast('Falha na conexão ao carregar usuários', 'erro')
     } finally {
       setCarregando(false)
     }
   }
 
-  useEffect(() => {
-    buscarUsuarios()
-  }, [])
-
-  const alterarRole = async (userId: number, novoRole: string) => {
-    setSalvandoId(userId)
+  const alterarCargo = async (id: number, novoCargo: string) => {
+    setAtualizandoId(id)
     try {
-      const res = await fetch(`${BACKEND_URL}/api/admin/usuarios/${userId}/role`, {
+      const response = await fetch(`${BACKEND_URL}/api/admin/usuarios/${id}/role`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`
         },
-        body: JSON.stringify({ role: novoRole })
+        body: JSON.stringify({ role: novoCargo })
       })
 
-      if (!res.ok) {
-        const erroData = await res.json().catch(() => ({}))
-        throw new Error(erroData.message || 'Erro ao atualizar permissão')
+      if (response.ok) {
+        mostrarToast('Cargo atualizado com sucesso!', 'sucesso')
+        // Atualiza a lista e limpa o cache para forçar a busca de dados novos
+        cacheUsuarios = null 
+        carregarUsuarios(true)
+      } else {
+        const erro = await response.json()
+        mostrarToast(erro.message || 'Erro ao atualizar cargo', 'erro')
       }
-
-      mostrarToast('Permissão atualizada com sucesso!', 'sucesso')
-      // Atualiza o estado localmente sem precisar recarregar tudo
-      setUsuarios(prev => prev.map(u => u.id === userId ? { ...u, role: novoRole as any } : u))
-    } catch (err: any) {
-      mostrarToast(err.message, 'erro')
+    } catch (error) {
+      mostrarToast('Falha na conexão ao atualizar cargo', 'erro')
     } finally {
-      setSalvandoId(null)
+      setAtualizandoId(null)
     }
   }
 
+  useEffect(() => {
+    carregarUsuarios()
+  }, [])
+
   return (
-    <div className="space-y-4 mt-4">
-      <div className="flex items-center justify-between">
-        <h3 className="text-lg font-bold text-gray-700 dark:text-gray-300">👥 Gestão de Equipe e Permissões</h3>
-        <button 
-          onClick={buscarUsuarios} 
-          className="text-xs font-bold text-indigo-600 bg-indigo-50 dark:bg-slate-800 px-3 py-1.5 rounded-lg hover:bg-indigo-100 transition-colors"
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div>
+          <h3 className="text-lg font-bold text-gray-900 dark:text-white flex items-center gap-2">
+            🛡️ Equipe & Permissões
+          </h3>
+          <p className="text-sm text-gray-500 dark:text-gray-400">
+            Gerencie quem tem acesso ao painel e defina seus níveis de permissão.
+          </p>
+        </div>
+        
+        <button
+          onClick={() => carregarUsuarios(true)}
+          disabled={carregando}
+          className="flex items-center gap-2 px-4 py-2 bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-lg text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-slate-700/50 transition-colors shadow-sm disabled:opacity-50"
         >
-          🔄 Atualizar
+          {carregando ? '⏳ Carregando...' : '🔄 Atualizar Lista'}
         </button>
       </div>
 
-      {carregando ? (
-        <p className="text-gray-500">Carregando usuários...</p>
-      ) : usuarios.length === 0 ? (
-        <EmptyState icone="👥" titulo="Nenhum usuário encontrado" subtitulo="Os operadores do sistema aparecerão aqui." />
-      ) : (
-        <div className="space-y-3">
-          {usuarios.map((user) => (
-            <div key={user.id} className="p-4 bg-white dark:bg-slate-800 border-2 border-gray-100 dark:border-slate-700 rounded-lg flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-              <div>
-                <p className="font-bold text-gray-900 dark:text-white text-base">{user.nome}</p>
-                <p className="text-xs text-gray-500 dark:text-gray-400">{user.email}</p>
-              </div>
-
-              <div className="flex items-center gap-3">
-                <span className="text-xs font-semibold text-gray-600 dark:text-gray-400">Cargo / Função:</span>
-                <select
-                  value={user.role}
-                  disabled={salvandoId === user.id}
-                  onChange={(e) => alterarRole(user.id, e.target.value)}
-                  className="px-3 py-1.5 bg-gray-50 dark:bg-slate-700 border-2 border-gray-200 dark:border-slate-600 rounded-lg text-sm font-bold text-indigo-600 dark:text-indigo-400 outline-none focus:border-indigo-500 disabled:opacity-50 transition"
-                >
-                  <option value="admin">👑 Administrador (Total)</option>
-                  <option value="gestor">🛡️ Gestor (Total)</option>
-                  <option value="suporte">🛠️ Suporte (Operacional)</option>
-                  <option value="financeiro">💰 Financeiro (Caixa)</option>
-                </select>
-
-                {salvandoId === user.id && (
-                  <span className="text-xs text-indigo-500 animate-pulse font-bold">Salvando...</span>
-                )}
-              </div>
-            </div>
-          ))}
+      <div className="bg-white dark:bg-slate-800 border border-gray-100 dark:border-slate-700 rounded-xl overflow-hidden shadow-sm">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="bg-slate-50 dark:bg-slate-800/50 border-b border-gray-100 dark:border-slate-700">
+                <th className="p-4 text-xs font-bold text-gray-500 dark:text-gray-400 uppercase">ID</th>
+                <th className="p-4 text-xs font-bold text-gray-500 dark:text-gray-400 uppercase">Usuário</th>
+                <th className="p-4 text-xs font-bold text-gray-500 dark:text-gray-400 uppercase">Email</th>
+                <th className="p-4 text-xs font-bold text-gray-500 dark:text-gray-400 uppercase">Cargo Atual</th>
+                <th className="p-4 text-xs font-bold text-gray-500 dark:text-gray-400 uppercase">Ação</th>
+              </tr>
+            </thead>
+            <tbody>
+              {usuarios.length === 0 && !carregando ? (
+                <tr>
+                  <td colSpan={5} className="p-8 text-center text-gray-500 dark:text-gray-400">
+                    Nenhum usuário encontrado.
+                  </td>
+                </tr>
+              ) : (
+                usuarios.map((user) => (
+                  <tr key={user.id} className="border-b border-gray-50 dark:border-slate-700/50 hover:bg-slate-50/50 dark:hover:bg-slate-700/30 transition-colors">
+                    <td className="p-4 text-sm font-medium text-gray-900 dark:text-gray-300">
+                      #{user.id}
+                    </td>
+                    <td className="p-4 text-sm text-gray-700 dark:text-gray-300 font-medium">
+                      {user.nome || user.email.split('@')[0]}
+                    </td>
+                    <td className="p-4 text-sm text-gray-500 dark:text-gray-400">
+                      {user.email}
+                    </td>
+                    <td className="p-4">
+                      <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold uppercase ${
+                        user.role === 'admin' ? 'bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-400' :
+                        user.role === 'gestor' ? 'bg-indigo-100 text-indigo-800 dark:bg-indigo-900/30 dark:text-indigo-400' :
+                        user.role === 'financeiro' ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400' :
+                        'bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-300'
+                      }`}>
+                        {user.role || 'Sem cargo'}
+                      </span>
+                    </td>
+                    <td className="p-4">
+                      <select
+                        value={user.role || ''}
+                        onChange={(e) => alterarCargo(user.id, e.target.value)}
+                        disabled={atualizandoId === user.id}
+                        className="bg-gray-50 dark:bg-slate-900 border border-gray-200 dark:border-slate-600 text-gray-700 dark:text-gray-300 text-sm rounded-lg focus:ring-indigo-500 focus:border-indigo-500 block p-2 disabled:opacity-50"
+                      >
+                        <option value="" disabled>Alterar cargo...</option>
+                        <option value="suporte">Suporte</option>
+                        <option value="financeiro">Financeiro</option>
+                        <option value="gestor">Gestor</option>
+                        <option value="admin">Admin</option>
+                      </select>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
         </div>
-      )}
+      </div>
     </div>
   )
 }
