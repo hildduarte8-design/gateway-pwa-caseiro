@@ -1,8 +1,8 @@
 import { Link } from 'react-router-dom'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { Routes, Route, Navigate } from 'react-router-dom'
 import Header from '../components/Header'
-import ClientesPage from './ClientesPage' // ✅ Nosso novo gerenciador com abas
+import ClientesPage from './ClientesPage'
 import TabAuditoria from '../components/TabAuditoria'
 import { TabServicos } from '../components/TabServicos'
 import { TabFinanceiro } from '../components/TabFinanceiro'
@@ -32,18 +32,33 @@ export default function AdminPage() {
 
   const token = localStorage.getItem('token')
 
+  // ============================================================
+  // ⚡ CACHE DE ANALYTICS (Evita fetch repetido na Visão Geral)
+  // ============================================================
+  const analyticsCache = useRef<{ data: AnalyticsStats; timestamp: number } | null>(null)
+
   const buscarAnalytics = async () => {
+    // Se já temos dados em cache com menos de 5 minutos, usa o cache instantaneamente
+    if (analyticsCache.current && Date.now() - analyticsCache.current.timestamp < 5 * 60 * 1000) {
+      setStats(analyticsCache.current.data)
+      return
+    }
+
     if (carregandoAnalytics) return
     setCarregandoAnalytics(true)
     try {
       const response = await fetch(`${BACKEND_URL}/api/admin/analytics`, {
-        headers: { Authorization: `Bearer ${token}` },
+        headers: { Authorization: `Bearer ${token || ''}` },
       })
       if (response.ok) {
         const data = await response.json()
-        setStats(data.data || {
+        const resolvedStats = data.data || {
           totalEmitido: 0, totalRecebido: 0, percentualRecebido: 0, taxaInadimplencia: 0
-        })
+        }
+        
+        // Salva no cache local
+        analyticsCache.current = { data: resolvedStats, timestamp: Date.now() }
+        setStats(resolvedStats)
       }
     } catch (err) {
       console.error('Erro ao buscar analytics:', err)
@@ -58,7 +73,7 @@ export default function AdminPage() {
     try {
       const response = await fetch(`${BACKEND_URL}/api/admin/logs/expurgar-agora`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token || ''}` },
       })
       if (!response.ok) {
         const erro = await response.json()
@@ -207,7 +222,7 @@ export default function AdminPage() {
 
           {/* ROTA PRINCIPAL DE CLIENTES CONTENDO AS ABAS INTERNAS */}
           <Route path="clientes" element={<ClientesPage token={token || ''} />} />
-          <Route path="servicos" element={<TabServicos token={token || ''} onMensagem={(msg) => mostrarToast(msg.texto, msg.tipo)} BACKEND_URL={BACKEND_URL} />} />
+          <Route path="servicos" element={<TabServicos token={token || ''} onMensagem={(msg: any) => mostrarToast(msg.texto || msg, msg.tipo || 'info')} BACKEND_URL={BACKEND_URL} />} />
           <Route path="financeiro" element={<TabFinanceiro token={token || ''} />} />
           
           <Route path="auditoria" element={
