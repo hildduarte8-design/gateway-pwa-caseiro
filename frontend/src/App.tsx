@@ -6,9 +6,10 @@ import LoginPage from './pages/LoginPage'
 import ResetPasswordPage from './pages/ResetPasswordPage'
 import AceitarConvitePage from './pages/AceitarConvitePage'
 import { TermosPage } from './pages/TermosPage'
-import { PrivacidadePage } from './pages/PrivacidadePage' // ✅ Corrigido (com chaves)
+import { PrivacidadePage } from './pages/PrivacidadePage'
 import { ToastProvider } from './contexts/ToastContext'
 import { ThemeProvider } from './contexts/ThemeContext'
+import { PermissionsProvider } from './contexts/PermissionsContext' // ✅ Nosso novo provedor de permissões
 import AppLayout from './layouts/AppLayout'
 import PrimeiroAcessoPage from './pages/PrimeiroAcessoPage'
 
@@ -116,67 +117,70 @@ export default function App() {
     })
   }
 
-  // 👑 Destino padrão para /admin se for gestor
-  const destinoPosLogin = usuario?.role === 'gestor' ? '/admin' : '/cliente/inicio'
+  // 👑 Destino padrão para /admin se for gestor ou admin
+  const destinoPosLogin = (usuario?.role === 'gestor' || usuario?.role === 'admin') ? '/admin' : '/cliente/inicio'
 
   return (
     <ThemeProvider>
       <ToastProvider>
-        <Routes>
-          {/* ============ ROTAS PÚBLICAS ============ */}
-          <Route path="/termos" element={<TermosPage />} />
-          <Route path="/privacidade" element={<PrivacidadePage />} />
+        {/* Envolvemos a árvore com o PermissionsProvider repassando o cargo atual do usuário */}
+        <PermissionsProvider role={usuario?.role}>
+          <Routes>
+            {/* ============ ROTAS PÚBLICAS ============ */}
+            <Route path="/termos" element={<TermosPage />} />
+            <Route path="/privacidade" element={<PrivacidadePage />} />
 
-          <Route
-            path="/login"
-            element={
-              usuario ? (
-                <Navigate to={destinoPosLogin} replace />
-              ) : (
-                <LoginPage onLogin={handleLogin} />
-              )
-            }
-          />
+            <Route
+              path="/login"
+              element={
+                usuario ? (
+                  <Navigate to={destinoPosLogin} replace />
+                ) : (
+                  <LoginPage onLogin={handleLogin} />
+                )
+              }
+            />
 
-          <Route
-            path="/reset-password"
-            element={<ResetPasswordRoute onConcluido={() => (window.location.href = '/login')} />}
-          />
+            <Route
+              path="/reset-password"
+              element={<ResetPasswordRoute onConcluido={() => (window.location.href = '/login')} />}
+            />
 
-          <Route
-            path="/primeiro-acesso"
-            element={
-              <PrimeiroAcessoRoute
-                usuario={usuario}
-                handleLogin={handleLogin}
-                destinoPosLogin={destinoPosLogin}
-              />
-            }
-          />
-
-          <Route
-            path="/aceitar-convite"
-            element={<AceitarConviteRoute onConcluido={() => (window.location.href = '/login')} />}
-          />
-
-          {/* ============ ROTAS PROTEGIDAS (GERENCIADAS PELO LAYOUT) ============ */}
-          <Route
-            path="/*"
-            element={
-              usuario ? (
-                <AppLayout
+            <Route
+              path="/primeiro-acesso"
+              element={
+                <PrimeiroAcessoRoute
                   usuario={usuario}
-                  onLogout={handleLogout}
-                  onAtualizarUsuario={handleAtualizarUsuario}
+                  handleLogin={handleLogin}
+                  destinoPosLogin={destinoPosLogin}
                 />
-              ) : (
-                <Navigate to="/login" replace />
-              )
-            }
-          />
-        </Routes>
+              }
+            />
 
-        <CookieConsent />
+            <Route
+              path="/aceitar-convite"
+              element={<AceitarConviteRoute onConcluido={() => (window.location.href = '/login')} />}
+            />
+
+            {/* ============ ROTAS PROTEGIDAS (GERENCIADAS PELO LAYOUT) ============ */}
+            <Route
+              path="/*"
+              element={
+                usuario ? (
+                  <AppLayout
+                    usuario={usuario}
+                    onLogout={handleLogout}
+                    onAtualizarUsuario={handleAtualizarUsuario}
+                  />
+                ) : (
+                  <Navigate to="/login" replace />
+                )
+              }
+            />
+          </Routes>
+
+          <CookieConsent />
+        </PermissionsProvider>
       </ToastProvider>
     </ThemeProvider>
   )
