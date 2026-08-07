@@ -1,0 +1,70 @@
+import { AreaChart, Area, XAxis, YAxis, Tooltip as RechartsTooltip, CartesianGrid, ResponsiveContainer } from 'recharts';
+import { jsPDF } from 'jspdf';
+import 'jspdf-autotable';
+
+interface TabAnalyticsProps {
+  dadosGrafico: any[];
+  resumo: any;
+  transacoes: any[];
+}
+
+export function TabAnalytics({ dadosGrafico, resumo, transacoes }: TabAnalyticsProps) {
+
+  const exportarCSV = () => {
+    const cabecalho = ['ID', 'Cliente', 'Valor', 'Status', 'Vencimento'];
+    const linhas = transacoes.map(t => [t.id, t.cliente, t.valor, t.status, t.vencimento]);
+    const csvContent = [cabecalho, ...linhas].map(e => e.join(',')).join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv' });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `relatorio_financeiro_${new Date().toLocaleDateString()}.csv`;
+    a.click();
+  };
+
+  const exportarPDF = () => {
+    const doc = new jsPDF();
+    doc.text('Relatório Financeiro', 14, 15);
+    (doc as any).autoTable({
+      head: [['ID', 'Cliente', 'Valor', 'Status', 'Vencimento']],
+      body: transacoes.map(t => [t.id, t.cliente, `R$ ${t.valor}`, t.status, t.vencimento]),
+      startY: 20,
+    });
+    doc.save(`relatorio_${new Date().toLocaleDateString()}.pdf`);
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Cards de Métricas */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div className="p-4 bg-indigo-50 dark:bg-indigo-900/20 border border-indigo-100 dark:border-indigo-800 rounded-xl">
+          <p className="text-xs text-gray-500 font-bold uppercase">Churn Rate</p>
+          <p className="text-2xl font-black text-indigo-600">{resumo.churnRate}%</p>
+        </div>
+        <div className="p-4 bg-blue-50 dark:bg-blue-900/20 border border-blue-100 dark:border-blue-800 rounded-xl">
+          <p className="text-xs text-gray-500 font-bold uppercase">LTV Médio</p>
+          <p className="text-2xl font-black text-blue-600">R$ {resumo.ltvMedio}</p>
+        </div>
+        <div className="col-span-2 flex items-center justify-end gap-2">
+          <button onClick={exportarCSV} className="px-4 py-2 text-sm bg-white dark:bg-slate-700 border border-gray-300 dark:border-slate-600 rounded-lg font-semibold hover:bg-gray-50 transition">Exportar CSV</button>
+          <button onClick={exportarPDF} className="px-4 py-2 text-sm bg-indigo-600 text-white rounded-lg font-semibold hover:bg-indigo-700 transition">Exportar PDF</button>
+        </div>
+      </div>
+
+      {/* Gráfico */}
+      <div className="p-6 bg-white dark:bg-slate-800 border border-gray-100 dark:border-slate-700 rounded-xl shadow-sm h-80">
+        <h3 className="font-bold text-gray-900 dark:text-white mb-4">Projeção de Caixa</h3>
+        <ResponsiveContainer width="100%" height="100%">
+          <AreaChart data={dadosGrafico}>
+            <CartesianGrid strokeDasharray="3 3" opacity={0.1} />
+            <XAxis dataKey="mes" fontSize={12} />
+            <YAxis fontSize={12} />
+            <RechartsTooltip contentStyle={{ backgroundColor: '#1e293b', border: 'none', borderRadius: '8px' }} />
+            <Area type="monotone" dataKey="real" stroke="#6366f1" fill="#6366f1" fillOpacity={0.2} />
+            <Area type="monotone" dataKey="projecao" stroke="#10b981" fill="#10b981" fillOpacity={0.2} />
+          </AreaChart>
+        </ResponsiveContainer>
+      </div>
+    </div>
+  );
+}
