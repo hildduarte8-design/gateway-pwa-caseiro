@@ -14,13 +14,6 @@ interface ClienteAdmin {
 }
 
 interface TabDesativadosProps {
-  token?: string;
-  onMensagem?: (msg: string, tipo: 'sucesso' | 'erro' | 'info') => void;
-  fetchComCache?: (endpoint: string, cacheKey: string) => Promise<any[]>;
-  invalidarCache?: () => void;
-}
-
-interface TabDesativadosProps {
   token: string
   onMensagem: (msg: { tipo: 'erro' | 'sucesso'; texto: string }) => void
   onUpdateAnalytics: () => void
