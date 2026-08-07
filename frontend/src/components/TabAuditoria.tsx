@@ -1,13 +1,6 @@
 import { useState, useEffect } from 'react'
 import EmptyState from './EmptyState'
 
-interface TabAuditoriaProps {
-  token?: string;
-  // ✅ NOVO
-  fetchComCache?: (endpoint: string, cacheKey: string) => Promise<any[]>;
-  invalidarCache?: () => void;
-}
-
 interface LogAuditoria {
   id: number
   acao: string
