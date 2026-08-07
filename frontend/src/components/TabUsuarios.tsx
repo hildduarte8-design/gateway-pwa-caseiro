@@ -187,7 +187,7 @@ export default function TabUsuarios({ token, BACKEND_URL }: TabUsuariosProps) {
                 </tr>
               ) : (
                 usuariosPaginados.map((user) => (
-                  <tr key={user.id} className="border-b border-gray-50 dark:border-slate-700/50 hover:bg-slate-50/50 dark:hover:bg-slate-700/30 transition-colors">
+                  <tr key={user.id} className="border-b border-gray-200 dark:border-slate-700/50 hover:bg-gray-50 dark:hover:bg-slate-700/30 transition-colors">
                     <td className="p-4 text-sm font-medium text-gray-900 dark:text-gray-300">
                       #{user.id}
                     </td>
