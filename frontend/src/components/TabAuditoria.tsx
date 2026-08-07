@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import EmptyState from './EmptyState'
 
 interface LogAuditoria {
@@ -36,16 +36,16 @@ const formatarDataHora = (dataString?: string) => {
 };
 
 export default function TabAuditoria({ token }: TabAuditoriaProps) {
-  // Inicializa com o cache existente para renderização instantânea
   const [logs, setLogs] = useState<LogAuditoria[]>(cacheAuditoriaGlobal || [])
   const [carregandoLogs, setCarregandoLogs] = useState<boolean>(!cacheAuditoriaGlobal)
+  
+  // Filtros e Paginação
   const [filtroBusca, setFiltroBusca] = useState('')
   const [paginaAtual, setPaginaAtual] = useState(1)
-  const itensPorPagina = 10
+  const [itensPorPagina, setItensPorPagina] = useState(10)
 
   // ============ BUSCA DE LOGS ============
   const buscarLogsAuditoria = async (forcarAtualizacao = false) => {
-    // Se já temos cache válido e não foi pedido force-refresh, usa o cache local
     if (!forcarAtualizacao && cacheAuditoriaGlobal) {
       setLogs(cacheAuditoriaGlobal)
       setCarregandoLogs(false)
@@ -61,7 +61,6 @@ export default function TabAuditoria({ token }: TabAuditoriaProps) {
         const data = await res.json()
         const lista = data.data || []
         
-        // Atualiza o cache global
         cacheAuditoriaGlobal = lista
         setLogs(lista)
       }
@@ -76,127 +75,161 @@ export default function TabAuditoria({ token }: TabAuditoriaProps) {
     buscarLogsAuditoria()
   }, [])
 
-  // ============ FILTRO E PAGINAÇÃO ============
-  const logsFiltrados = logs.filter((log) =>
-    log.acao.toLowerCase().includes(filtroBusca.toLowerCase()) ||
-    (log.usuarioEmail && log.usuarioEmail.toLowerCase().includes(filtroBusca.toLowerCase())) ||
-    log.detalhes.toLowerCase().includes(filtroBusca.toLowerCase())
-  )
+  // ============ FILTRO E PAGINAÇÃO MEMOIZADA ============
+  const logsFiltrados = useMemo(() => {
+    return logs.filter((log) =>
+      log.acao.toLowerCase().includes(filtroBusca.toLowerCase()) ||
+      (log.usuarioEmail && log.usuarioEmail.toLowerCase().includes(filtroBusca.toLowerCase())) ||
+      (log.detalhes && log.detalhes.toLowerCase().includes(filtroBusca.toLowerCase()))
+    )
+  }, [logs, filtroBusca])
+
   const totalPaginas = Math.ceil(logsFiltrados.length / itensPorPagina) || 1
-  const logsPaginados = logsFiltrados.slice(
-    (paginaAtual - 1) * itensPorPagina,
-    paginaAtual * itensPorPagina
-  )
+  const indexInicio = (paginaAtual - 1) * itensPorPagina
+  const logsPaginados = logsFiltrados.slice(indexInicio, indexInicio + itensPorPagina)
+
+  useEffect(() => { setPaginaAtual(1) }, [filtroBusca, itensPorPagina])
 
   return (
-    <div className="mt-4">
-      <div className="flex justify-between items-center mb-4 flex-wrap gap-4">
-        <h3 className="text-lg font-bold text-gray-700 dark:text-gray-300">Histórico de Operações</h3>
+    <div className="space-y-6">
+      {/* Cabeçalho */}
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div>
+          <h3 className="text-lg font-bold text-gray-900 dark:text-white flex items-center gap-2">
+            📜 Histórico de Operações
+          </h3>
+          <p className="text-sm text-gray-500 dark:text-gray-400">
+            Trilha de auditoria com todas as ações realizadas no sistema.
+          </p>
+        </div>
+        
         <button 
           onClick={() => buscarLogsAuditoria(true)} 
-          className="text-xs font-bold text-indigo-600 bg-indigo-50 dark:bg-slate-800 px-3 py-1.5 rounded-lg hover:bg-indigo-100 transition-colors"
+          disabled={carregandoLogs} 
+          className="flex items-center gap-2 px-4 py-2 bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-lg text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-slate-700/50 transition-colors shadow-sm disabled:opacity-50"
         >
-          Atualizar
+          {carregandoLogs ? '⏳...' : '🔄 Atualizar'}
         </button>
       </div>
 
-      {carregandoLogs ? (
-        <p className="text-gray-500">Carregando logs...</p>
-      ) : logs.length === 0 ? (
-        <EmptyState icone="📜" titulo="Nenhuma atividade" subtitulo="Modificações aparecerão aqui." />
-      ) : (
-        <>
-          {/* ============ BARRA DE BUSCA ============ */}
-          <div className="mb-6">
-            <input
-              type="text"
-              placeholder="Buscar por ação, usuário ou descrição..."
-              className="w-full px-4 py-3 bg-gray-50 dark:bg-slate-800 border-2 border-gray-200 dark:border-slate-700 rounded-lg text-sm focus:border-indigo-500 outline-none transition-all text-gray-900 dark:text-white"
-              value={filtroBusca}
-              onChange={(e) => {
-                setFiltroBusca(e.target.value)
-                setPaginaAtual(1)
-              }}
-            />
+      {/* Barra de Ferramentas (Toolbar) */}
+      <div className="flex flex-col sm:flex-row justify-between items-center gap-4 bg-white dark:bg-slate-800 p-4 border border-gray-100 dark:border-slate-700 rounded-xl shadow-sm">
+        <div className="w-full sm:w-96 relative">
+          <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+            <span className="text-gray-400">🔍</span>
           </div>
+          <input
+            type="text"
+            placeholder="Buscar por ação, usuário ou descrição..."
+            className="w-full pl-10 pr-4 py-2 bg-gray-50 dark:bg-slate-900 border border-gray-200 dark:border-slate-600 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all text-gray-900 dark:text-white"
+            value={filtroBusca}
+            onChange={(e) => setFiltroBusca(e.target.value)}
+          />
+        </div>
 
-          {/* ============ LISTAGEM ============ */}
-          {logsFiltrados.length === 0 ? (
-            <EmptyState icone="🔍" titulo="Nenhum encontrado" subtitulo="Tente outro termo." />
-          ) : (
-            <>
-              <div className="overflow-x-auto border-2 border-gray-100 dark:border-slate-800 rounded-xl">
-                <table className="w-full text-left border-collapse text-sm">
-                  <thead>
-                    <tr className="bg-gray-50 dark:bg-slate-800/60 text-gray-600 dark:text-gray-400 border-b">
-                      <th className="p-3 font-bold">Data/Hora</th>
-                      <th className="p-3 font-bold">Ação</th>
-                      <th className="p-3 font-bold">Usuário</th>
-                      <th className="p-3 font-bold">Descrição</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y text-gray-700 dark:text-gray-300">
-                    {logsPaginados.map((log) => (
-                      <tr key={log.id} className="hover:bg-gray-50/50 dark:hover:bg-slate-800/30">
-                        {/* Data e Hora */}
-                        <td className="p-3 text-gray-500 text-xs whitespace-nowrap">
-                          {formatarDataHora(log.criado_em || log.criadoEm)}
-                        </td>
-                        
-                        {/* Ação */}
-                        <td className="p-3">
-                          <span className={`px-2 py-1 rounded text-xs font-bold whitespace-nowrap ${
-                            log.detalhes?.includes('criado') || log.detalhes?.includes('CRIAR') ? 'bg-green-100 text-green-800' :
-                            log.detalhes?.includes('removido') || log.detalhes?.includes('REMOVER') ? 'bg-red-100 text-red-800' :
-                            log.detalhes?.includes('REVELOU_CPF') ? 'bg-amber-100 text-amber-800 border border-amber-200' :
-                            log.detalhes?.includes('LIQUIDACAO') ? 'bg-emerald-100 text-emerald-800' :
-                            'bg-blue-100 text-blue-800'
-                          }`}>
-                            {log.detalhes || 'AÇÃO'}
-                          </span>
-                        </td>
-                        
-                        {/* Usuário */}
-                        <td className="p-3 text-indigo-600 dark:text-indigo-400 font-bold text-xs">
-                          {log.usuarioEmail || 'SISTEMA'}
-                        </td>
-                        
-                        {/* Descrição */}
-                        <td className="p-3 text-xs text-gray-600 dark:text-gray-400">
-                          {log.acao}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+        <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400 w-full sm:w-auto">
+          <span>Mostrar:</span>
+          <select 
+            value={itensPorPagina} 
+            onChange={(e) => setItensPorPagina(Number(e.target.value))} 
+            className="bg-gray-50 dark:bg-slate-900 border border-gray-200 dark:border-slate-600 rounded-lg p-1.5 focus:ring-indigo-500 outline-none cursor-pointer"
+          >
+            <option value={10}>10</option>
+            <option value={30}>30</option>
+            <option value={50}>50</option>
+            <option value={100}>100</option>
+          </select>
+        </div>
+      </div>
 
-              {/* ============ PAGINAÇÃO ============ */}
-              {totalPaginas > 1 && (
-                <div className="flex justify-center gap-3 mt-8">
-                  <button 
-                    disabled={paginaAtual === 1} 
-                    onClick={() => setPaginaAtual((p) => p - 1)} 
-                    className="px-4 py-2 bg-indigo-50 text-indigo-600 rounded-lg disabled:opacity-50 hover:bg-indigo-100 transition-colors"
-                  >
-                    Anterior
-                  </button>
-                  <span className="text-sm font-bold text-gray-600 flex items-center">
-                    Pág {paginaAtual} de {totalPaginas}
-                  </span>
-                  <button 
-                    disabled={paginaAtual === totalPaginas} 
-                    onClick={() => setPaginaAtual((p) => p + 1)} 
-                    className="px-4 py-2 bg-indigo-50 text-indigo-600 rounded-lg disabled:opacity-50 hover:bg-indigo-100 transition-colors"
-                  >
-                    Próxima
-                  </button>
-                </div>
+      {/* Tabela Padrão Ouro */}
+      <div className="bg-white dark:bg-slate-800 border border-gray-100 dark:border-slate-700 rounded-xl overflow-hidden shadow-sm">
+        <div className="overflow-x-auto min-h-[300px]">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="bg-slate-50 dark:bg-slate-800/50 border-b border-gray-200 dark:border-slate-700">
+                <th className="p-4 text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Data / Hora</th>
+                <th className="p-4 text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Tipo de Ação</th>
+                <th className="p-4 text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Usuário</th>
+                <th className="p-4 text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Descrição Detalhada</th>
+              </tr>
+            </thead>
+            <tbody>
+              {carregandoLogs ? (
+                <tr>
+                  <td colSpan={4} className="p-8 text-center text-gray-500">Carregando histórico...</td>
+                </tr>
+              ) : logsPaginados.length === 0 ? (
+                <tr>
+                  <td colSpan={4} className="p-8">
+                    <EmptyState icone={filtroBusca ? "🔍" : "📜"} titulo={filtroBusca ? "Nenhum registro encontrado" : "Nenhuma atividade"} subtitulo={filtroBusca ? "Tente outro termo." : "As modificações aparecerão aqui."} />
+                  </td>
+                </tr>
+              ) : (
+                logsPaginados.map((log) => (
+                  <tr key={log.id} className="border-b border-gray-200 dark:border-slate-700/50 hover:bg-gray-50 dark:hover:bg-slate-700/30 transition-colors group">
+                    
+                    {/* Coluna Data / Hora */}
+                    <td className="p-4 text-sm text-gray-500 dark:text-gray-400 whitespace-nowrap">
+                      {formatarDataHora(log.criado_em || log.criadoEm)}
+                    </td>
+                    
+                    {/* Coluna Ação (Badge) */}
+                    <td className="p-4">
+                      <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wide border ${
+                        log.detalhes?.includes('criado') || log.detalhes?.includes('CRIAR') 
+                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-400 dark:border-emerald-800/50' :
+                        log.detalhes?.includes('removido') || log.detalhes?.includes('REMOVER') || log.detalhes?.includes('EXPURGO') 
+                          ? 'bg-red-50 text-red-700 border-red-200 dark:bg-red-900/30 dark:text-red-400 dark:border-red-800/50' :
+                        log.detalhes?.includes('REVELOU_CPF') 
+                          ? 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-900/30 dark:text-amber-400 dark:border-amber-800/50' :
+                        log.detalhes?.includes('LIQUIDACAO') 
+                          ? 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-900/30 dark:text-blue-400 dark:border-blue-800/50' :
+                        'bg-gray-100 text-gray-700 border-gray-200 dark:bg-slate-700 dark:text-gray-300 dark:border-slate-600'
+                      }`}>
+                        {log.detalhes || 'AÇÃO DO SISTEMA'}
+                      </span>
+                    </td>
+                    
+                    {/* Coluna Usuário */}
+                    <td className="p-4">
+                      <span className="text-sm font-semibold text-indigo-600 dark:text-indigo-400">
+                        {log.usuarioEmail || 'SISTEMA'}
+                      </span>
+                    </td>
+                    
+                    {/* Coluna Descrição */}
+                    <td className="p-4 text-sm text-gray-700 dark:text-gray-300">
+                      {log.acao}
+                    </td>
+                  </tr>
+                ))
               )}
-            </>
-          )}
-        </>
-      )}
+            </tbody>
+          </table>
+        </div>
+
+        {/* Rodapé da Paginação */}
+        {totalPaginas > 0 && (
+          <div className="flex flex-col sm:flex-row justify-between items-center p-4 border-t border-gray-200 dark:border-slate-700 bg-gray-50/50 dark:bg-slate-800/50 gap-4">
+            <span className="text-sm text-gray-600 dark:text-gray-400">
+              Mostrando <span className="font-bold text-gray-900 dark:text-white">{logsFiltrados.length === 0 ? 0 : indexInicio + 1}</span> até <span className="font-bold text-gray-900 dark:text-white">{Math.min(indexInicio + itensPorPagina, logsFiltrados.length)}</span> de <span className="font-bold text-gray-900 dark:text-white">{logsFiltrados.length}</span> registros
+            </span>
+            
+            <div className="flex items-center gap-2">
+              <button onClick={() => setPaginaAtual(prev => Math.max(prev - 1, 1))} disabled={paginaAtual === 1} className="px-3 py-1.5 rounded-lg border border-gray-200 dark:border-slate-600 text-sm font-medium hover:bg-white dark:hover:bg-slate-700 disabled:opacity-50 transition-colors text-gray-700 dark:text-gray-300 shadow-sm">
+                Anterior
+              </button>
+              <span className="text-sm font-medium text-gray-600 dark:text-gray-400 px-2">
+                Página {paginaAtual} de {totalPaginas}
+              </span>
+              <button onClick={() => setPaginaAtual(prev => Math.min(prev + 1, totalPaginas))} disabled={paginaAtual === totalPaginas} className="px-3 py-1.5 rounded-lg border border-gray-200 dark:border-slate-600 text-sm font-medium hover:bg-white dark:hover:bg-slate-700 disabled:opacity-50 transition-colors text-gray-700 dark:text-gray-300 shadow-sm">
+                Próxima
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   )
 }
