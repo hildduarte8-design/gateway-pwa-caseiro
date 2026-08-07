@@ -540,6 +540,50 @@ router.post('/clientes/:id/registrar-visualizacao-cpf', async (req, res) => {
   }
 });
 
+// ============ GESTÃO DE USUÁRIOS ============
+// 1. ROTA PARA LISTAR USUÁRIOS
+app.get('/api/admin/usuarios', autenticar, verificarAdmin, async (req, res) => {
+  try {
+    // Substitua 'db.usuarios' pela forma como você acessa seu banco
+    const usuarios = await db.usuarios.findMany({
+        select: { id: true, nome: true, email: true, role: true }
+    });
+    
+    return res.json({ success: true, data: usuarios });
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ message: 'Erro ao buscar lista de usuários' });
+  }
+});
+
+// 2. ROTA PARA ALTERAR O CARGO (ROLE)
+app.put('/api/admin/usuarios/:id/role', autenticar, verificarAdmin, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { role } = req.body;
+
+    // Validação de segurança básica
+    const rolesPermitidos = ['admin', 'gestor', 'suporte', 'financeiro'];
+    if (!rolesPermitidos.includes(role)) {
+        return res.status(400).json({ message: 'Cargo inválido!' });
+    }
+
+    // Atualiza no banco
+    await db.usuarios.update({
+        where: { id: Number(id) },
+        data: { role: role }
+    });
+
+    // Opcional: Registrar isso na Auditoria (ótima prática!)
+    await registrarAuditoria(req.user.id, `Alterou cargo do usuário ${id} para ${role}`);
+
+    return res.json({ success: true, message: 'Cargo atualizado com sucesso!' });
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ message: 'Erro ao atualizar cargo no banco' });
+  }
+});
+
 // ============ BAIXA MANUAL DE COBRANÇA (GESTOR) ============
 router.post('/cobrancas/baixa-manual', async (req, res) => {
   try {
