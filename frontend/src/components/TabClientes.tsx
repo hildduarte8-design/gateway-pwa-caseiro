@@ -8,13 +8,6 @@ import { PerfilCliente } from './PerfilCliente'
 import { useToast } from '../contexts/ToastContext'
 import FormCriarCliente from './FormCriarCliente' // ✅ Nosso novo componente!
 
-export const TabClientes: React.FC<TabClientesProps> = ({ 
-  token, 
-  onMensagem,
-  fetchComCache,
-  invalidarCache
-})
-
 interface ClienteAdmin {
   id: number
   nome: string
