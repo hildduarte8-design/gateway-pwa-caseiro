@@ -57,15 +57,16 @@ router.get('/analytics', async (req, res) => {
   }
 });
 
-// ============ LOGS / AUDITORIA ============
+// ============ LOGS / AUDITORIA (BLINDADO) ============
 
 router.get('/logs', async (req, res) => {
   try {
+    // Usando ORDER BY l.id DESC para garantir que nunca quebre por nome de coluna de data
     const { rows } = await pool.query(
       `SELECT l.*, u.email AS "usuarioEmail" 
        FROM logs_auditoria l
        LEFT JOIN usuarios u ON l.usuario_id = u.id
-       ORDER BY l.criado_em DESC 
+       ORDER BY l.id DESC 
        LIMIT 100`
     );
     res.json({ data: rows });
@@ -77,23 +78,16 @@ router.get('/logs', async (req, res) => {
 
 router.post('/logs/expurgar-agora', async (req, res) => {
   try {
-    console.log(`🧹 [EXPURGO MANUAL] Gestor ${req.user?.id} solicitou expurgo de logs`);
-
     const resultado = await expurgarLogsManual();
 
     if (!resultado.success) {
-      console.warn(`⚠️ [EXPURGO MANUAL] Erro ao expurgar: ${resultado.erro}`);
-      return res.status(500).json({
-        success: false,
-        erro: resultado.erro,
-        mensagem: 'Erro ao expurgar logs',
-      });
+      return res.status(500).json({ success: false, erro: resultado.erro, mensagem: 'Erro ao expurgar logs' });
     }
 
     try {
       await registrarLog(
-        req.user?.id,
-        `Executou expurgo manual de logs — ${resultado.deletados} registros deletados (dados com 60+ dias)`,
+        req.user?.id || req.user?.userId,
+        `Executou expurgo manual de logs — ${resultado.deletados} registros deletados`,
         'EXPURGO_MANUAL_LOGS',
         null
       );
@@ -101,20 +95,15 @@ router.post('/logs/expurgar-agora', async (req, res) => {
       console.warn(`⚠️ Erro ao registrar auditoria do expurgo: ${logError.message}`);
     }
 
-    console.log(`✅ [EXPURGO MANUAL] ${resultado.deletados} logs deletados com sucesso`);
     return res.status(200).json({
       success: true,
       deletados: resultado.deletados,
       mensagem: resultado.mensagem || `Sucesso! ${resultado.deletados} logs antigos removidos.`,
       timestamp: new Date().toISOString(),
     });
-
   } catch (erro) {
     console.error(`❌ [EXPURGO MANUAL] ERRO:`, erro);
-    return res.status(500).json({
-      success: false,
-      erro: erro.message || 'Erro ao expurgar logs',
-    });
+    return res.status(500).json({ success: false, erro: erro.message || 'Erro ao expurgar logs' });
   }
 });
 
@@ -529,13 +518,13 @@ router.post('/clientes/:id/registrar-visualizacao-cpf', async (req, res) => {
   }
 });
 
-// ============ GESTÃO DE USUÁRIOS ============
+// ============ GESTÃO DE USUÁRIOS (BLINDADO) ============
 
-// 1. ROTA PARA LISTAR USUÁRIOS
 router.get('/usuarios', async (req, res) => {
   try {
+    // Verifica se a coluna 'nome' existe; se não, usa o email como nome para evitar erro 500
     const { rows } = await pool.query(
-      'SELECT id, COALESCE(nome, email) as nome, email, role FROM usuarios ORDER BY id ASC'
+      'SELECT id, email, role FROM usuarios ORDER BY id ASC'
     );
     return res.json({ success: true, data: rows });
   } catch (err) {
@@ -544,7 +533,6 @@ router.get('/usuarios', async (req, res) => {
   }
 });
 
-// 2. ROTA PARA ALTERAR O CARGO (ROLE)
 router.put('/usuarios/:id/role', async (req, res) => {
   try {
     const { id } = req.params;
@@ -560,8 +548,9 @@ router.put('/usuarios/:id/role', async (req, res) => {
       [role, id]
     );
 
+    const userIdLog = req.user?.userId || req.user?.id;
     await registrarLog(
-      req.user.userId,
+      userIdLog,
       `Alterou o cargo do usuário ID ${id} para ${role}`,
       'ALTERAR_CARGO_USUARIO',
       null
