@@ -6,7 +6,8 @@ import ClientesPage from './ClientesPage'
 import TabAuditoria from '../components/TabAuditoria'
 import { TabServicos } from '../components/TabServicos'
 import { TabFinanceiro } from '../components/TabFinanceiro'
-import TabUsuarios from '../components/TabUsuarios' // ✅ Importação corrigida aqui
+import { TabAnalytics } from '../components/TabAnalytics' // ✅ Importação do Analytics
+import TabUsuarios from '../components/TabUsuarios' 
 import { useToast } from '../contexts/ToastContext'
 
 interface AnalyticsStats {
@@ -14,6 +15,8 @@ interface AnalyticsStats {
   totalRecebido?: number
   percentualRecebido?: number
   taxaInadimplencia?: number
+  churnRate?: number
+  ltvMedio?: number
 }
 
 const BACKEND_URL = import.meta.env.VITE_API_URL || 'http://localhost:3333'
@@ -25,7 +28,9 @@ export default function AdminPage() {
     totalEmitido: 0,
     totalRecebido: 0,
     percentualRecebido: 0,
-    taxaInadimplencia: 0
+    taxaInadimplencia: 0,
+    churnRate: 1.8,
+    ltvMedio: 1850
   })
   const [carregandoAnalytics, setCarregandoAnalytics] = useState(false)
   const [expurgoCarregando, setExpurgoCarregando] = useState(false)
@@ -53,7 +58,7 @@ export default function AdminPage() {
       if (response.ok) {
         const data = await response.json()
         const resolvedStats = data.data || {
-          totalEmitido: 0, totalRecebido: 0, percentualRecebido: 0, taxaInadimplencia: 0
+          totalEmitido: 0, totalRecebido: 0, percentualRecebido: 0, taxaInadimplencia: 0, churnRate: 1.8, ltvMedio: 1850
         }
         
         analyticsCache.current = { data: resolvedStats, timestamp: Date.now() }
@@ -229,6 +234,29 @@ export default function AdminPage() {
           <Route path="clientes" element={<ClientesPage token={token || ''} />} />
           <Route path="servicos" element={<TabServicos token={token || ''} onMensagem={(msg: any) => mostrarToast(msg.texto || msg, msg.tipo || 'info')} BACKEND_URL={BACKEND_URL} />} />
           <Route path="financeiro" element={<TabFinanceiro token={token || ''} />} />
+          
+          {/* 📈 ROTA DE ANALYTICS ADICIONADA AQUI COM SEGURANÇA */}
+          <Route path="analytics" element={
+            <TabAnalytics 
+              dadosGrafico={[
+                { mes: 'Mar', real: 9800, projecao: 9800 },
+                { mes: 'Abr', real: 10500, projecao: 10500 },
+                { mes: 'Mai', real: 11200, projecao: 11200 },
+                { mes: 'Jun', real: 11900, projecao: 11900 },
+                { mes: 'Jul', real: 12450, projecao: 12450 },
+                { mes: 'Ago (Atual)', real: 12450, projecao: 14200 },
+                { mes: 'Set (Proj.)', real: 0, projecao: 15600 },
+              ]} 
+              resumo={stats} 
+              transacoes={[
+                { id: 'TX-001', cliente: 'Hild Duarte', valor: 150.00, status: 'pago', vencimento: '2026-08-05', forma: 'PIX' },
+                { id: 'TX-002', cliente: 'Maria Silva', valor: 220.00, status: 'pendente', vencimento: '2026-08-10', forma: 'Boleto' },
+                { id: 'TX-003', cliente: 'João Pedro', valor: 150.00, status: 'atrasado', vencimento: '2026-07-28', forma: 'Cartão' },
+                { id: 'TX-004', cliente: 'Ana Souza', valor: 300.00, status: 'pago', vencimento: '2026-08-01', forma: 'PIX' },
+              ]} 
+            />
+          } />
+
           <Route path="usuarios" element={<TabUsuarios token={token || ''} BACKEND_URL={BACKEND_URL} />} />
           
           <Route path="auditoria" element={
@@ -239,7 +267,7 @@ export default function AdminPage() {
                   <p className="text-xs text-gray-500 dark:text-gray-400">Logs antigos são limpos automaticamente às 02:00.</p>
                   {ultimoExpurgo && <p className="text-xs text-green-600 mt-1">✅ Último expurgo manual: {new Date(ultimoExpurgo).toLocaleString('pt-BR')}</p>}
                 </div>
-                <button onClick={handleExpurgarLogsAgora} disabled={expurgoCarregando} className="px-4 py-2 bg-orange-600 text-white rounded-lg hover:bg-orange-700 font-medium text-sm disabled:opacity-50">
+                <button onClick={handleExpurgarLogsAgora} disabled={expurgoCarregando} className="px-4 py-2 bg-orange-600 text-white rounded-lg hover:bg-orange-700 font-medium text-sm disabled:opacity-50 cursor-pointer">
                   {expurgoCarregando ? '⏳ Expurgando...' : '🧹 Limpar Logs Agora'}
                 </button>
               </div>
