@@ -8,14 +8,6 @@ import { PerfilCliente } from './PerfilCliente'
 import { useToast } from '../contexts/ToastContext'
 import FormCriarCliente from './FormCriarCliente' // ✅ Nosso novo componente!
 
-interface TabClientesProps {
-  token?: string;
-  onMensagem?: (msg: string, tipo: 'sucesso' | 'erro' | 'info') => void;
-  // ✅ NOVO
-  fetchComCache?: (endpoint: string, cacheKey: string) => Promise<any[]>;
-  invalidarCache?: () => void;
-}
-
 export const TabClientes: React.FC<TabClientesProps> = ({ 
   token, 
   onMensagem,
