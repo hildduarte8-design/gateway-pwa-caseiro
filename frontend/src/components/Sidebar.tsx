@@ -158,6 +158,21 @@ export default function Sidebar({
                       : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
                   }`}
                 >
+                <span className="text-xl">📈</span>
+    <Label><span className="font-semibold text-sm">Analytics</span></Label>
+  </MenuItemTooltip>
+
+  {/* Auditoria */}
+  <MenuItemTooltip
+    label="Auditoria"
+    to="/admin/auditoria"
+    className={
+      isAtivo('/admin/auditoria')
+        ? 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 font-semibold'
+        : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
+    }
+  >
+                  
                   <span className="text-xl">📋</span>
                   <Label><span className="font-semibold text-sm">Auditoria</span></Label>
                 </Link>
