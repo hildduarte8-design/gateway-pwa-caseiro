@@ -39,7 +39,7 @@ router.get('/analytics', async (req, res) => {
        AND EXTRACT(YEAR FROM criado_em) = $2`,
       [mesAtual, anoAtual]
     );
-    
+  
     const totalEmitido = parseFloat(emitidoResult.rows[0].total);
     const totalRecebido = parseFloat(recebidoResult.rows[0].total);
     const inadimplencia = totalEmitido > 0 ? ((totalEmitido - totalRecebido) / totalEmitido) * 100 : 0;
@@ -79,7 +79,6 @@ router.post('/logs/expurgar-agora', async (req, res) => {
   try {
     console.log(`🧹 [EXPURGO MANUAL] Gestor ${req.user?.id} solicitou expurgo de logs`);
 
-    // Chamar função de expurgo (do cronService)
     const resultado = await expurgarLogsManual();
 
     if (!resultado.success) {
@@ -91,7 +90,6 @@ router.post('/logs/expurgar-agora', async (req, res) => {
       });
     }
 
-    // Registrar auditoria do expurgo manual
     try {
       await registrarLog(
         req.user?.id,
@@ -122,7 +120,6 @@ router.post('/logs/expurgar-agora', async (req, res) => {
 
 // ============ CLIENTES ============
 
-// Listar clientes ativos
 router.get('/clientes', async (req, res) => {
   try {
     const clientes = await listarClientes();
@@ -133,7 +130,6 @@ router.get('/clientes', async (req, res) => {
   }
 });
 
-// Listar clientes desativados
 router.get('/clientes-desativados', async (req, res) => {
   try {
     const { rows } = await pool.query(
@@ -150,7 +146,6 @@ router.get('/clientes-desativados', async (req, res) => {
   }
 });
 
-// Criar cliente
 router.post('/clientes', async (req, res) => {
   try {
     const validacao = criarClienteSchema.safeParse(req.body);
@@ -191,7 +186,6 @@ router.post('/clientes', async (req, res) => {
   }
 });
 
-// Editar cliente
 router.put('/clientes/:id', async (req, res) => {
   try {
     const clienteId = parseInt(req.params.id);
@@ -215,7 +209,6 @@ router.put('/clientes/:id', async (req, res) => {
   }
 });
 
-// Remover/desativar cliente
 router.delete('/clientes/:id', async (req, res) => {
   try {
     const clienteId = parseInt(req.params.id);
@@ -232,7 +225,6 @@ router.delete('/clientes/:id', async (req, res) => {
   }
 });
 
-// DELETE /api/admin/clientes/:id/purge (LGPD C-02)
 router.delete('/clientes/:id/purge', async (req, res) => {
   try {
     const clienteId = parseInt(req.params.id);
@@ -265,7 +257,6 @@ router.delete('/clientes/:id/purge', async (req, res) => {
   }
 });
 
-// Reativar cliente
 router.put('/clientes/:id/reativar', async (req, res) => {
   try {
     const clienteId = parseInt(req.params.id);
@@ -280,7 +271,6 @@ router.put('/clientes/:id/reativar', async (req, res) => {
   }
 });
 
-// Reativar com novo dia de vencimento
 router.put('/clientes/:id/reativar-assinatura', async (req, res) => {
   try {
     const clienteId = parseInt(req.params.id);
@@ -301,7 +291,6 @@ router.put('/clientes/:id/reativar-assinatura', async (req, res) => {
   }
 });
 
-// Reenviar token de primeiro acesso
 router.post('/clientes/:id/reenviar-acesso', async (req, res) => {
   try {
     const clienteId = parseInt(req.params.id);
@@ -541,21 +530,22 @@ router.post('/clientes/:id/registrar-visualizacao-cpf', async (req, res) => {
 });
 
 // ============ GESTÃO DE USUÁRIOS ============
-// 1. ROTA PARA LISTAR USUÁRIOS (Corrigido para 'router')
-router.get('/api/admin/usuarios', autenticar, verificarAdmin, async (req, res) => {
+
+// 1. ROTA PARA LISTAR USUÁRIOS (Sem duplicar /api/admin)
+router.get('/usuarios', async (req, res) => {
   try {
-    // Exemplo de consulta (ajuste conforme seu ORM/Knex/Prisma)
-    const usuarios = await db('usuarios').select('id', 'nome', 'email', 'role', 'ativo');
-    
-    return res.json({ success: true, data: usuarios });
+    const { rows } = await pool.query(
+      'SELECT id, nome, email, role FROM usuarios ORDER BY nome ASC'
+    );
+    return res.json({ success: true, data: rows });
   } catch (err) {
-    console.error(err);
+    console.error('[GET /api/admin/usuarios]', err);
     return res.status(500).json({ message: 'Erro ao buscar lista de usuários' });
   }
 });
 
-// 2. ROTA PARA ALTERAR O CARGO (CORRIGIDO PARA 'router')
-router.put('/api/admin/usuarios/:id/role', autenticar, verificarAdmin, async (req, res) => {
+// 2. ROTA PARA ALTERAR O CARGO (ROLE)
+router.put('/usuarios/:id/role', async (req, res) => {
   try {
     const { id } = req.params;
     const { role } = req.body;
@@ -565,11 +555,21 @@ router.put('/api/admin/usuarios/:id/role', autenticar, verificarAdmin, async (re
       return res.status(400).json({ message: 'Cargo inválido!' });
     }
 
-    await db('usuarios').where({ id }).update({ role });
+    await pool.query(
+      'UPDATE usuarios SET role = $1 WHERE id = $2',
+      [role, id]
+    );
+
+    await registrarLog(
+      req.user.userId,
+      `Alterou o cargo do usuário ID ${id} para ${role}`,
+      'ALTERAR_CARGO_USUARIO',
+      null
+    );
 
     return res.json({ success: true, message: 'Cargo atualizado com sucesso!' });
   } catch (err) {
-    console.error(err);
+    console.error('[PUT /api/admin/usuarios/:id/role]', err);
     return res.status(500).json({ message: 'Erro ao atualizar cargo no banco' });
   }
 });
