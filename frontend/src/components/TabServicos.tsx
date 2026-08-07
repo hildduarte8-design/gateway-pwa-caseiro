@@ -17,9 +17,15 @@ interface TabServicosProps {
   BACKEND_URL: string;
 }
 
+// ============================================================
+// ⚡ CACHE GLOBAL PARA SERVIÇOS
+// ============================================================
+let cacheServicosGlobal: Servico[] | null = null;
+
 export const TabServicos: React.FC<TabServicosProps> = ({ token, onMensagem, BACKEND_URL }) => {
-  const [servicos, setServicos] = useState<Servico[]>([]);
-  const [carregando, setCarregando] = useState(false);
+  // Inicializa direto com o cache se houver, eliminando o atraso visual
+  const [servicos, setServicos] = useState<Servico[]>(cacheServicosGlobal || []);
+  const [carregando, setCarregando] = useState<boolean>(!cacheServicosGlobal);
   const [mostrarFormNovoServico, setMostrarFormNovoServico] = useState(false);
   const [editando, setEditando] = useState<number | null>(null);
   const [servicoExpandido, setServicoExpandido] = useState<number | null>(null);
@@ -30,7 +36,14 @@ export const TabServicos: React.FC<TabServicosProps> = ({ token, onMensagem, BAC
     descricao: '',
   });
 
-  const buscarServicos = async () => {
+  const buscarServicos = async (forcarAtualizacao = false) => {
+    // Se já temos cache e não é um force-refresh, usa o cache silenciosamente
+    if (!forcarAtualizacao && cacheServicosGlobal) {
+      setServicos(cacheServicosGlobal);
+      setCarregando(false);
+      return;
+    }
+
     setCarregando(true);
     try {
       const response = await fetch(`${BACKEND_URL}/api/servicos`, {
@@ -38,7 +51,11 @@ export const TabServicos: React.FC<TabServicosProps> = ({ token, onMensagem, BAC
       });
       if (!response.ok) throw new Error('Erro ao buscar serviços');
       const data = await response.json();
-      setServicos(data.data || []);
+      const listaServicos = data.data || [];
+      
+      // Salva no cache global
+      cacheServicosGlobal = listaServicos;
+      setServicos(listaServicos);
     } catch (err: any) {
       onMensagem({ tipo: 'erro', texto: err.message || 'Erro ao buscar serviços' });
     } finally {
@@ -75,7 +92,12 @@ export const TabServicos: React.FC<TabServicosProps> = ({ token, onMensagem, BAC
       }
 
       const data = await response.json();
-      setServicos([data.data, ...servicos]);
+      const novaLista = [data.data, ...servicos];
+      
+      // Atualiza o cache global
+      cacheServicosGlobal = novaLista;
+      setServicos(novaLista);
+
       setFormServico({ nome: '', preco: '', descricao: '' });
       setMostrarFormNovoServico(false);
       onMensagem({ tipo: 'sucesso', texto: `Serviço "${data.data.nome}" criado com sucesso!` });
@@ -109,7 +131,12 @@ export const TabServicos: React.FC<TabServicosProps> = ({ token, onMensagem, BAC
       }
 
       const data = await response.json();
-      setServicos(servicos.map((s) => (s.id === id ? data.data : s)));
+      const novaLista = servicos.map((s) => (s.id === id ? data.data : s));
+      
+      // Atualiza o cache global
+      cacheServicosGlobal = novaLista;
+      setServicos(novaLista);
+
       setEditando(null);
       setFormServico({ nome: '', preco: '', descricao: '' });
       onMensagem({ tipo: 'sucesso', texto: `Serviço atualizado!` });
@@ -128,7 +155,12 @@ export const TabServicos: React.FC<TabServicosProps> = ({ token, onMensagem, BAC
       const data = await response.json();
       if (!response.ok) throw new Error(data.erro || 'Erro ao deletar serviço');
 
-      setServicos(servicos.filter((s) => s.id !== id));
+      const novaLista = servicos.filter((s) => s.id !== id);
+      
+      // Atualiza o cache global
+      cacheServicosGlobal = novaLista;
+      setServicos(novaLista);
+
       onMensagem({ tipo: 'sucesso', texto: 'Serviço deletado com sucesso!' });
     } catch (err: any) {
       onMensagem({ tipo: 'erro', texto: err.message });
@@ -143,11 +175,16 @@ export const TabServicos: React.FC<TabServicosProps> = ({ token, onMensagem, BAC
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <h2 className="text-2xl font-bold text-gray-900 dark:text-white">⚙️ Serviços</h2>
-        {!mostrarFormNovoServico && editando === null && (
-          <button onClick={() => setMostrarFormNovoServico(true)} className="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-4 py-2 rounded-lg transition">
-            ➕ Adicionar
+        <div className="flex gap-2">
+          <button onClick={() => buscarServicos(true)} className="text-sm font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 transition-colors">
+            🔄 Atualizar
           </button>
-        )}
+          {!mostrarFormNovoServico && editando === null && (
+            <button onClick={() => setMostrarFormNovoServico(true)} className="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-4 py-2 rounded-lg transition">
+              ➕ Adicionar
+            </button>
+          )}
+        </div>
       </div>
 
       {mostrarFormNovoServico && (
@@ -220,14 +257,14 @@ export const TabServicos: React.FC<TabServicosProps> = ({ token, onMensagem, BAC
               </div>
 
               {servicoExpandido === servico.id && (
-  <ListaClientesServico 
-    servicoId={servico.id} 
-    servicoNome={servico.nome}
-    token={token} 
-    BACKEND_URL={BACKEND_URL} 
-    onClose={() => setServicoExpandido(null)}
-  />
-)}
+                <ListaClientesServico 
+                  servicoId={servico.id} 
+                  servicoNome={servico.nome}
+                  token={token} 
+                  BACKEND_URL={BACKEND_URL} 
+                  onClose={() => setServicoExpandido(null)}
+                />
+              )}
             </div>
           ))}
         </div>
