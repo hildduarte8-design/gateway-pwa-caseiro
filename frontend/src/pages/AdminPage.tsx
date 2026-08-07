@@ -224,7 +224,7 @@ export default function AdminPage() {
           <Route path="clientes" element={<ClientesPage token={token || ''} />} />
           <Route path="servicos" element={<TabServicos token={token || ''} onMensagem={(msg: any) => mostrarToast(msg.texto || msg, msg.tipo || 'info')} BACKEND_URL={BACKEND_URL} />} />
           <Route path="financeiro" element={<TabFinanceiro token={token || ''} />} />
-          
+          <Route path="usuarios" element={<TabUsuarios token={token || ''} BACKEND_URL={BACKEND_URL} />} /> {/* 👈 Esta linha é obrigatória aqui */}
           <Route path="auditoria" element={
             <div>
               <div className="mb-6 p-4 bg-slate-50 dark:bg-slate-800/40 border border-gray-100 dark:border-slate-800 rounded-xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
