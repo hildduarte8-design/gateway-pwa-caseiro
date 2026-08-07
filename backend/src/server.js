@@ -41,8 +41,6 @@ const SENDER_EMAIL_DISPLAY = `${NOMINAL_APP_NAME} <onboarding@resend.dev>`;
 // Resend está aqui apenas se precisar usar globalmente (ex: jobs de email)
 const resend = new Resend(process.env.RESEND_API_KEY);
 
-app.use(adminRoutes);
-
 // ============ MIDDLEWARES GLOBAIS ============
 app.set('trust proxy', 1);
 
