@@ -7,7 +7,6 @@ import TabAuditoria from '../components/TabAuditoria'
 import { TabServicos } from '../components/TabServicos'
 import { TabFinanceiro } from '../components/TabFinanceiro'
 import { useToast } from '../contexts/ToastContext'
-import TabUsuarios from '../components/TabUsuarios' // (ou o caminho correto dependendo de onde o arquivo está)
 
 interface AnalyticsStats {
   totalEmitido?: number
