@@ -1,7 +1,13 @@
+// backend/src/middlewares/authMiddleware.js
 import { verificarToken } from '../services/authService.js';
 import { pool } from '../db.js';
 
 export async function autenticar(req, res, next) {
+  // 🚨 CRUCIAL: Libera requisições OPTIONS do CORS imediatamente (evita 401 no preflight)
+  if (req.method === 'OPTIONS') {
+    return next();
+  }
+
   const authHeader = req.headers.authorization;
   if (!authHeader) return res.status(401).json({ erro: 'Token não fornecido.' });
 
@@ -21,9 +27,8 @@ export function exigirGestor(req, res, next) {
   next();
 }
 
-// ✅ CORRIGIDO: tabela logs_auditoria só tem (usuario_id, acao, detalhes) —
-// não existe coluna cliente_id. O clienteId agora é opcional e, se vier,
-// entra dentro do texto de "detalhes" em vez de virar coluna separada.
+// ✅ Tabela logs_auditoria só tem (usuario_id, acao, detalhes) —
+// não existe coluna cliente_id. O clienteId entra dentro do texto de "detalhes".
 export async function registrarLog(usuarioId, acao, detalhes, clienteId = null) {
   try {
     const detalhesFinal = clienteId
