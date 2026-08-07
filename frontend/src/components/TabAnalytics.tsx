@@ -1,6 +1,5 @@
 import { AreaChart, Area, XAxis, YAxis, Tooltip as RechartsTooltip, CartesianGrid, ResponsiveContainer } from 'recharts';
 import { jsPDF } from 'jspdf';
-import 'jspdf-autotable';
 
 interface TabAnalyticsProps {
   dadosGrafico: any[];
@@ -24,12 +23,30 @@ export function TabAnalytics({ dadosGrafico, resumo, transacoes }: TabAnalyticsP
 
   const exportarPDF = () => {
     const doc = new jsPDF();
-    doc.text('Relatório Financeiro', 14, 15);
-    (doc as any).autoTable({
-      head: [['ID', 'Cliente', 'Valor', 'Status', 'Vencimento']],
-      body: transacoes.map(t => [t.id, t.cliente, `R$ ${t.valor}`, t.status, t.vencimento]),
-      startY: 20,
+    
+    // Cabeçalho do PDF
+    doc.setFontSize(16);
+    doc.text('Relatório Financeiro e Analytics', 14, 20);
+    
+    doc.setFontSize(11);
+    doc.text(`Taxa de Churn: ${resumo.churnRate}%`, 14, 30);
+    doc.text(`LTV Médio: R$ ${resumo.ltvMedio}`, 14, 38);
+
+    doc.setFontSize(13);
+    doc.text('Transações Recentes:', 14, 50);
+
+    // Listagem limpa nativa (sem precisar de plugin externo)
+    let y = 60;
+    doc.setFontSize(10);
+    transacoes.forEach((t, index) => {
+      if (y > 270) {
+        doc.addPage();
+        y = 20;
+      }
+      doc.text(`${index + 1}. ID: ${t.id} | Cliente: ${t.cliente} | R$ ${t.valor} | Status: ${t.status} | Venc: ${t.vencimento}`, 14, y);
+      y += 10;
     });
+
     doc.save(`relatorio_${new Date().toLocaleDateString()}.pdf`);
   };
 
@@ -46,8 +63,8 @@ export function TabAnalytics({ dadosGrafico, resumo, transacoes }: TabAnalyticsP
           <p className="text-2xl font-black text-blue-600">R$ {resumo.ltvMedio}</p>
         </div>
         <div className="col-span-2 flex items-center justify-end gap-2">
-          <button onClick={exportarCSV} className="px-4 py-2 text-sm bg-white dark:bg-slate-700 border border-gray-300 dark:border-slate-600 rounded-lg font-semibold hover:bg-gray-50 transition">Exportar CSV</button>
-          <button onClick={exportarPDF} className="px-4 py-2 text-sm bg-indigo-600 text-white rounded-lg font-semibold hover:bg-indigo-700 transition">Exportar PDF</button>
+          <button onClick={exportarCSV} className="px-4 py-2 text-sm bg-white dark:bg-slate-700 border border-gray-300 dark:border-slate-600 rounded-lg font-semibold hover:bg-gray-50 transition cursor-pointer">Exportar CSV</button>
+          <button onClick={exportarPDF} className="px-4 py-2 text-sm bg-indigo-600 text-white rounded-lg font-semibold hover:bg-indigo-700 transition cursor-pointer">Exportar PDF</button>
         </div>
       </div>
 
