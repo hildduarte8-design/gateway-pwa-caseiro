@@ -4,7 +4,7 @@ import ReactDOM from 'react-dom';
 interface TooltipProps {
   content: string;
   children: React.ReactNode;
-  disabled?: boolean; // Se estiver expandido, desativa o balão
+  disabled?: boolean;
 }
 
 export function Tooltip({ content, children, disabled = false }: TooltipProps) {
@@ -18,7 +18,7 @@ export function Tooltip({ content, children, disabled = false }: TooltipProps) {
       const rect = ref.current.getBoundingClientRect();
       setCoords({
         top: rect.top + rect.height / 2,
-        left: rect.right + 10, // 10px de espaçamento à direita do ícone
+        left: rect.right + 10,
       });
       setVisivel(true);
     }
@@ -39,7 +39,7 @@ export function Tooltip({ content, children, disabled = false }: TooltipProps) {
       {visivel && !disabled && ReactDOM.createPortal(
         <div 
           style={{ top: `${coords.top}px`, left: `${coords.left}px`, transform: 'translateY(-50%)' }}
-          className="fixed px-3 py-1.5 bg-slate-900 dark:bg-slate-700 text-white text-xs font-semibold rounded-md shadow-2xl z-[99999] whitespace-nowrap pointer-events-none border border-slate-700/50 animate-in fade-in zoom-in-95 duration-150"
+          className="fixed px-3 py-1.5 bg-gray-900 dark:bg-slate-800 text-white dark:text-gray-100 text-xs font-semibold rounded-md shadow-2xl z-[99999] whitespace-nowrap pointer-events-none border border-gray-700/40 dark:border-slate-700 animate-in fade-in zoom-in-95 duration-150"
         >
           {content}
         </div>,
