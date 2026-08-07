@@ -6,7 +6,7 @@ interface LogAuditoria {
   acao: string
   detalhes: string
   criadoEm?: string      // Padrão frontend (camelCase)
-  criado_em?: string     // Padrão banco de dados (snake_case)
+  criado_em?: string      // Padrão banco de dados (snake_case)
   usuarioEmail?: string | null
 }
 
@@ -15,6 +15,11 @@ interface TabAuditoriaProps {
 }
 
 const BACKEND_URL = import.meta.env.VITE_API_URL || 'http://localhost:3333'
+
+// ============================================================
+// ⚡ CACHE GLOBAL PARA AUDITORIA
+// ============================================================
+let cacheAuditoriaGlobal: LogAuditoria[] | null = null
 
 // Função para formatar a data e hora de forma elegante
 const formatarDataHora = (dataString?: string) => {
@@ -31,14 +36,22 @@ const formatarDataHora = (dataString?: string) => {
 };
 
 export default function TabAuditoria({ token }: TabAuditoriaProps) {
-  const [logs, setLogs] = useState<LogAuditoria[]>([])
-  const [carregandoLogs, setCarregandoLogs] = useState(false)
+  // Inicializa com o cache existente para renderização instantânea
+  const [logs, setLogs] = useState<LogAuditoria[]>(cacheAuditoriaGlobal || [])
+  const [carregandoLogs, setCarregandoLogs] = useState<boolean>(!cacheAuditoriaGlobal)
   const [filtroBusca, setFiltroBusca] = useState('')
   const [paginaAtual, setPaginaAtual] = useState(1)
   const itensPorPagina = 10
 
   // ============ BUSCA DE LOGS ============
-  const buscarLogsAuditoria = async () => {
+  const buscarLogsAuditoria = async (forcarAtualizacao = false) => {
+    // Se já temos cache válido e não foi pedido force-refresh, usa o cache local
+    if (!forcarAtualizacao && cacheAuditoriaGlobal) {
+      setLogs(cacheAuditoriaGlobal)
+      setCarregandoLogs(false)
+      return
+    }
+
     setCarregandoLogs(true)
     try {
       const res = await fetch(`${BACKEND_URL}/api/admin/logs`, {
@@ -46,7 +59,11 @@ export default function TabAuditoria({ token }: TabAuditoriaProps) {
       })
       if (res.ok) {
         const data = await res.json()
-        setLogs(data.data || [])
+        const lista = data.data || []
+        
+        // Atualiza o cache global
+        cacheAuditoriaGlobal = lista
+        setLogs(lista)
       }
     } catch (err) {
       console.error('Erro ao buscar logs:', err)
@@ -76,7 +93,7 @@ export default function TabAuditoria({ token }: TabAuditoriaProps) {
       <div className="flex justify-between items-center mb-4 flex-wrap gap-4">
         <h3 className="text-lg font-bold text-gray-700 dark:text-gray-300">Histórico de Operações</h3>
         <button 
-          onClick={buscarLogsAuditoria} 
+          onClick={() => buscarLogsAuditoria(true)} 
           className="text-xs font-bold text-indigo-600 bg-indigo-50 dark:bg-slate-800 px-3 py-1.5 rounded-lg hover:bg-indigo-100 transition-colors"
         >
           Atualizar
@@ -126,7 +143,7 @@ export default function TabAuditoria({ token }: TabAuditoriaProps) {
                           {formatarDataHora(log.criado_em || log.criadoEm)}
                         </td>
                         
-                        {/* Ação (Agora usando log.detalhes para a etiqueta curta) */}
+                        {/* Ação */}
                         <td className="p-3">
                           <span className={`px-2 py-1 rounded text-xs font-bold whitespace-nowrap ${
                             log.detalhes?.includes('criado') || log.detalhes?.includes('CRIAR') ? 'bg-green-100 text-green-800' :
@@ -139,12 +156,12 @@ export default function TabAuditoria({ token }: TabAuditoriaProps) {
                           </span>
                         </td>
                         
-                        {/* Usuário (Agora receberá o email real do backend) */}
+                        {/* Usuário */}
                         <td className="p-3 text-indigo-600 dark:text-indigo-400 font-bold text-xs">
                           {log.usuarioEmail || 'SISTEMA'}
                         </td>
                         
-                        {/* Descrição (Agora usando log.acao para a frase longa) */}
+                        {/* Descrição */}
                         <td className="p-3 text-xs text-gray-600 dark:text-gray-400">
                           {log.acao}
                         </td>
