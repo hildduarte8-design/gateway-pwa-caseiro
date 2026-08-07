@@ -1,303 +1,111 @@
-import { useState, useRef, useEffect } from 'react'
-import { Link, useLocation } from 'react-router-dom'
-import { useTheme } from '../contexts/ThemeContext'
-import { THEME } from '../config/theme'
+import React, { useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 
 interface SidebarProps {
-  usuarioNome?: string
-  usuarioEmail?: string
-  usuarioFotoUrl?: string
-  isAdmin?: boolean
-  onLogout: () => void
+  onLogout: () => void;
 }
 
-const menuCliente = [
-  { nome: 'Início', rota: '/cliente/inicio', icone: '🏠' },
-  { nome: 'Minhas Faturas', rota: '/cliente/faturas', icone: '📄' },
-  { nome: 'Meu Plano', rota: '/cliente/plano', icone: '📋' },
-  { nome: 'Meu Perfil', rota: '/cliente/perfil', icone: '👤' },
-  { nome: 'Falar com Agência', rota: '/cliente/suporte', icone: '💬' },
-]
+export const Sidebar: React.FC<SidebarProps> = ({ onLogout }) => {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [isOpen, setIsOpen] = useState(false);
 
-export default function Sidebar({
-  usuarioNome = 'Usuário',
-  usuarioEmail = 'user@email.com',
-  usuarioFotoUrl,
-  isAdmin = false,
-  onLogout,
-}: SidebarProps) {
-  const [expandido, setExpandido] = useState(false)
-  const [drawerAberto, setDrawerAberto] = useState(false)
-  const [confirmarSaidaAberto, setConfirmarSaidaAberto] = useState(false)
-  const location = useLocation()
-  const { theme, toggleTheme } = useTheme()
-  const asideRef = useRef<HTMLElement>(null)
+  const isActive = (path: string) => location.pathname.startsWith(path);
 
-  const isAtivo = (rota: string) => location.pathname.startsWith(rota)
-
-  // Clique fora retrai a sidebar DESKTOP
-  useEffect(() => {
-    if (!expandido || drawerAberto) return
-
-    const handleClickFora = (e: MouseEvent) => {
-      if (asideRef.current && !asideRef.current.contains(e.target as Node)) {
-        setExpandido(false)
-      }
-    }
-
-    document.addEventListener('mousedown', handleClickFora)
-    return () => document.removeEventListener('mousedown', handleClickFora)
-  }, [expandido, drawerAberto])
-
-  // Trava o scroll do body enquanto o drawer mobile está aberto
-  useEffect(() => {
-    if (drawerAberto) {
-      document.body.style.overflow = 'hidden'
-    } else {
-      document.body.style.overflow = ''
-    }
-    return () => {
-      document.body.style.overflow = ''
-    }
-  }, [drawerAberto])
-
-  const AvatarCirculo = ({ tamanho = 'w-9 h-9' }: { tamanho?: string }) =>
-    usuarioFotoUrl ? (
-      <img src={usuarioFotoUrl} alt={usuarioNome} className={`${tamanho} rounded-full object-cover flex-shrink-0`} />
-    ) : (
-      <div className={`${tamanho} rounded-full bg-indigo-600 flex items-center justify-center text-white font-bold text-base flex-shrink-0`}>
-        {usuarioNome.charAt(0).toUpperCase()}
-      </div>
-    )
-
-  const criarConteudo = (estaExpandido: boolean, ehMobile: boolean) => {
-    const fecharDrawerSeMobile = () => {
-      if (ehMobile) setDrawerAberto(false)
-    }
-
-    const Label = ({ children, largura = 'max-w-[160px]' }: { children: React.ReactNode; largura?: string }) => (
-      <span
-        className={`overflow-hidden whitespace-nowrap transition-all duration-300 ${
-          estaExpandido ? `${largura} opacity-100 ml-3` : 'max-w-0 opacity-0 ml-0'
-        }`}
-      >
-        {children}
-      </span>
-    )
-
-    return (
-      <div className="flex flex-col h-full overflow-hidden">
-        <div className="flex-1 overflow-y-auto overflow-x-hidden pt-2">
-          {isAdmin ? (
-            <div className="space-y-1 p-2">
-              {/* Painel Admin / Início */}
-              <Link
-                to="/admin"
-                onClick={fecharDrawerSeMobile}
-                className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-all ${
-                  isAtivo('/admin') && !isAtivo('/admin/clientes') && !isAtivo('/admin/servicos') && !isAtivo('/admin/financeiro') && !isAtivo('/admin/auditoria')
-                    ? 'bg-orange-100 dark:bg-orange-900/40 text-orange-700 dark:text-orange-300 font-semibold'
-                    : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
-                }`}
-              >
-                <span className="text-xl">👑</span>
-                <Label><span className="font-semibold text-sm">Painel Admin</span></Label>
-              </Link>
-
-              {/* Clientes */}
-              <Link
-                to="/admin/clientes"
-                onClick={fecharDrawerSeMobile}
-                className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-all ${
-                  isAtivo('/admin/clientes')
-                    ? 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 font-semibold'
-                    : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
-                }`}
-              >
-                <span className="text-xl">👥</span>
-                <Label><span className="font-semibold text-sm">Clientes</span></Label>
-              </Link>
-
-              {/* Serviços */}
-              <Link
-                to="/admin/servicos"
-                onClick={fecharDrawerSeMobile}
-                className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-all ${
-                  isAtivo('/admin/servicos')
-                    ? 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 font-semibold'
-                    : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
-                }`}
-              >
-                <span className="text-xl">⚙️</span>
-                <Label><span className="font-semibold text-sm">Serviços</span></Label>
-              </Link>
-
-              {/* Financeiro / Fiscal */}
-              <Link
-                to="/admin/financeiro"
-                onClick={fecharDrawerSeMobile}
-                className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-all ${
-                  isAtivo('/admin/financeiro')
-                    ? 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 font-semibold'
-                    : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
-                }`}
-              >
-                <span className="text-xl">💰</span>
-                <Label><span className="font-semibold text-sm">Financeiro / Fiscal</span></Label>
-              </Link>
-
-              {/* Auditoria */}
-              <Link
-                to="/admin/auditoria"
-                onClick={fecharDrawerSeMobile}
-                className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-all ${
-                  isAtivo('/admin/auditoria')
-                    ? 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 font-semibold'
-                    : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
-                }`}
-              >
-                <span className="text-xl">📋</span>
-                <Label><span className="font-semibold text-sm">Auditoria</span></Label>
-              </Link>
-            </div>
-          ) : (
-            <nav className="p-2 space-y-1">
-              {menuCliente.map((item) => (
-                <Link
-                  key={item.rota}
-                  to={item.rota}
-                  onClick={fecharDrawerSeMobile}
-                  className={`flex items-center gap-3 px-4 py-3 mx-2 rounded-lg text-sm font-medium transition-all ${
-                    isAtivo(item.rota)
-                      ? 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300'
-                      : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
-                  }`}
-                >
-                  <span className="text-lg">{item.icone}</span>
-                  <Label largura="max-w-[160px]">
-                    <span>{item.nome}</span>
-                  </Label>
-                </Link>
-              ))}
-            </nav>
-          )}
-        </div>
-
-        <div className="border-t border-gray-200 dark:border-slate-700 p-2 space-y-1 flex-shrink-0">
-          <button
-            type="button"
-            onClick={toggleTheme}
-            className="w-full flex items-center gap-3 px-4 py-2 rounded-lg text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800 transition-all"
-          >
-            <span className="text-lg">{theme === 'dark' ? '☀️' : '🌙'}</span>
-            <Label>
-              <span>{theme === 'dark' ? 'Modo Claro' : 'Modo Escuro'}</span>
-            </Label>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setConfirmarSaidaAberto(true)}
-            className="w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-all text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20"
-          >
-            <span className="text-xl">🚪</span>
-            <Label>
-              <span className="font-semibold text-sm">Sair</span>
-            </Label>
-          </button>
-        </div>
-
-        <Link
-          to="/cliente/perfil"
-          onClick={fecharDrawerSeMobile}
-          className="flex items-center gap-3 px-4 py-3 border-t border-gray-200 dark:border-slate-700 hover:bg-gray-100 dark:hover:bg-slate-800 transition-all flex-shrink-0"
-        >
-          <AvatarCirculo tamanho={estaExpandido ? 'w-9 h-9' : 'w-8 h-8'} />
-          <div
-            className={`overflow-hidden text-left transition-all duration-300 ${
-              estaExpandido ? 'max-w-[160px] opacity-100' : 'max-w-0 opacity-0'
-            }`}
-          >
-            <p className="text-sm font-semibold text-gray-900 dark:text-white truncate whitespace-nowrap">{usuarioNome}</p>
-            <p className="text-xs text-gray-500 dark:text-gray-400 truncate whitespace-nowrap">{usuarioEmail}</p>
-          </div>
-        </Link>
-      </div>
-    )
-  }
+  // ============================================================
+  // ✅ NOVO: Navegar pra /admin (AdminPage controla as abas)
+  // ============================================================
+  const goToAdmin = () => {
+    navigate('/admin');
+    setIsOpen(false);
+  };
 
   return (
     <>
+      {/* ============ BOTÃO MENU MOBILE ============ */}
       <button
-        type="button"
-        onClick={() => setDrawerAberto(!drawerAberto)}
-        className="md:hidden fixed top-3 left-3 z-50 p-1.5 rounded-lg text-white hover:opacity-90 transition-opacity"
-        style={{ backgroundColor: THEME.colors.primary }}
+        onClick={() => setIsOpen(!isOpen)}
+        className="fixed top-4 left-4 z-50 p-2 rounded-lg bg-blue-600 text-white md:hidden hover:bg-blue-700"
       >
-        <span className="text-xl">{drawerAberto ? '✕' : '☰'}</span>
+        ☰
       </button>
 
-      <div
-        onClick={() => setDrawerAberto(false)}
-        className={`md:hidden fixed inset-0 bg-black/40 z-30 transition-opacity duration-300 ${
-          drawerAberto ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
-        }`}
-      />
-
-      <div
-        className={`md:hidden fixed left-0 top-0 h-full w-64 bg-white dark:bg-slate-900 border-r border-gray-200 dark:border-slate-800 z-40 overflow-y-auto shadow-lg transition-transform duration-300 ease-in-out pt-14 ${
-          drawerAberto ? 'translate-x-0' : '-translate-x-full'
-        }`}
-      >
-        {criarConteudo(true, true)}
-      </div>
-
-      <aside
-        ref={asideRef}
-        onClick={(e) => {
-          if (!expandido) {
-            const target = e.target as HTMLElement
-            if (target.closest('button, a')) {
-              setExpandido(true)
-            }
-          }
-        }}
-        className={`hidden md:flex flex-col h-full transition-all duration-300 border-r border-gray-200 dark:border-slate-800 bg-white dark:bg-slate-900 ${
-          expandido ? 'w-64' : 'w-20'
-        }`}
-      >
-        {criarConteudo(expandido, false)}
-      </aside>
-
-      {confirmarSaidaAberto && (
-        <div className="fixed inset-0 bg-black/50 z-[60] flex items-center justify-center px-4">
-          <div className="bg-white dark:bg-slate-900 rounded-xl shadow-2xl max-w-sm w-full p-6 space-y-4">
-            <h2 className="text-lg font-bold text-gray-900 dark:text-white">Sair da conta</h2>
-            <p className="text-sm text-gray-600 dark:text-gray-400">
-              Tem certeza que deseja sair? Você precisará fazer login novamente para continuar.
-            </p>
-            <div className="flex gap-3 justify-end pt-2">
-              <button
-                type="button"
-                onClick={() => setConfirmarSaidaAberto(false)}
-                className="px-4 py-2 rounded-lg text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800 transition-all"
-              >
-                Cancelar
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setConfirmarSaidaAberto(false)
-                  onLogout()
-                }}
-                className="px-4 py-2 rounded-lg text-sm font-medium bg-red-600 text-white hover:bg-red-700 transition-all"
-              >
-                Sair
-              </button>
-            </div>
-          </div>
-        </div>
+      {/* ============ OVERLAY MOBILE ============ */}
+      {isOpen && (
+        <div
+          className="fixed inset-0 bg-black/50 z-30 md:hidden"
+          onClick={() => setIsOpen(false)}
+        />
       )}
+
+      {/* ============ SIDEBAR ============ */}
+      <aside
+        className={`fixed left-0 top-0 h-screen w-64 bg-white dark:bg-slate-800 border-r border-gray-200 dark:border-slate-700 transition-transform z-40 ${
+          isOpen ? 'translate-x-0' : '-translate-x-full'
+        } md:static md:translate-x-0`}
+      >
+        {/* Logo */}
+        <div className="p-6 border-b border-gray-200 dark:border-slate-700">
+          <h1 className="text-2xl font-bold text-blue-600 dark:text-blue-400">
+            👑 Gateway Imperial
+          </h1>
+          <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Gestão de Cobranças</p>
+        </div>
+
+        {/* Navegação */}
+        <nav className="p-4 space-y-2">
+          {/* Dashboard do Cliente */}
+          <Link
+            to="/dashboard"
+            onClick={() => setIsOpen(false)}
+            className={`w-full text-left px-4 py-3 rounded-lg font-medium transition ${
+              isActive('/dashboard')
+                ? 'bg-blue-600 text-white'
+                : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-700'
+            }`}
+          >
+            📊 Painel Cliente
+          </Link>
+
+          {/* Administração - UMA PÁGINA COM ABAS */}
+          {/* ✅ REMOVIDAS rotas duplicadas: /admin/clientes, /admin/auditoria, /admin/desativados, /admin/servicos */}
+          <button
+            onClick={goToAdmin}
+            className={`w-full text-left px-4 py-3 rounded-lg font-medium transition ${
+              isActive('/admin')
+                ? 'bg-blue-600 text-white'
+                : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-700'
+            }`}
+          >
+            👑 Painel Admin
+          </button>
+
+          {/* Nota: Dentro de /admin, use os botões de abas para navegar */}
+          {isActive('/admin') && (
+            <div className="ml-4 text-xs text-gray-500 dark:text-gray-400 mt-2 p-2 bg-gray-50 dark:bg-slate-700 rounded">
+              💡 Use os botões de abas na tela para navegar entre Clientes, Auditoria, Serviços, etc.
+            </div>
+          )}
+
+          {/* Divisor */}
+          <hr className="my-4 border-gray-200 dark:border-slate-700" />
+
+          {/* Logout */}
+          <button
+            onClick={onLogout}
+            className="w-full text-left px-4 py-3 rounded-lg font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition"
+          >
+            🚪 Sair
+          </button>
+        </nav>
+
+        {/* Footer */}
+        <div className="absolute bottom-0 left-0 right-0 p-4 border-t border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-900">
+          <p className="text-xs text-gray-500 dark:text-gray-400">
+            v1.0 | Sistema de Cobranças
+          </p>
+        </div>
+      </aside>
     </>
-  )
-}
+  );
+};
