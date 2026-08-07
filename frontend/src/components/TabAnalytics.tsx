@@ -76,7 +76,28 @@ export function TabAnalytics({ dadosGrafico, resumo, transacoes }: TabAnalyticsP
             <CartesianGrid strokeDasharray="3 3" opacity={0.1} />
             <XAxis dataKey="mes" fontSize={12} />
             <YAxis fontSize={12} />
-            <RechartsTooltip contentStyle={{ backgroundColor: '#1e293b', border: 'none', borderRadius: '8px' }} />
+            <RechartsTooltip 
+  contentStyle={{ 
+    backgroundColor: '#0f172a', // Cor sólida (Slate-900)
+    borderColor: '#334155',     // Borda sutil para dar acabamento
+    borderRadius: '8px',
+    boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.3)', // Sombra para flutuar melhor
+    padding: '12px'
+  }}
+  itemStyle={{ 
+    color: '#ffffff',           // Texto dos valores em branco
+    fontWeight: '700',
+    fontSize: '13px'
+  }}
+  labelStyle={{ 
+    color: '#94a3b8',           // Texto da data/label em cinza claro
+    fontSize: '11px', 
+    marginBottom: '4px',
+    textTransform: 'uppercase',
+    letterSpacing: '0.05em'
+  }}
+  formatter={(value: any) => [`R$ ${Number(value).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`, 'Valor']}
+/>
             <Area type="monotone" dataKey="real" stroke="#6366f1" fill="#6366f1" fillOpacity={0.2} />
             <Area type="monotone" dataKey="projecao" stroke="#10b981" fill="#10b981" fillOpacity={0.2} />
           </AreaChart>
