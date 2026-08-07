@@ -8,6 +8,7 @@ interface SidebarProps {
   usuarioEmail?: string
   usuarioFotoUrl?: string
   isAdmin?: boolean
+  usuarioRole?: string // ✅ Novo campo para sabermos o cargo exato
   onLogout: () => void
 }
 
@@ -24,6 +25,7 @@ export default function Sidebar({
   usuarioEmail = 'user@email.com',
   usuarioFotoUrl,
   isAdmin = false,
+  usuarioRole,
   onLogout,
 }: SidebarProps) {
   const [expandido, setExpandido] = useState(false)
@@ -34,6 +36,9 @@ export default function Sidebar({
   const asideRef = useRef<HTMLElement>(null)
 
   const isAtivo = (rota: string) => location.pathname.startsWith(rota)
+
+  // Verifica se é superuser (admin ou gestor) para mostrar a aba de equipe
+  const ehSuperUser = isAdmin || usuarioRole === 'admin' || usuarioRole === 'gestor'
 
   // Clique fora retrai a sidebar DESKTOP
   useEffect(() => {
@@ -95,7 +100,7 @@ export default function Sidebar({
                 to="/admin"
                 onClick={fecharDrawerSeMobile}
                 className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-all ${
-                  isAtivo('/admin') && !isAtivo('/admin/clientes') && !isAtivo('/admin/servicos') && !isAtivo('/admin/financeiro') && !isAtivo('/admin/auditoria')
+                  location.pathname === '/admin' || location.pathname === '/admin/' || location.pathname === '/admin/dashboard'
                     ? 'bg-orange-100 dark:bg-orange-900/40 text-orange-700 dark:text-orange-300 font-semibold'
                     : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
                 }`}
@@ -159,6 +164,22 @@ export default function Sidebar({
                 <span className="text-xl">📋</span>
                 <Label><span className="font-semibold text-sm">Auditoria</span></Label>
               </Link>
+
+              {/* ✅ NOVA ABA: Equipe & Permissões (Apenas para Superuser) */}
+              {ehSuperUser && (
+                <Link
+                  to="/admin/usuarios"
+                  onClick={fecharDrawerSeMobile}
+                  className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-all ${
+                    isAtivo('/admin/usuarios')
+                      ? 'bg-purple-100 dark:bg-purple-900/40 text-purple-700 dark:text-purple-300 font-semibold'
+                      : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
+                  }`}
+                >
+                  <span className="text-xl">🛡️</span>
+                  <Label><span className="font-semibold text-sm">Equipe & Permissões</span></Label>
+                </Link>
+              )}
             </div>
           ) : (
             <nav className="p-2 space-y-1">
