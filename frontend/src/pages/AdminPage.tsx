@@ -6,6 +6,7 @@ import ClientesPage from './ClientesPage'
 import TabAuditoria from '../components/TabAuditoria'
 import { TabServicos } from '../components/TabServicos'
 import { TabFinanceiro } from '../components/TabFinanceiro'
+import TabUsuarios from '../components/TabUsuarios' // ✅ Importação corrigida aqui
 import { useToast } from '../contexts/ToastContext'
 
 interface AnalyticsStats {
@@ -38,7 +39,6 @@ export default function AdminPage() {
   const analyticsCache = useRef<{ data: AnalyticsStats; timestamp: number } | null>(null)
 
   const buscarAnalytics = async () => {
-    // Se já temos dados em cache com menos de 5 minutos, usa o cache instantaneamente
     if (analyticsCache.current && Date.now() - analyticsCache.current.timestamp < 5 * 60 * 1000) {
       setStats(analyticsCache.current.data)
       return
@@ -56,7 +56,6 @@ export default function AdminPage() {
           totalEmitido: 0, totalRecebido: 0, percentualRecebido: 0, taxaInadimplencia: 0
         }
         
-        // Salva no cache local
         analyticsCache.current = { data: resolvedStats, timestamp: Date.now() }
         setStats(resolvedStats)
       }
@@ -104,7 +103,6 @@ export default function AdminPage() {
           {/* VISÃO GERAL (DASHBOARD) */}
           <Route path="dashboard" element={
             <div className="space-y-6">
-              {/* Cabeçalho da Seção */}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-gray-100 dark:border-slate-800 pb-4">
                 <div>
                   <h2 className="text-xl font-extrabold text-gray-900 dark:text-white tracking-tight flex items-center gap-2">
@@ -119,14 +117,12 @@ export default function AdminPage() {
                 </span>
               </div>
 
-              {/* CARD DE DESEMPENHO FINANCEIRO */}
               <div className="p-5 md:p-6 bg-slate-50/60 dark:bg-slate-800/30 border border-gray-100 dark:border-slate-800/80 rounded-2xl shadow-sm">
                 <h3 className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider mb-4">
                   Indicadores de Arrecadação
                 </h3>
                 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
-                  {/* Card 1 */}
                   <div className="bg-white dark:bg-slate-800/80 p-4 rounded-xl shadow-xs border border-gray-100 dark:border-slate-700/50 relative overflow-hidden group hover:border-indigo-200 transition-all">
                     <div className="absolute top-0 left-0 w-1 h-full bg-blue-500"></div>
                     <p className="text-xs text-gray-500 dark:text-gray-400 font-medium mb-1">Faturamento Emitido</p>
@@ -135,7 +131,6 @@ export default function AdminPage() {
                     </p>
                   </div>
 
-                  {/* Card 2 */}
                   <div className="bg-white dark:bg-slate-800/80 p-4 rounded-xl shadow-xs border border-gray-100 dark:border-slate-700/50 relative overflow-hidden group hover:border-emerald-200 transition-all">
                     <div className="absolute top-0 left-0 w-1 h-full bg-emerald-500"></div>
                     <p className="text-xs text-gray-500 dark:text-gray-400 font-medium mb-1">Total Recebido</p>
@@ -144,7 +139,6 @@ export default function AdminPage() {
                     </p>
                   </div>
 
-                  {/* Card 3 */}
                   <div className="bg-white dark:bg-slate-800/80 p-4 rounded-xl shadow-xs border border-gray-100 dark:border-slate-700/50 relative overflow-hidden group hover:border-red-200 transition-all">
                     <div className="absolute top-0 left-0 w-1 h-full bg-red-500"></div>
                     <p className="text-xs text-gray-500 dark:text-gray-400 font-medium mb-1">Taxa de Inadimplência</p>
@@ -154,7 +148,6 @@ export default function AdminPage() {
                   </div>
                 </div>
 
-                {/* Barra de Progresso */}
                 <div className="bg-white dark:bg-slate-800/50 p-4 rounded-xl border border-gray-100 dark:border-slate-700/50">
                   <div className="flex justify-between items-center text-xs font-bold text-gray-600 dark:text-gray-300 mb-2">
                     <span>Progresso de Arrecadação Geral</span>
@@ -171,12 +164,11 @@ export default function AdminPage() {
                 </div>
               </div>
 
-              {/* SEÇÃO DE AÇÕES RÁPIDAS (ATALHOS DE PRODUTIVIDADE) */}
               <div>
                 <h3 className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider mb-3">
                   Ações Rápidas
                 </h3>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
                   <Link
                     to="/admin/clientes"
                     className="flex items-center gap-3 p-4 bg-white dark:bg-slate-800/60 border border-gray-100 dark:border-slate-800 rounded-xl hover:border-indigo-500/30 hover:bg-indigo-50/30 dark:hover:bg-slate-800 transition-all group shadow-xs"
@@ -215,16 +207,30 @@ export default function AdminPage() {
                       <p className="text-xs text-gray-500 dark:text-gray-400">Faturas e relatórios fiscais</p>
                     </div>
                   </Link>
+
+                  <Link
+                    to="/admin/usuarios"
+                    className="flex items-center gap-3 p-4 bg-white dark:bg-slate-800/60 border border-gray-100 dark:border-slate-800 rounded-xl hover:border-indigo-500/30 hover:bg-indigo-50/30 dark:hover:bg-slate-800 transition-all group shadow-xs"
+                  >
+                    <div className="w-10 h-10 rounded-lg bg-purple-50 dark:bg-purple-950/50 flex items-center justify-center text-purple-600 dark:text-purple-400 group-hover:scale-110 transition-transform">
+                      🛡️
+                    </div>
+                    <div>
+                      <p className="text-sm font-bold text-gray-800 dark:text-white">Equipe & Permissões</p>
+                      <p className="text-xs text-gray-500 dark:text-gray-400">Cargos e acessos do sistema</p>
+                    </div>
+                  </Link>
                 </div>
               </div>
             </div>
           } />
 
-          {/* ROTA PRINCIPAL DE CLIENTES CONTENDO AS ABAS INTERNAS */}
+          {/* ROTAS DO ADMIN */}
           <Route path="clientes" element={<ClientesPage token={token || ''} />} />
           <Route path="servicos" element={<TabServicos token={token || ''} onMensagem={(msg: any) => mostrarToast(msg.texto || msg, msg.tipo || 'info')} BACKEND_URL={BACKEND_URL} />} />
           <Route path="financeiro" element={<TabFinanceiro token={token || ''} />} />
-          <Route path="usuarios" element={<TabUsuarios token={token || ''} BACKEND_URL={BACKEND_URL} />} /> {/* 👈 Esta linha é obrigatória aqui */}
+          <Route path="usuarios" element={<TabUsuarios token={token || ''} BACKEND_URL={BACKEND_URL} />} />
+          
           <Route path="auditoria" element={
             <div>
               <div className="mb-6 p-4 bg-slate-50 dark:bg-slate-800/40 border border-gray-100 dark:border-slate-800 rounded-xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
