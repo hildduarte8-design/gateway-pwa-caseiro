@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import EmptyState from './EmptyState'
 import ModalReativarAssinatura from './ModalReativarAssinatura'
 import { ModalConfirmaExpurgo } from './ModalConfirmaExpurgo'
@@ -27,22 +27,20 @@ const BACKEND_URL = import.meta.env.VITE_API_URL || 'http://localhost:3333'
 let cacheDesativadosGlobal: ClienteAdmin[] | null = null
 
 export default function TabDesativados({ token, onMensagem, onUpdateAnalytics }: TabDesativadosProps) {
-  // Inicializa com o cache existente para evitar tela de carregamento na troca de abas
   const [clientesDesativados, setClientesDesativados] = useState<ClienteAdmin[]>(cacheDesativadosGlobal || [])
   const [carregandoDesativados, setCarregandoDesativados] = useState<boolean>(!cacheDesativadosGlobal)
+  
+  // Filtros e Paginação
   const [filtroBusca, setFiltroBusca] = useState('')
   const [paginaAtual, setPaginaAtual] = useState(1)
-  const itensPorPagina = 5
+  const [itensPorPagina, setItensPorPagina] = useState(10)
 
-  // Cliente selecionado pra reativar (abre o modal)
+  // Modais
   const [clienteParaReativar, setClienteParaReativar] = useState<ClienteAdmin | null>(null)
-  
-  // Cliente selecionado para expurgo permanente (LGPD)
   const [clienteParaExpurgar, setClienteParaExpurgar] = useState<number | null>(null)
 
   // ============ BUSCA DE DESATIVADOS ============
   const buscarClientesDesativados = async (forcarAtualizacao = false) => {
-    // Se já temos cache válido e não foi pedido force-refresh, usa o cache local
     if (!forcarAtualizacao && cacheDesativadosGlobal) {
       setClientesDesativados(cacheDesativadosGlobal)
       setCarregandoDesativados(false)
@@ -58,7 +56,6 @@ export default function TabDesativados({ token, onMensagem, onUpdateAnalytics }:
         const data = await res.json()
         const lista = data.data || []
         
-        // Atualiza o cache global
         cacheDesativadosGlobal = lista
         setClientesDesativados(lista)
       }
@@ -76,123 +73,176 @@ export default function TabDesativados({ token, onMensagem, onUpdateAnalytics }:
   // ============ APÓS REATIVAR COM SUCESSO ============
   const handleReativarSucesso = async () => {
     onMensagem({ tipo: 'sucesso', texto: `Cliente reativado com sucesso!` })
-    cacheDesativadosGlobal = null // Invalida o cache para recarregar atualizado
+    cacheDesativadosGlobal = null
     await buscarClientesDesativados(true)
     onUpdateAnalytics()
   }
 
-  // ============ FILTRO E PAGINAÇÃO ============
-  const clientesFiltrados = clientesDesativados.filter((c) =>
-    c.nome.toLowerCase().includes(filtroBusca.toLowerCase()) ||
-    (c.email && c.email.toLowerCase().includes(filtroBusca.toLowerCase())) ||
-    c.telefone.includes(filtroBusca)
-  )
+  // ============ FILTRO E PAGINAÇÃO MEMOIZADA ============
+  const clientesFiltrados = useMemo(() => {
+    return clientesDesativados.filter((c) =>
+      c.nome.toLowerCase().includes(filtroBusca.toLowerCase()) ||
+      (c.email && c.email.toLowerCase().includes(filtroBusca.toLowerCase())) ||
+      c.telefone.includes(filtroBusca)
+    )
+  }, [clientesDesativados, filtroBusca])
+
   const totalPaginas = Math.ceil(clientesFiltrados.length / itensPorPagina) || 1
-  const clientesPaginados = clientesFiltrados.slice(
-    (paginaAtual - 1) * itensPorPagina,
-    paginaAtual * itensPorPagina
-  )
+  const indexInicio = (paginaAtual - 1) * itensPorPagina
+  const clientesPaginados = clientesFiltrados.slice(indexInicio, indexInicio + itensPorPagina)
+
+  useEffect(() => { setPaginaAtual(1) }, [filtroBusca, itensPorPagina])
 
   return (
-    <div className="mt-4">
-      <div className="flex justify-between items-center mb-4 flex-wrap gap-4">
-        <h3 className="text-lg font-bold text-gray-700 dark:text-gray-300">Clientes Desativados</h3>
+    <div className="space-y-6">
+      {/* Cabeçalho */}
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div>
+          <h3 className="text-lg font-bold text-gray-900 dark:text-white flex items-center gap-2">
+            🚫 Clientes Desativados
+          </h3>
+          <p className="text-sm text-gray-500 dark:text-gray-400">
+            Histórico de contas canceladas. Reative assinaturas ou aplique o expurgo LGPD.
+          </p>
+        </div>
+        
         <button 
           onClick={() => buscarClientesDesativados(true)} 
-          className="text-xs font-bold text-indigo-600 bg-indigo-50 dark:bg-slate-800 px-3 py-1.5 rounded-lg hover:bg-indigo-100 transition-colors"
+          disabled={carregandoDesativados} 
+          className="flex items-center gap-2 px-4 py-2 bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-lg text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-slate-700/50 transition-colors shadow-sm disabled:opacity-50"
         >
-          Atualizar
+          {carregandoDesativados ? '⏳...' : '🔄 Atualizar'}
         </button>
       </div>
 
-      {carregandoDesativados ? (
-        <p className="text-gray-500">Carregando...</p>
-      ) : clientesDesativados.length === 0 ? (
-        <EmptyState icone="✅" titulo="Nenhum cliente desativado" subtitulo="Clientes removidos aparecerão aqui." />
-      ) : (
-        <>
-          {/* ============ BARRA DE BUSCA ============ */}
-          <div className="mb-6">
-            <input
-              type="text"
-              placeholder="Buscar por nome, email ou telefone..."
-              className="w-full px-4 py-3 bg-gray-50 dark:bg-slate-800 border-2 border-gray-200 dark:border-slate-700 rounded-lg text-sm focus:border-indigo-500 outline-none transition-all text-gray-900 dark:text-white"
-              value={filtroBusca}
-              onChange={(e) => {
-                setFiltroBusca(e.target.value)
-                setPaginaAtual(1)
-              }}
-            />
+      {/* Barra de Ferramentas (Toolbar) */}
+      <div className="flex flex-col sm:flex-row justify-between items-center gap-4 bg-white dark:bg-slate-800 p-4 border border-gray-100 dark:border-slate-700 rounded-xl shadow-sm">
+        <div className="w-full sm:w-96 relative">
+          <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+            <span className="text-gray-400">🔍</span>
           </div>
+          <input
+            type="text"
+            placeholder="Buscar por nome, email ou telefone..."
+            className="w-full pl-10 pr-4 py-2 bg-gray-50 dark:bg-slate-900 border border-gray-200 dark:border-slate-600 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all text-gray-900 dark:text-white"
+            value={filtroBusca}
+            onChange={(e) => setFiltroBusca(e.target.value)}
+          />
+        </div>
 
-          {/* ============ LISTAGEM ============ */}
-          {clientesFiltrados.length === 0 ? (
-            <EmptyState icone="🔍" titulo="Nenhum encontrado" subtitulo="Tente outro termo." />
-          ) : (
-            <>
-              <div className="space-y-4">
-                {clientesPaginados.map((cliente) => (
-                  <div key={cliente.id} className="border-2 border-gray-100 dark:border-slate-800 rounded-lg p-4 bg-gray-50 dark:bg-slate-800/40">
-                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400 w-full sm:w-auto">
+          <span>Mostrar:</span>
+          <select 
+            value={itensPorPagina} 
+            onChange={(e) => setItensPorPagina(Number(e.target.value))} 
+            className="bg-gray-50 dark:bg-slate-900 border border-gray-200 dark:border-slate-600 rounded-lg p-1.5 focus:ring-indigo-500 outline-none cursor-pointer"
+          >
+            <option value={10}>10</option>
+            <option value={30}>30</option>
+            <option value={50}>50</option>
+          </select>
+        </div>
+      </div>
+
+      {/* Tabela Padrão Ouro */}
+      <div className="bg-white dark:bg-slate-800 border border-gray-100 dark:border-slate-700 rounded-xl overflow-hidden shadow-sm">
+        <div className="overflow-x-auto min-h-[300px]">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="bg-slate-50 dark:bg-slate-800/50 border-b border-gray-200 dark:border-slate-700">
+                <th className="p-4 text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Cliente</th>
+                <th className="p-4 text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Contato</th>
+                <th className="p-4 text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Serviço / Desativação</th>
+                <th className="p-4 text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider text-right">Ações</th>
+              </tr>
+            </thead>
+            <tbody>
+              {carregandoDesativados ? (
+                <tr>
+                  <td colSpan={4} className="p-8 text-center text-gray-500">Carregando histórico...</td>
+                </tr>
+              ) : clientesPaginados.length === 0 ? (
+                <tr>
+                  <td colSpan={4} className="p-8">
+                    <EmptyState icone={filtroBusca ? "🔍" : "✅"} titulo={filtroBusca ? "Nenhum encontrado" : "Nenhum cliente desativado"} subtitulo={filtroBusca ? "Tente outro termo." : "Clientes removidos aparecerão aqui."} />
+                  </td>
+                </tr>
+              ) : (
+                clientesPaginados.map((cliente) => (
+                  <tr key={cliente.id} className="border-b border-gray-200 dark:border-slate-700/50 hover:bg-gray-50 dark:hover:bg-slate-700/30 transition-colors group">
+                    
+                    {/* Coluna Cliente */}
+                    <td className="p-4">
                       <div>
-                        <p className="font-bold text-gray-800 dark:text-white">{cliente.nome}</p>
-                        <p className="text-sm text-gray-500">{cliente.email}</p>
-                        <div className="text-xs text-gray-600 dark:text-gray-400 mt-1">
-                          <span>{cliente.telefone || '—'}</span>
-                          <span className="ml-4">{cliente.servicoContratado || '—'}</span>
-                          {cliente.deletadoEm && (
-                            <span className="ml-4 text-red-500 dark:text-red-400">
-                              Desativado em {new Date(cliente.deletadoEm).toLocaleDateString('pt-BR')}
-                            </span>
-                          )}
-                        </div>
+                        <p className="font-bold text-gray-900 dark:text-white text-sm">{cliente.nome}</p>
+                        <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">ID: #{cliente.id}</p>
                       </div>
-                      <div className="flex gap-2 flex-wrap">
+                    </td>
+
+                    {/* Coluna Contato */}
+                    <td className="p-4">
+                      <p className="text-sm font-medium text-gray-700 dark:text-gray-300">{cliente.telefone || 'Sem telefone'}</p>
+                      {cliente.email && <p className="text-xs text-gray-500 dark:text-gray-400">{cliente.email}</p>}
+                    </td>
+
+                    {/* Coluna Serviço / Desativação */}
+                    <td className="p-4">
+                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-700 dark:bg-slate-700 dark:text-gray-300 border border-gray-200 dark:border-slate-600">
+                        {cliente.servicoContratado || 'Nenhum'}
+                      </span>
+                      {cliente.deletadoEm && (
+                        <p className="text-xs text-red-600 dark:text-red-400 mt-1.5 flex items-center gap-1 font-medium">
+                          🛑 Desativado em {new Date(cliente.deletadoEm).toLocaleDateString('pt-BR')}
+                        </p>
+                      )}
+                    </td>
+
+                    {/* Coluna Ações */}
+                    <td className="p-4 text-right">
+                      <div className="flex items-center justify-end gap-2">
                         <button
                           onClick={() => setClienteParaReativar(cliente)}
-                          className="bg-green-50 text-green-700 text-xs font-semibold px-3 py-2 rounded-lg hover:bg-green-100 transition-colors"
+                          className="px-3 py-1.5 text-xs font-bold bg-emerald-50 text-emerald-700 rounded-lg hover:bg-emerald-100 dark:bg-emerald-900/30 dark:text-emerald-400 dark:hover:bg-emerald-900/50 transition-colors border border-emerald-100 dark:border-emerald-800/50"
                         >
                           ↩️ Reativar
                         </button>
                         <button
                           onClick={() => setClienteParaExpurgar(cliente.id)}
-                          className="bg-red-50 text-red-700 text-xs font-semibold px-3 py-2 rounded-lg hover:bg-red-100 transition-colors"
                           title="LGPD C-02: Deletar permanentemente"
+                          className="px-3 py-1.5 text-xs font-bold bg-red-50 text-red-700 rounded-lg hover:bg-red-100 dark:bg-red-900/30 dark:text-red-400 dark:hover:bg-red-900/50 transition-colors border border-red-100 dark:border-red-800/50"
                         >
-                          🗑️ Excluir: LGPD
+                          🗑️ Excluir
                         </button>
                       </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              {/* ============ PAGINAÇÃO ============ */}
-              {totalPaginas > 1 && (
-                <div className="flex justify-center gap-3 mt-8">
-                  <button 
-                    disabled={paginaAtual === 1} 
-                    onClick={() => setPaginaAtual((p) => p - 1)} 
-                    className="px-4 py-2 bg-indigo-50 text-indigo-600 rounded-lg disabled:opacity-50 hover:bg-indigo-100 transition-colors"
-                  >
-                    Anterior
-                  </button>
-                  <span className="text-sm font-bold text-gray-600">
-                    Pág {paginaAtual} de {totalPaginas}
-                  </span>
-                  <button 
-                    disabled={paginaAtual === totalPaginas} 
-                    onClick={() => setPaginaAtual((p) => p + 1)} 
-                    className="px-4 py-2 bg-indigo-50 text-indigo-600 rounded-lg disabled:opacity-50 hover:bg-indigo-100 transition-colors"
-                  >
-                    Próxima
-                  </button>
-                </div>
+                    </td>
+                  </tr>
+                ))
               )}
-            </>
-          )}
-        </>
-      )}
+            </tbody>
+          </table>
+        </div>
+
+        {/* Rodapé da Paginação */}
+        {totalPaginas > 0 && (
+          <div className="flex flex-col sm:flex-row justify-between items-center p-4 border-t border-gray-200 dark:border-slate-700 bg-gray-50/50 dark:bg-slate-800/50 gap-4">
+            <span className="text-sm text-gray-600 dark:text-gray-400">
+              Mostrando <span className="font-bold text-gray-900 dark:text-white">{clientesFiltrados.length === 0 ? 0 : indexInicio + 1}</span> até <span className="font-bold text-gray-900 dark:text-white">{Math.min(indexInicio + itensPorPagina, clientesFiltrados.length)}</span> de <span className="font-bold text-gray-900 dark:text-white">{clientesFiltrados.length}</span> registros
+            </span>
+            
+            <div className="flex items-center gap-2">
+              <button onClick={() => setPaginaAtual(prev => Math.max(prev - 1, 1))} disabled={paginaAtual === 1} className="px-3 py-1.5 rounded-lg border border-gray-200 dark:border-slate-600 text-sm font-medium hover:bg-white dark:hover:bg-slate-700 disabled:opacity-50 transition-colors text-gray-700 dark:text-gray-300 shadow-sm">
+                Anterior
+              </button>
+              <span className="text-sm font-medium text-gray-600 dark:text-gray-400 px-2">
+                Página {paginaAtual} de {totalPaginas}
+              </span>
+              <button onClick={() => setPaginaAtual(prev => Math.min(prev + 1, totalPaginas))} disabled={paginaAtual === totalPaginas} className="px-3 py-1.5 rounded-lg border border-gray-200 dark:border-slate-600 text-sm font-medium hover:bg-white dark:hover:bg-slate-700 disabled:opacity-50 transition-colors text-gray-700 dark:text-gray-300 shadow-sm">
+                Próxima
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
 
       {/* ============ MODAL: REATIVAR COM NOVO DIA ============ */}
       {clienteParaReativar && (
@@ -217,7 +267,7 @@ export default function TabDesativados({ token, onMensagem, onUpdateAnalytics }:
           onClose={() => setClienteParaExpurgar(null)}
           onExpurgoCompleto={() => {
             setClienteParaExpurgar(null);
-            cacheDesativadosGlobal = null; // Invalida o cache após expurgar
+            cacheDesativadosGlobal = null; 
             buscarClientesDesativados(true);
             onUpdateAnalytics();
           }}
