@@ -27,6 +27,8 @@
     "express-rate-limit": "^7.1.5",
     "file-type": "^22.0.1",
     "helmet": "^8.2.0",
+    "jspdf": "^4.2.1",
+    "jspdf-autotable": "^5.0.8",
     "multer": "^2.2.0",
     "pg": "^8.11.3",
     "recharts": "^3.10.1",
