@@ -1,4 +1,5 @@
 // backend/src/routes/adminRoutes.js
+import express from 'express';
 import { expurgarLogsManual } from '../services/cronService.js';
 import express from 'express';
 import crypto from 'crypto';
@@ -541,13 +542,11 @@ router.post('/clientes/:id/registrar-visualizacao-cpf', async (req, res) => {
 });
 
 // ============ GESTÃO DE USUÁRIOS ============
-// 1. ROTA PARA LISTAR USUÁRIOS
-app.get('/api/admin/usuarios', autenticar, verificarAdmin, async (req, res) => {
+// 1. ROTA PARA LISTAR USUÁRIOS (Corrigido para 'router')
+router.get('/api/admin/usuarios', autenticar, verificarAdmin, async (req, res) => {
   try {
-    // Substitua 'db.usuarios' pela forma como você acessa seu banco
-    const usuarios = await db.usuarios.findMany({
-        select: { id: true, nome: true, email: true, role: true }
-    });
+    // Exemplo de consulta (ajuste conforme seu ORM/Knex/Prisma)
+    const usuarios = await db('usuarios').select('id', 'nome', 'email', 'role', 'ativo');
     
     return res.json({ success: true, data: usuarios });
   } catch (err) {
@@ -556,26 +555,18 @@ app.get('/api/admin/usuarios', autenticar, verificarAdmin, async (req, res) => {
   }
 });
 
-// 2. ROTA PARA ALTERAR O CARGO (ROLE)
-app.put('/api/admin/usuarios/:id/role', autenticar, verificarAdmin, async (req, res) => {
+// 2. ROTA PARA ALTERAR O CARGO (CORRIGIDO PARA 'router')
+router.put('/api/admin/usuarios/:id/role', autenticar, verificarAdmin, async (req, res) => {
   try {
     const { id } = req.params;
     const { role } = req.body;
 
-    // Validação de segurança básica
     const rolesPermitidos = ['admin', 'gestor', 'suporte', 'financeiro'];
     if (!rolesPermitidos.includes(role)) {
-        return res.status(400).json({ message: 'Cargo inválido!' });
+      return res.status(400).json({ message: 'Cargo inválido!' });
     }
 
-    // Atualiza no banco
-    await db.usuarios.update({
-        where: { id: Number(id) },
-        data: { role: role }
-    });
-
-    // Opcional: Registrar isso na Auditoria (ótima prática!)
-    await registrarAuditoria(req.user.id, `Alterou cargo do usuário ${id} para ${role}`);
+    await db('usuarios').where({ id }).update({ role });
 
     return res.json({ success: true, message: 'Cargo atualizado com sucesso!' });
   } catch (err) {
