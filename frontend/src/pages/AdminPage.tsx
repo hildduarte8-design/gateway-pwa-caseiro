@@ -9,73 +9,30 @@ interface AdminPageProps {
 }
 
 // ============================================================
-// ✅ CACHE: Estrutura pra armazenar dados
+// Variável de ambiente necessária para a TabServicos
 // ============================================================
-interface CacheData {
-  data: any[];
-  timestamp: number;
-  ttl: number;
-}
-
-interface CacheStore {
-  clientes: CacheData | null;
-  desativados: CacheData | null;
-  auditoria: CacheData | null;
-  servicos: CacheData | null;
-}
+const BACKEND_URL = import.meta.env.VITE_API_URL || 'http://localhost:3333';
 
 export const AdminPage: React.FC<AdminPageProps> = ({ token }) => {
   const [state, setState] = useState<'clientes' | 'auditoria' | 'desativados' | 'servicos'>('clientes');
   const [mensagem, setMensagem] = useState('');
   const [tipoMensagem, setTipoMensagem] = useState<'sucesso' | 'erro' | 'info'>('info');
 
-  const [cache, setCache] = useState<CacheStore>({
-    clientes: null,
-    desativados: null,
-    auditoria: null,
-    servicos: null,
-  });
-
-  const isCacheValid = useCallback((cacheData: CacheData | null, ttlMinutos: number = 10): boolean => {
-    if (!cacheData) return false;
-    const agora = Date.now();
-    const ttlMs = ttlMinutos * 60 * 1000;
-    return agora - cacheData.timestamp < ttlMs;
-  }, []);
-
-  const fetchComCache = useCallback(
-    async (endpoint: string, cacheKey: keyof CacheStore, ttlMinutos: number = 10) => {
-      if (isCacheValid(cache[cacheKey], ttlMinutos)) {
-        return cache[cacheKey]?.data;
-      }
-      try {
-        const response = await fetch(endpoint, {
-          headers: { Authorization: `Bearer ${token || ''}` },
-        });
-        if (!response.ok) throw new Error(`Erro: ${response.status}`);
-        const result = await response.json();
-        const data = result.data || [];
-        setCache((prev) => ({
-          ...prev,
-          [cacheKey]: { data, timestamp: Date.now(), ttl: ttlMinutos * 60 * 1000 },
-        }));
-        return data;
-      } catch (erro: any) {
-        onMensagem(`Erro ao carregar dados`, 'erro');
-        return [];
-      }
-    },
-    [cache, isCacheValid, token]
-  );
-
+  // ============================================================
+  // Callback para mensagens globais
+  // ============================================================
   const onMensagem = useCallback((msg: string, tipo: 'sucesso' | 'erro' | 'info' = 'info') => {
     setMensagem(msg);
     setTipoMensagem(tipo);
     setTimeout(() => setMensagem(''), 3000);
   }, []);
 
-  const invalidarCache = useCallback((chave: keyof CacheStore) => {
-    setCache((prev) => ({ ...prev, [chave]: null }));
+  // ============================================================
+  // Callback exigido pelas abas para atualizar o Analytics
+  // ============================================================
+  const handleUpdateAnalytics = useCallback(() => {
+    // Pode ficar vazio, serve apenas para satisfazer a tipagem das abas
+    console.log('Analytics atualizado');
   }, []);
 
   return (
@@ -159,16 +116,20 @@ export const AdminPage: React.FC<AdminPageProps> = ({ token }) => {
       {/* ============ CONTEÚDO ============ */}
       <div className="max-w-7xl mx-auto">
         
-        {/* TAB: CLIENTES (Removido os props que a interface não aceita) */}
+        {/* TAB: CLIENTES */}
         {state === 'clientes' && (
-          <TabClientes token={token || ''} />
+          <TabClientes 
+            token={token || ''} 
+            onUpdateAnalytics={handleUpdateAnalytics}
+          />
         )}
 
-        {/* TAB: DESATIVADOS (Ajustado o formato da mensagem para o objeto que ele espera) */}
+        {/* TAB: DESATIVADOS */}
         {state === 'desativados' && (
           <TabDesativados 
             token={token || ''} 
             onMensagem={(msg: { tipo: 'erro' | 'sucesso'; texto: string }) => onMensagem(msg.texto, msg.tipo)}
+            onUpdateAnalytics={handleUpdateAnalytics}
           />
         )}
 
@@ -177,11 +138,12 @@ export const AdminPage: React.FC<AdminPageProps> = ({ token }) => {
           <TabAuditoria token={token || ''} />
         )}
 
-        {/* TAB: SERVIÇOS (Idem ao desativados) */}
+        {/* TAB: SERVIÇOS */}
         {state === 'servicos' && (
           <TabServicos 
             token={token || ''} 
             onMensagem={(msg: any) => onMensagem(msg.texto || msg, msg.tipo || 'info')}
+            BACKEND_URL={BACKEND_URL}
           />
         )}
       </div>
