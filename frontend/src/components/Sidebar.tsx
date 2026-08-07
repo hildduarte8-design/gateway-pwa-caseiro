@@ -88,7 +88,6 @@ export default function Sidebar({
       </span>
     )
 
-    // Componente Tooltip integrado com o estado de expansão
     const MenuItemTooltip = ({ label, children, onClick, className, to }: { label: string; children: React.ReactNode; onClick?: () => void; className: string; to?: string }) => {
       const content = (
         <div
@@ -98,7 +97,7 @@ export default function Sidebar({
           {children}
           {/* Tooltip aparece apenas se a sidebar estiver recolhida (Desktop) */}
           {!estaExpandido && !ehMobile && (
-            <div className="absolute left-full ml-3 px-2.5 py-1 bg-slate-900 dark:bg-slate-700 text-white text-xs font-semibold rounded-md shadow-xl opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity duration-200 z-50 whitespace-nowrap">
+            <div className="absolute left-full ml-3 px-3 py-1.5 bg-slate-900 dark:bg-slate-700 text-white text-xs font-semibold rounded-md shadow-2xl opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity duration-200 z-[9999] whitespace-nowrap border border-slate-700/50">
               {label}
             </div>
           )}
@@ -112,11 +111,10 @@ export default function Sidebar({
     }
 
     return (
-      <div className="flex flex-col h-full overflow-hidden">
-        <div className="flex-1 overflow-y-auto overflow-x-hidden pt-2">
+      <div className="flex flex-col h-full">
+        <div className="flex-1 overflow-y-auto pt-2">
           {isAdmin ? (
             <div className="space-y-1 p-2">
-              {/* Painel Admin / Início */}
               <MenuItemTooltip
                 label="Painel Admin"
                 to="/admin"
@@ -130,7 +128,6 @@ export default function Sidebar({
                 <Label><span className="font-semibold text-sm">Painel Admin</span></Label>
               </MenuItemTooltip>
 
-              {/* Clientes */}
               <MenuItemTooltip
                 label="Clientes"
                 to="/admin/clientes"
@@ -144,7 +141,6 @@ export default function Sidebar({
                 <Label><span className="font-semibold text-sm">Clientes</span></Label>
               </MenuItemTooltip>
 
-              {/* Serviços */}
               <MenuItemTooltip
                 label="Serviços"
                 to="/admin/servicos"
@@ -158,7 +154,6 @@ export default function Sidebar({
                 <Label><span className="font-semibold text-sm">Serviços</span></Label>
               </MenuItemTooltip>
 
-              {/* Financeiro / Fiscal */}
               <MenuItemTooltip
                 label="Financeiro / Fiscal"
                 to="/admin/financeiro"
@@ -172,7 +167,6 @@ export default function Sidebar({
                 <Label><span className="font-semibold text-sm">Financeiro / Fiscal</span></Label>
               </MenuItemTooltip>
 
-              {/* Auditoria */}
               <MenuItemTooltip
                 label="Auditoria"
                 to="/admin/auditoria"
@@ -186,7 +180,6 @@ export default function Sidebar({
                 <Label><span className="font-semibold text-sm">Auditoria</span></Label>
               </MenuItemTooltip>
 
-              {/* Equipe & Permissões */}
               {ehSuperUser && (
                 <MenuItemTooltip
                   label="Equipe & Permissões"
@@ -238,7 +231,7 @@ export default function Sidebar({
               </Label>
             </button>
             {!estaExpandido && !ehMobile && (
-              <div className="absolute left-full ml-3 px-2.5 py-1 bg-slate-900 dark:bg-slate-700 text-white text-xs font-semibold rounded-md shadow-xl opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity duration-200 z-50 whitespace-nowrap">
+              <div className="absolute left-full ml-3 px-3 py-1.5 bg-slate-900 dark:bg-slate-700 text-white text-xs font-semibold rounded-md shadow-2xl opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity duration-200 z-[9999] whitespace-nowrap border border-slate-700/50">
                 {theme === 'dark' ? 'Modo Claro' : 'Modo Escuro'}
               </div>
             )}
@@ -256,7 +249,7 @@ export default function Sidebar({
               </Label>
             </button>
             {!estaExpandido && !ehMobile && (
-              <div className="absolute left-full ml-3 px-2.5 py-1 bg-slate-900 dark:bg-slate-700 text-white text-xs font-semibold rounded-md shadow-xl opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity duration-200 z-50 whitespace-nowrap">
+              <div className="absolute left-full ml-3 px-3 py-1.5 bg-slate-900 dark:bg-slate-700 text-white text-xs font-semibold rounded-md shadow-2xl opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity duration-200 z-[9999] whitespace-nowrap border border-slate-700/50">
                 Sair
               </div>
             )}
