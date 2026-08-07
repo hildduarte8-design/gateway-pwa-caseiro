@@ -1,5 +1,4 @@
 // backend/src/routes/adminRoutes.js
-import express from 'express';
 import { expurgarLogsManual } from '../services/cronService.js';
 import express from 'express';
 import crypto from 'crypto';
