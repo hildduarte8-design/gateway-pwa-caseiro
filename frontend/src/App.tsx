@@ -1,94 +1,183 @@
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
-import { useState, useEffect } from 'react';
-import { ThemeProvider } from './contexts/ThemeContext';
-import { ToastProvider } from './contexts/ToastContext';
-import { Header } from './components/Header';
-import { Sidebar } from './components/Sidebar';
-import { CookieConsent } from './components/CookieConsent';
-import LoginPage from './pages/LoginPage';
-import DashboardPage from './pages/DashboardPage';
-import AdminPage from './pages/AdminPage';
-import PrivacidadePage from './pages/PrivacidadePage';
-import PrimeiroAcessoPage from './pages/PrimeiroAcessoPage';
-import ResetPasswordPage from './pages/ResetPasswordPage';
-import AceitarConvitePage from './pages/AceitarConvitePage';
+import { CookieConsent } from './components/CookieConsent'
+import { Routes, Route, Navigate, useSearchParams } from 'react-router-dom'
+import { useState, useEffect } from 'react'
+import { Usuario } from './types/cobranca'
+import LoginPage from './pages/LoginPage'
+import ResetPasswordPage from './pages/ResetPasswordPage'
+import AceitarConvitePage from './pages/AceitarConvitePage'
+import { TermosPage } from './pages/TermosPage'
+import { PrivacidadePage } from './pages/PrivacidadePage' // ✅ Corrigido (com chaves)
+import { ToastProvider } from './contexts/ToastContext'
+import { ThemeProvider } from './contexts/ThemeContext'
+import AppLayout from './layouts/AppLayout'
+import PrimeiroAcessoPage from './pages/PrimeiroAcessoPage'
 
-function App() {
-  const [token, setToken] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+// ============================================================
+// WRAPPER COMPONENTS — EXTRAEM QUERY PARAMS COM useSearchParams()
+// ============================================================
+
+function ResetPasswordRoute({ onConcluido }: { onConcluido: () => void }) {
+  const [searchParams] = useSearchParams()
+  const token = searchParams.get('resetToken') || ''
+  return <ResetPasswordPage token={token} onConcluido={onConcluido} />
+}
+
+function PrimeiroAcessoRoute({
+  usuario,
+  handleLogin,
+  destinoPosLogin,
+}: {
+  usuario: Usuario | null
+  handleLogin: (u: Usuario, token: string) => void
+  destinoPosLogin: string
+}) {
+  const [searchParams] = useSearchParams()
+  const token = searchParams.get('token') || ''
+
+  return usuario ? (
+    <Navigate to={destinoPosLogin} replace />
+  ) : (
+    <PrimeiroAcessoPage token={token} onLogin={handleLogin} />
+  )
+}
+
+function AceitarConviteRoute({ onConcluido }: { onConcluido: () => void }) {
+  const [searchParams] = useSearchParams()
+  const token = searchParams.get('token') || ''
+  return <AceitarConvitePage token={token} onConcluido={onConcluido} />
+}
+
+// ============================================================
+// APP PRINCIPAL
+// ============================================================
+export default function App() {
+  const [usuario, setUsuario] = useState<Usuario | null>(() => {
+    const saved = localStorage.getItem('usuario')
+    return saved ? JSON.parse(saved) : null
+  })
 
   useEffect(() => {
-    const storedToken = localStorage.getItem('token');
-    if (storedToken) {
-      setToken(storedToken);
+    let intervalId: ReturnType<typeof setInterval> | undefined
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker
+        .register('/service-worker.js', { scope: '/' })
+        .then((registration) => {
+          intervalId = setInterval(() => {
+            registration.update()
+          }, 1000 * 60 * 60)
+        })
+        .catch((err) => {
+          console.error('❌ Erro ao registrar Service Worker:', err)
+        })
     }
-    setLoading(false);
-  }, []);
+
+    const linkManifest = document.querySelector('link[rel="manifest"]')
+    if (!linkManifest) {
+      const link = document.createElement('link')
+      link.rel = 'manifest'
+      link.href = '/manifest.json'
+      document.head.appendChild(link)
+    }
+
+    const metaTheme = document.querySelector('meta[name="theme-color"]')
+    if (!metaTheme) {
+      const meta = document.createElement('meta')
+      meta.name = 'theme-color'
+      meta.content = '#4f46e5'
+      document.head.appendChild(meta)
+    }
+
+    return () => {
+      if (intervalId) {
+        clearInterval(intervalId)
+      }
+    }
+  }, [])
+
+  const handleLogin = (u: Usuario, token: string) => {
+    setUsuario(u)
+    localStorage.setItem('usuario', JSON.stringify(u))
+    localStorage.setItem('token', token)
+  }
 
   const handleLogout = () => {
-    localStorage.removeItem('token');
-    setToken(null);
-  };
-
-  if (loading) {
-    return <div className="flex items-center justify-center h-screen bg-gray-100">Carregando...</div>;
+    setUsuario(null)
+    localStorage.removeItem('usuario')
+    localStorage.removeItem('token')
   }
+
+  const handleAtualizarUsuario = (dadosParciais: Partial<Usuario>) => {
+    setUsuario((atual) => {
+      if (!atual) return atual
+      const atualizado = { ...atual, ...dadosParciais }
+      localStorage.setItem('usuario', JSON.stringify(atualizado))
+      return atualizado
+    })
+  }
+
+  // 👑 Destino padrão para /admin se for gestor
+  const destinoPosLogin = usuario?.role === 'gestor' ? '/admin' : '/cliente/inicio'
 
   return (
     <ThemeProvider>
       <ToastProvider>
-        <Router>
-          <Routes>
-            {/* ============ ROTAS PÚBLICAS ============ */}
-            <Route path="/login" element={<LoginPage setToken={setToken} />} />
-            <Route path="/privacidade" element={<PrivacidadePage />} />
-            <Route path="/primeiro-acesso" element={<PrimeiroAcessoPage setToken={setToken} />} />
-            <Route path="/reset-password" element={<ResetPasswordPage />} />
-            <Route path="/aceitar-convite" element={<AceitarConvitePage setToken={setToken} />} />
+        <Routes>
+          {/* ============ ROTAS PÚBLICAS ============ */}
+          <Route path="/termos" element={<TermosPage />} />
+          <Route path="/privacidade" element={<PrivacidadePage />} />
 
-            {/* ============ ROTAS PROTEGIDAS ============ */}
-            {token ? (
-              <>
-                {/* Layout com Sidebar + Header */}
-                <Route
-                  element={
-                    <div className="flex h-screen bg-gray-50 dark:bg-slate-900">
-                      <Sidebar onLogout={handleLogout} />
-                      <div className="flex-1 flex flex-col overflow-hidden">
-                        <Header />
-                        <main className="flex-1 overflow-auto">
-                          <Routes>
-                            {/* Dashboard do Cliente */}
-                            <Route path="/dashboard" element={<DashboardPage token={token} />} />
+          <Route
+            path="/login"
+            element={
+              usuario ? (
+                <Navigate to={destinoPosLogin} replace />
+              ) : (
+                <LoginPage onLogin={handleLogin} />
+              )
+            }
+          />
 
-                            {/* ✅ ADMIN: Única página com abas internas */}
-                            {/* Removidas rotas duplicadas: /admin/clientes, /admin/auditoria, /admin/desativados, /admin/servicos */}
-                            <Route path="/admin/*" element={<AdminPage token={token} />} />
+          <Route
+            path="/reset-password"
+            element={<ResetPasswordRoute onConcluido={() => (window.location.href = '/login')} />}
+          />
 
-                            {/* Redirect padrão */}
-                            <Route path="/" element={<Navigate to="/dashboard" replace />} />
-                            <Route path="*" element={<Navigate to="/dashboard" replace />} />
-                          </Routes>
-                        </main>
-                      </div>
-                    </div>
-                  }
+          <Route
+            path="/primeiro-acesso"
+            element={
+              <PrimeiroAcessoRoute
+                usuario={usuario}
+                handleLogin={handleLogin}
+                destinoPosLogin={destinoPosLogin}
+              />
+            }
+          />
+
+          <Route
+            path="/aceitar-convite"
+            element={<AceitarConviteRoute onConcluido={() => (window.location.href = '/login')} />}
+          />
+
+          {/* ============ ROTAS PROTEGIDAS (GERENCIADAS PELO LAYOUT) ============ */}
+          <Route
+            path="/*"
+            element={
+              usuario ? (
+                <AppLayout
+                  usuario={usuario}
+                  onLogout={handleLogout}
+                  onAtualizarUsuario={handleAtualizarUsuario}
                 />
-              </>
-            ) : (
-              <>
-                {/* Sem token: redireciona pra login */}
-                <Route path="*" element={<Navigate to="/login" replace />} />
-              </>
-            )}
-          </Routes>
+              ) : (
+                <Navigate to="/login" replace />
+              )
+            }
+          />
+        </Routes>
 
-          {/* Cookie Consent Global */}
-          <CookieConsent />
-        </Router>
+        <CookieConsent />
       </ToastProvider>
     </ThemeProvider>
-  );
+  )
 }
-
-export default App;
