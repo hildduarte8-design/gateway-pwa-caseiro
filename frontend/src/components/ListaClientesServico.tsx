@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { PerfilCliente } from './PerfilCliente'; // 🚀 Importamos o perfil oficial do cliente!
 
 interface ClienteVinculado {
   id: number;
@@ -25,6 +26,10 @@ export const ListaClientesServico: React.FC<ListaClientesServicoProps> = ({
   const [clientes, setClientes] = useState<ClienteVinculado[]>([]);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState('');
+  
+  // Estados para a mágica de abrir o Perfil do Cliente
+  const [clienteSelecionado, setClienteSelecionado] = useState<any | null>(null);
+  const [loadingId, setLoadingId] = useState<number | null>(null);
 
   useEffect(() => {
     const buscarClientes = async () => {
@@ -45,91 +50,123 @@ export const ListaClientesServico: React.FC<ListaClientesServicoProps> = ({
     buscarClientes();
   }, [servicoId, token, BACKEND_URL]);
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-      <div className="bg-white dark:bg-slate-800 rounded-xl shadow-2xl w-full max-w-md overflow-hidden flex flex-col max-h-[85vh]">
-        
-        {/* Header do Modal */}
-        <div className="flex justify-between items-center p-5 border-b border-gray-200 dark:border-slate-700">
-          <div>
-            <div className="flex items-center gap-3">
-              <h3 className="text-xl font-bold text-gray-900 dark:text-white">👥 Clientes</h3>
-              {/* Contagem Total de Clientes em destaque */}
-              {!carregando && !erro && (
-                <span className="bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 text-sm font-bold px-3 py-1 rounded-full">
-                  Total: {clientes.length}
-                </span>
-              )}
-            </div>
-            <p className="text-sm text-gray-500 dark:text-gray-400 font-medium mt-1">Serviço: {servicoNome}</p>
-          </div>
-          <button 
-            onClick={onClose}
-            className="text-gray-400 hover:text-red-500 transition text-2xl font-bold"
-          >
-            &times;
-          </button>
-        </div>
+  // Função para buscar os dados completos do cliente e abrir o perfil
+  const abrirPerfilCliente = async (clienteId: number) => {
+    setLoadingId(clienteId);
+    try {
+      // Como precisamos do objeto completo para o PerfilCliente, buscamos na base geral
+      const response = await fetch(`${BACKEND_URL}/api/admin/clientes`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      const data = await response.json();
+      
+      const clienteCompleto = data.data?.find((c: any) => c.id === clienteId);
+      
+      if (clienteCompleto) {
+        setClienteSelecionado(clienteCompleto);
+      } else {
+        alert('Cliente não encontrado na base de dados geral.');
+      }
+    } catch (err) {
+      alert('Erro ao tentar buscar os dados completos do cliente.');
+    } finally {
+      setLoadingId(null);
+    }
+  };
 
-        {/* Corpo do Modal */}
-        <div className="p-5 overflow-y-auto">
-          {carregando ? (
-            <div className="text-center py-8 text-gray-500">
-              ⏳ Carregando clientes...
-            </div>
-          ) : erro ? (
-            <div className="text-center py-8 text-red-500">
-              ❌ {erro}
-            </div>
-          ) : clientes.length === 0 ? (
-            <div className="text-center py-8">
-              <p className="text-gray-500 italic mb-2">Nenhum cliente ativo utilizando este serviço no momento.</p>
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {clientes.map((cli) => (
-                <div key={cli.id} className="flex justify-between items-center bg-gray-50 dark:bg-slate-900/50 p-3 rounded-lg border border-gray-100 dark:border-slate-700/50 hover:border-indigo-300 dark:hover:border-indigo-600 transition">
-                  <div className="flex-1">
-                    <span className="block font-semibold text-gray-800 dark:text-white text-base">{cli.nome}</span>
-                    <span className="block text-xs text-gray-500 mt-1">📞 {cli.telefone || 'Não informado'}</span>
-                  </div>
-                  
-                  <div className="flex items-center gap-4">
-                    <div className="flex flex-col items-end">
-                      <span className="text-xs text-gray-400 mb-1">Vencimento</span>
-                      <span className="text-xs font-bold bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 px-3 py-1 rounded-full shadow-sm">
-                        Dia {cli.dia_vencimento || '—'}
-                      </span>
-                    </div>
-                    
-                    {/* Botão com a setinha */}
-                    <button 
-                      onClick={() => {
-                        alert(`No futuro, isso levará para o painel do cliente ID: ${cli.id}`);
-                        // Aqui entrará a função de mudar de aba
-                      }}
-                      className="p-2 text-gray-400 hover:text-indigo-600 dark:hover:text-indigo-400 bg-gray-200 dark:bg-slate-700 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 rounded-full transition"
-                      title="Ir para o perfil do cliente"
-                    >
-                      ➡️
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
+  return (
+    <div className="w-full bg-white dark:bg-slate-800 rounded-xl border border-indigo-100 dark:border-indigo-900/50 shadow-sm overflow-hidden flex flex-col transition-all">
+      
+      {/* Header Minimalista da Gaveta */}
+      <div className="flex justify-between items-center bg-indigo-50/50 dark:bg-indigo-900/20 px-4 py-3 border-b border-indigo-100 dark:border-indigo-900/50">
+        <div className="flex items-center gap-3">
+          <span className="text-indigo-700 dark:text-indigo-400 font-bold flex items-center gap-2">
+            👥 Assinantes do pacote: <span className="font-extrabold">{servicoNome}</span>
+          </span>
+          {!carregando && !erro && (
+            <span className="bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 text-xs font-bold px-2.5 py-0.5 rounded-full border border-indigo-200 dark:border-indigo-800">
+              Total: {clientes.length}
+            </span>
           )}
         </div>
-
-        {/* Footer do Modal */}
-        <div className="p-4 border-t border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-900/50 flex justify-end">
-          <button 
-            onClick={onClose}
-            className="px-5 py-2 bg-gray-200 hover:bg-gray-300 dark:bg-slate-700 dark:hover:bg-slate-600 text-gray-800 dark:text-white rounded-lg font-semibold transition"
-          >
-            Fechar
-          </button>
-        </div>
+        <button 
+          onClick={onClose}
+          className="text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 transition-colors bg-white dark:bg-slate-800 rounded-md p-1 border border-gray-200 dark:border-slate-700 shadow-sm"
+          title="Fechar gaveta"
+        >
+          ✖
+        </button>
       </div>
+
+      {/* Corpo com a Sub-Tabela */}
+      <div className="p-0 overflow-x-auto">
+        {carregando ? (
+          <div className="text-center py-6 text-indigo-600 dark:text-indigo-400 font-medium flex items-center justify-center gap-2">
+            ⏳ Carregando carteira de clientes...
+          </div>
+        ) : erro ? (
+          <div className="text-center py-6 text-red-500 font-medium">
+            ❌ {erro}
+          </div>
+        ) : clientes.length === 0 ? (
+          <div className="text-center py-8">
+            <p className="text-gray-500 dark:text-gray-400 italic">Nenhum cliente ativo utilizando este serviço no momento.</p>
+          </div>
+        ) : (
+          <table className="w-full text-left text-sm border-collapse">
+            <thead>
+              <tr className="bg-gray-50/50 dark:bg-slate-900/30 border-b border-gray-100 dark:border-slate-700/50">
+                <th className="px-4 py-2 font-semibold text-gray-500 dark:text-gray-400">Cliente</th>
+                <th className="px-4 py-2 font-semibold text-gray-500 dark:text-gray-400">Contato</th>
+                <th className="px-4 py-2 font-semibold text-gray-500 dark:text-gray-400">Vencimento</th>
+                <th className="px-4 py-2 font-semibold text-gray-500 dark:text-gray-400 text-right">Ação</th>
+              </tr>
+            </thead>
+            <tbody>
+              {clientes.map((cli) => (
+                <tr key={cli.id} className="border-b border-gray-50 dark:border-slate-700/30 hover:bg-gray-50 dark:hover:bg-slate-700/30 transition-colors">
+                  <td className="px-4 py-3">
+                    <span className="font-bold text-gray-800 dark:text-white block">{cli.nome}</span>
+                    <span className="text-xs text-gray-500 dark:text-gray-400">ID: #{cli.id}</span>
+                  </td>
+                  <td className="px-4 py-3 text-gray-600 dark:text-gray-300">
+                    {cli.telefone || '—'}
+                  </td>
+                  <td className="px-4 py-3">
+                    <span className="text-xs font-bold bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 px-2.5 py-1 rounded-md border border-indigo-100 dark:border-indigo-800/50">
+                      Dia {cli.dia_vencimento || '—'}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3 text-right">
+                    <button 
+                      onClick={() => abrirPerfilCliente(cli.id)}
+                      disabled={loadingId === cli.id}
+                      className="px-3 py-1.5 text-xs font-bold bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-700/50 rounded-lg hover:bg-indigo-50 dark:hover:bg-indigo-900/40 transition-colors shadow-sm disabled:opacity-50"
+                      title="Ir para o perfil do cliente"
+                    >
+                      {loadingId === cli.id ? '⏳' : 'Visualizar ➡️'}
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+
+      {/* 🚀 OVERLAY DE TELA CHEIA: Renderiza o PerfilCliente oficial por cima de tudo */}
+      {clienteSelecionado && (
+        <div className="fixed inset-0 z-[9999] bg-gray-50 dark:bg-slate-900 overflow-y-auto">
+          <div className="max-w-7xl mx-auto p-4 sm:p-6 lg:p-8 min-h-screen relative">
+            <PerfilCliente
+              cliente={clienteSelecionado}
+              onVoltar={() => setClienteSelecionado(null)}
+              token={token}
+              BACKEND_URL={BACKEND_URL}
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 };
