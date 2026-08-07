@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useTheme } from '../contexts/ThemeContext'
 import { THEME } from '../config/theme'
-import { Tooltip } from './Tooltip' // 🚀 Importando nosso componente independente!
+import { Tooltip } from './Tooltip'
 
 interface SidebarProps {
   usuarioNome?: string
@@ -232,21 +232,23 @@ export default function Sidebar({
           </Tooltip>
         </div>
 
-        <Link
-          to="/cliente/perfil"
-          onClick={fecharDrawerSeMobile}
-          className="flex items-center gap-3 px-4 py-3 border-t border-gray-200 dark:border-slate-700 hover:bg-gray-100 dark:hover:bg-slate-800 transition-all flex-shrink-0"
-        >
-          <AvatarCirculo tamanho={estaExpandido ? 'w-9 h-9' : 'w-8 h-8'} />
-          <div
-            className={`overflow-hidden text-left transition-all duration-300 ${
-              estaExpandido ? 'max-w-[160px] opacity-100' : 'max-w-0 opacity-0'
-            }`}
+        <Tooltip content="Meu Perfil" disabled={estaExpandido || ehMobile}>
+          <Link
+            to="/cliente/perfil"
+            onClick={fecharDrawerSeMobile}
+            className="w-full flex items-center gap-3 px-4 py-3 border-t border-gray-200 dark:border-slate-700 hover:bg-gray-100 dark:hover:bg-slate-800 transition-all flex-shrink-0"
           >
-            <p className="text-sm font-semibold text-gray-900 dark:text-white truncate whitespace-nowrap">{usuarioNome}</p>
-            <p className="text-xs text-gray-500 dark:text-gray-400 truncate whitespace-nowrap">{usuarioEmail}</p>
-          </div>
-        </Link>
+            <AvatarCirculo tamanho={estaExpandido ? 'w-9 h-9' : 'w-8 h-8'} />
+            <div
+              className={`overflow-hidden text-left transition-all duration-300 ${
+                estaExpandido ? 'max-w-[160px] opacity-100' : 'max-w-0 opacity-0'
+              }`}
+            >
+              <p className="text-sm font-semibold text-gray-900 dark:text-white truncate whitespace-nowrap">{usuarioNome}</p>
+              <p className="text-xs text-gray-500 dark:text-gray-400 truncate whitespace-nowrap">{usuarioEmail}</p>
+            </div>
+          </Link>
+        </Tooltip>
       </div>
     )
   }
