@@ -1,8 +1,9 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { TabClientes } from '../components/TabClientes';
-import { TabAuditoria } from '../components/TabAuditoria';
-import { TabDesativados } from '../components/TabDesativados';
-import { TabServicos } from '../components/TabServicos';
+import { Link } from 'react-router-dom'
+import { useState } from 'react'
+import { Routes, Route, Navigate } from 'react-router-dom'
+import Header from '../components/Header'
+import TabAuditoria from '../components/TabAuditoria'
+import TabDesativados from '../components/TabDesativados'
 
 interface AdminPageProps {
   token?: string;
