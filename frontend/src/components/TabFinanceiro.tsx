@@ -1,6 +1,15 @@
 import { useState, useMemo } from 'react'
 import { useToast } from '../contexts/ToastContext'
 import EmptyState from './EmptyState'
+import { 
+  ResponsiveContainer, 
+  AreaChart, 
+  Area, 
+  XAxis, 
+  YAxis, 
+  Tooltip as RechartsTooltip, 
+  CartesianGrid 
+} from 'recharts'
 
 interface Transacao {
   id: string
@@ -17,6 +26,17 @@ interface TabFinanceiroProps {
 
 const BACKEND_URL = import.meta.env.VITE_API_URL || 'http://localhost:3333'
 
+// 📊 Dados simulados para o Gráfico de MRR e Projeção de Caixa
+const dadosGraficoFluxo = [
+  { mes: 'Mar', real: 9800, projecao: 9800 },
+  { mes: 'Abr', real: 10500, projecao: 10500 },
+  { mes: 'Mai', real: 11200, projecao: 11200 },
+  { mes: 'Jun', real: 11900, projecao: 11900 },
+  { mes: 'Jul', real: 12450, projecao: 12450 },
+  { mes: 'Ago (Atual)', real: 12450, projecao: 14200 }, // Projeção para o fim do mês
+  { mes: 'Set (Proj.)', real: 0, projecao: 15600 },
+]
+
 export function TabFinanceiro({ token }: TabFinanceiroProps) {
   const { mostrarToast } = useToast()
   const [carregando, setCarregando] = useState(false)
@@ -27,7 +47,6 @@ export function TabFinanceiro({ token }: TabFinanceiroProps) {
   const [paginaAtual, setPaginaAtual] = useState(1)
   const [itensPorPagina, setItensPorPagina] = useState(10)
 
-  // Dados Mockados (Futuramente virão da API)
   const [resumo] = useState({
     recebidoMes: 12450.00,
     aReceber: 3200.00,
@@ -58,15 +77,9 @@ export function TabFinanceiro({ token }: TabFinanceiroProps) {
     }
   }
 
-  // ============================================================
-  // 🔍 LÓGICA DE FILTRO E PAGINAÇÃO INTELIGENTE
-  // ============================================================
   const transacoesFiltradas = useMemo(() => {
     return transacoes.filter((t) => {
-      // Filtro de Status
       if (filtroStatus !== 'todos' && t.status !== filtroStatus) return false;
-      
-      // Filtro de Busca (Texto)
       const termo = filtroBusca.toLowerCase();
       return (
         t.cliente.toLowerCase().includes(termo) ||
@@ -80,7 +93,6 @@ export function TabFinanceiro({ token }: TabFinanceiroProps) {
   const indexInicio = (paginaAtual - 1) * itensPorPagina;
   const transacoesPaginadas = transacoesFiltradas.slice(indexInicio, indexInicio + itensPorPagina);
 
-  // Reseta a página ao mudar qualquer filtro
   useMemo(() => { setPaginaAtual(1) }, [filtroBusca, filtroStatus, itensPorPagina]);
 
   const precisaPaginacao = transacoes.length > 10;
@@ -94,7 +106,7 @@ export function TabFinanceiro({ token }: TabFinanceiroProps) {
             💰 Painel Financeiro e Fiscal
           </h2>
           <p className="text-sm text-gray-500 dark:text-gray-400">
-            Acompanhe o fluxo de caixa, recebimentos e emissões fiscais em tempo real.
+            Acompanhe o fluxo de caixa, recebimentos e projeções de receita em tempo real.
           </p>
         </div>
         <div className="flex gap-2">
@@ -110,7 +122,6 @@ export function TabFinanceiro({ token }: TabFinanceiroProps) {
 
       {/* Cards de Resumo Premium */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Recebido no Mês */}
         <div className="p-5 bg-white dark:bg-slate-800 border border-gray-100 dark:border-slate-700 rounded-xl shadow-sm flex flex-col justify-between group hover:border-emerald-200 dark:hover:border-emerald-800/50 transition-colors">
           <p className="text-sm text-gray-500 dark:text-gray-400 font-semibold mb-1">Recebido no Mês</p>
           <p className="text-2xl font-black text-emerald-600 dark:text-emerald-400">
@@ -123,7 +134,6 @@ export function TabFinanceiro({ token }: TabFinanceiroProps) {
           </div>
         </div>
 
-        {/* A Receber */}
         <div className="p-5 bg-white dark:bg-slate-800 border border-gray-100 dark:border-slate-700 rounded-xl shadow-sm flex flex-col justify-between group hover:border-amber-200 dark:hover:border-amber-800/50 transition-colors">
           <p className="text-sm text-gray-500 dark:text-gray-400 font-semibold mb-1">A Receber (Em Aberto)</p>
           <p className="text-2xl font-black text-amber-600 dark:text-amber-400">
@@ -136,7 +146,6 @@ export function TabFinanceiro({ token }: TabFinanceiroProps) {
           </div>
         </div>
 
-        {/* Inadimplência */}
         <div className="p-5 bg-white dark:bg-slate-800 border border-gray-100 dark:border-slate-700 rounded-xl shadow-sm flex flex-col justify-between group hover:border-red-200 dark:hover:border-red-800/50 transition-colors">
           <p className="text-sm text-gray-500 dark:text-gray-400 font-semibold mb-1">Inadimplência</p>
           <p className="text-2xl font-black text-red-600 dark:text-red-400">
@@ -149,7 +158,6 @@ export function TabFinanceiro({ token }: TabFinanceiroProps) {
           </div>
         </div>
 
-        {/* Notas Emitidas */}
         <div className="p-5 bg-white dark:bg-slate-800 border border-gray-100 dark:border-slate-700 rounded-xl shadow-sm flex flex-col justify-between group hover:border-indigo-200 dark:hover:border-indigo-800/50 transition-colors">
           <p className="text-sm text-gray-500 dark:text-gray-400 font-semibold mb-1">Notas Fiscais (Mês)</p>
           <p className="text-2xl font-black text-indigo-600 dark:text-indigo-400">
@@ -163,10 +171,56 @@ export function TabFinanceiro({ token }: TabFinanceiroProps) {
         </div>
       </div>
 
+      {/* 📈 GRÁFICO DE PROJEÇÃO DE CAIXA E MRR */}
+      <div className="p-6 bg-white dark:bg-slate-800 border border-gray-100 dark:border-slate-700 rounded-xl shadow-sm space-y-4">
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
+          <div>
+            <h3 className="text-base font-bold text-gray-900 dark:text-white flex items-center gap-2">
+              📊 Evolução de Receita & Projeção de Caixa
+            </h3>
+            <p className="text-xs text-gray-500 dark:text-gray-400">
+              Histórico de faturamento real comparado com a projeção dos próximos ciclos.
+            </p>
+          </div>
+          <div className="flex items-center gap-4 text-xs font-semibold">
+            <span className="flex items-center gap-1.5 text-indigo-600 dark:text-indigo-400">
+              <span className="w-3 h-3 rounded-full bg-indigo-500 inline-block"></span> Faturamento Real
+            </span>
+            <span className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400">
+              <span className="w-3 h-3 rounded-full bg-emerald-500 inline-block"></span> Projeção de Caixa
+            </span>
+          </div>
+        </div>
+
+        <div className="h-72 w-full pt-4">
+          <ResponsiveContainer width="100%" height="100%">
+            <AreaChart data={dadosGraficoFluxo} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+              <defs>
+                <linearGradient id="colorReal" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="5%" stopColor="#6366f1" stopOpacity={0.4}/>
+                  <stop offset="95%" stopColor="#6366f1" stopOpacity={0}/>
+                </linearGradient>
+                <linearGradient id="colorProjecao" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="5%" stopColor="#10b981" stopOpacity={0.4}/>
+                  <stop offset="95%" stopColor="#10b981" stopOpacity={0}/>
+                </linearGradient>
+              </defs>
+              <CartesianGrid strokeDasharray="3 3" stroke="#334155" opacity={0.15} />
+              <XAxis dataKey="mes" stroke="#94a3b8" fontSize={12} tickLine={false} />
+              <YAxis stroke="#94a3b8" fontSize={12} tickLine={false} tickFormatter={(val) => `R$ ${val}`} />
+              <RechartsTooltip 
+                contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', borderRadius: '8px', color: '#fff', fontSize: '12px' }}
+                formatter={(value: any) => [`R$ ${Number(value).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`, '']}
+              />
+              <Area type="monotone" dataKey="real" name="Faturamento Real" stroke="#6366f1" strokeWidth={3} fillOpacity={1} fill="url(#colorReal)" />
+              <Area type="monotone" dataKey="projecao" name="Projeção" stroke="#10b981" strokeWidth={2} strokeDasharray="4 4" fillOpacity={1} fill="url(#colorProjecao)" />
+            </AreaChart>
+          </ResponsiveContainer>
+        </div>
+      </div>
+
       {/* Barra de Ferramentas (Toolbar) */}
       <div className="flex flex-col xl:flex-row justify-between items-start xl:items-center gap-4 bg-white dark:bg-slate-800 p-4 border border-gray-100 dark:border-slate-700 rounded-xl shadow-sm">
-        
-        {/* Busca por Texto */}
         <div className="w-full xl:w-96 relative">
           <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
             <span className="text-gray-400">🔍</span>
@@ -181,7 +235,6 @@ export function TabFinanceiro({ token }: TabFinanceiroProps) {
         </div>
 
         <div className="flex flex-wrap items-center gap-3 w-full xl:w-auto">
-          {/* Filtro de Status (Segmented Control Padrão Ouro) */}
           <div className="flex bg-gray-100 dark:bg-slate-900 p-1 rounded-lg border border-gray-200 dark:border-slate-700 w-full sm:w-auto overflow-x-auto">
             {['todos', 'pago', 'pendente', 'atrasado'].map((status) => (
               <button
@@ -198,7 +251,6 @@ export function TabFinanceiro({ token }: TabFinanceiroProps) {
             ))}
           </div>
 
-          {/* Seletor de Paginação (Só aparece se tiver bastante transação) */}
           {precisaPaginacao && (
             <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400 border-l border-gray-200 dark:border-slate-700 pl-3">
               <span>Mostrar:</span>
@@ -242,29 +294,21 @@ export function TabFinanceiro({ token }: TabFinanceiroProps) {
               ) : (
                 transacoesPaginadas.map((t) => (
                   <tr key={t.id} className="border-b border-gray-200 dark:border-slate-700/50 hover:bg-gray-50 dark:hover:bg-slate-700/30 transition-colors group">
-                    
-                    {/* Cliente / ID */}
                     <td className="p-4">
                       <p className="font-bold text-gray-900 dark:text-white text-sm">{t.cliente}</p>
                       <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{t.id}</p>
                     </td>
-                    
-                    {/* Valor / Forma */}
                     <td className="p-4">
                       <p className="font-bold text-gray-900 dark:text-white text-sm">
                         R$ {t.valor.toFixed(2).replace('.', ',')}
                       </p>
                       <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5 font-medium">{t.forma}</p>
                     </td>
-                    
-                    {/* Vencimento */}
                     <td className="p-4">
                       <p className="text-sm font-medium text-gray-700 dark:text-gray-300">
                         {new Date(t.vencimento).toLocaleDateString('pt-BR', { timeZone: 'UTC' })}
                       </p>
                     </td>
-                    
-                    {/* Status */}
                     <td className="p-4 text-right">
                       <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wide border ${
                         t.status === 'pago' ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-400 dark:border-emerald-800/50' :
@@ -281,7 +325,6 @@ export function TabFinanceiro({ token }: TabFinanceiroProps) {
           </table>
         </div>
 
-        {/* Rodapé da Paginação (Smart: Só aparece se precisar) */}
         {precisaPaginacao && totalPaginas > 0 && (
           <div className="flex flex-col sm:flex-row justify-between items-center p-4 border-t border-gray-200 dark:border-slate-700 bg-gray-50/50 dark:bg-slate-800/50 gap-4">
             <span className="text-sm text-gray-600 dark:text-gray-400">
