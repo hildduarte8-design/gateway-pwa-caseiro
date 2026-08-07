@@ -207,7 +207,7 @@ export function TabFinanceiro({ token }: TabFinanceiroProps) {
               </defs>
               <CartesianGrid strokeDasharray="3 3" stroke="#334155" opacity={0.15} />
               <XAxis dataKey="mes" stroke="#94a3b8" fontSize={12} tickLine={false} />
-              <YAxis stroke="#94a3b8" fontSize={12} tickLine={false} tickFormatter={(val) => `R$ ${val}`} />
+              <YAxis stroke="#94a3b8" fontSize={12} tickLine={false} tickFormatter={(val: number) => `R$ ${val}`} />
               <RechartsTooltip 
                 contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', borderRadius: '8px', color: '#fff', fontSize: '12px' }}
                 formatter={(value: any) => [`R$ ${Number(value).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`, '']}
