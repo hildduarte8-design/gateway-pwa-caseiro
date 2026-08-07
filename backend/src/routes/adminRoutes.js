@@ -61,12 +61,12 @@ router.get('/analytics', async (req, res) => {
 
 router.get('/logs', async (req, res) => {
   try {
-    // Usando ORDER BY l.id DESC para garantir que nunca quebre por nome de coluna de data
+    // Voltamos para 'l.criado_em' que é a coluna original da sua tabela
     const { rows } = await pool.query(
       `SELECT l.*, u.email AS "usuarioEmail" 
        FROM logs_auditoria l
        LEFT JOIN usuarios u ON l.usuario_id = u.id
-       ORDER BY l.id DESC 
+       ORDER BY l.criado_em DESC 
        LIMIT 100`
     );
     res.json({ data: rows });
