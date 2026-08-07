@@ -21,7 +21,8 @@ export async function autenticar(req, res, next) {
 }
 
 export function exigirGestor(req, res, next) {
-  if (req.user?.role !== 'gestor') {
+  const role = req.user?.role;
+  if (req.user?.role !== 'admin') {
     return res.status(403).json({ message: 'Acesso restrito a gestores.' });
   }
   next();
