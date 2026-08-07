@@ -41,6 +41,12 @@ interface TabClientesProps {
 
 const BACKEND_URL = import.meta.env.VITE_API_URL || 'http://localhost:3333'
 
+// ============================================================
+// ⚡ CACHE GLOBAL (Sobrevive à destruição do componente ao trocar de aba)
+// ============================================================
+let cacheClientesGlobal: ClienteAdmin[] | null = null
+let cacheServicosGlobal: Servico[] | null = null
+
 // 🛠️ TRADUTOR DE ERROS (usado para edições e deleções)
 function traduzirErro(mensagemOriginal: string): string {
   const msg = mensagemOriginal.toLowerCase()
@@ -52,9 +58,12 @@ function traduzirErro(mensagemOriginal: string): string {
 export default function TabClientes({ token, onUpdateAnalytics }: TabClientesProps) {
   const { mostrarToast } = useToast()
 
-  const [clientes, setClientes] = useState<ClienteAdmin[]>([])
-  const [servicos, setServicos] = useState<Servico[]>([])
-  const [carregando, setCarregando] = useState(true)
+  // Se já temos cache, inicializa com ele para renderizar instantaneamente
+  const [clientes, setClientes] = useState<ClienteAdmin[]>(cacheClientesGlobal || [])
+  const [servicos, setServicos] = useState<Servico[]>(cacheServicosGlobal || [])
+  
+  // Se já tem cache, o carregamento inicial é false! Adeus delay.
+  const [carregando, setCarregando] = useState<boolean>(!cacheClientesGlobal)
   const [erro, setErro] = useState('')
   
   const [filtroBusca, setFiltroBusca] = useState('')
@@ -73,19 +82,35 @@ export default function TabClientes({ token, onUpdateAnalytics }: TabClientesPro
   const [notificandoId, setNotificandoId] = useState<number | null>(null)
   const [historicoCliente, setHistoricoCliente] = useState<{ id: number; nome: string } | null>(null)
 
-  const buscarDadosIniciais = async () => {
+  const buscarDadosIniciais = async (forcarAtualizacao = false) => {
+    // Se já temos cache e não foi pedido para forçar atualização, usa o cache silenciosamente
+    if (!forcarAtualizacao && cacheClientesGlobal && cacheServicosGlobal) {
+      setClientes(cacheClientesGlobal)
+      setServicos(cacheServicosGlobal)
+      setCarregando(false)
+      return
+    }
+
     setCarregando(true)
     setErro('')
     try {
       const resClientes = await fetch(`${BACKEND_URL}/api/admin/clientes`, { headers: { Authorization: `Bearer ${token}` } })
       if (!resClientes.ok) throw new Error('Falha ao carregar clientes')
       const dataClientes = await resClientes.json()
-      setClientes(dataClientes.data || [])
+      const listaClientes = dataClientes.data || []
+      
+      // Atualiza o cache global de clientes
+      cacheClientesGlobal = listaClientes
+      setClientes(listaClientes)
 
       const resServicos = await fetch(`${BACKEND_URL}/api/servicos`, { headers: { Authorization: `Bearer ${token}` } })
       if (!resServicos.ok) throw new Error('Falha ao carregar serviços')
       const dataServicos = await resServicos.json()
-      setServicos(dataServicos.data || [])
+      const listaServicos = dataServicos.data || []
+      
+      // Atualiza o cache global de serviços
+      cacheServicosGlobal = listaServicos
+      setServicos(listaServicos)
 
     } catch (err) {
       console.error('Erro ao buscar dados:', err)
@@ -117,7 +142,8 @@ export default function TabClientes({ token, onUpdateAnalytics }: TabClientesPro
     })
     
     setMostrarFormNovaConta(false)
-    await buscarDadosIniciais()
+    cacheClientesGlobal = null // Invalida o cache para forçar recarregamento fresco
+    await buscarDadosIniciais(true)
     onUpdateAnalytics()
   }
 
@@ -141,7 +167,8 @@ export default function TabClientes({ token, onUpdateAnalytics }: TabClientesPro
       
       mostrarToast('Cliente atualizado com sucesso!', 'sucesso')
       setEditandoId(null)
-      await buscarDadosIniciais()
+      cacheClientesGlobal = null // Invalida o cache
+      await buscarDadosIniciais(true)
       onUpdateAnalytics()
     } catch (err: any) {
       mostrarToast(traduzirErro(err.message || 'Erro ao salvar alterações.'), 'erro')
@@ -160,7 +187,8 @@ export default function TabClientes({ token, onUpdateAnalytics }: TabClientesPro
       })
       if (!response.ok) throw new Error(await response.text() || 'Erro ao remover')
       mostrarToast(`Cliente "${nome}" removido.`, 'sucesso')
-      await buscarDadosIniciais()
+      cacheClientesGlobal = null // Invalida o cache
+      await buscarDadosIniciais(true)
       onUpdateAnalytics()
     } catch (err: any) {
       mostrarToast(traduzirErro(err.message || 'Erro ao remover cliente.'), 'erro')
@@ -238,7 +266,7 @@ export default function TabClientes({ token, onUpdateAnalytics }: TabClientesPro
               Exportar CSV
             </button>
             <div className="flex gap-3">
-              <button onClick={buscarDadosIniciais} disabled={carregando} className="text-sm font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 transition-colors disabled:opacity-50">
+              <button onClick={() => buscarDadosIniciais(true)} disabled={carregando} className="text-sm font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 transition-colors disabled:opacity-50">
                 🔄 Atualizar
               </button>
               {!mostrarFormNovaConta && (
@@ -313,7 +341,7 @@ export default function TabClientes({ token, onUpdateAnalytics }: TabClientesPro
                         <div className="flex gap-2 flex-wrap items-center">
                           <button onClick={() => setClienteVisualizado(cliente)} className="px-3 py-1.5 text-sm font-semibold text-indigo-600 bg-indigo-50 hover:bg-indigo-100 rounded-lg transition" title="Ver Perfil Completo">➡️ Perfil</button> 
                           {cliente.temCobrancaAtrasada && <button onClick={() => setHistoricoCliente({ id: cliente.id, nome: cliente.nome })} className="bg-red-50 text-red-700 text-sm font-semibold px-3 py-1.5 rounded-lg hover:bg-red-100 transition-colors">⚠️ Cobrar</button>}
-                          <MenuAcoesCliente clienteId={cliente.id} clienteNome={cliente.nome} token={token} statusCliente={cliente.statusCliente} notificando={notificandoId === cliente.id} subscription={cliente.subscription} onNotificar={() => enviarAlertaManual(cliente.id, cliente.nome)} onEditar={() => { setEditandoId(cliente.id); setFormEdicao(cliente) }} onRemover={() => removerCliente(cliente.id, cliente.nome)} onReativarAssinatura={buscarDadosIniciais} onReenviarAcesso={() => handleReenviarAcesso(cliente.id)} />
+                          <MenuAcoesCliente clienteId={cliente.id} clienteNome={cliente.nome} token={token} statusCliente={cliente.statusCliente} notificando={notificandoId === cliente.id} subscription={cliente.subscription} onNotificar={() => enviarAlertaManual(cliente.id, cliente.nome)} onEditar={() => { setEditandoId(cliente.id); setFormEdicao(cliente) }} onRemover={() => removerCliente(cliente.id, cliente.nome)} onReativarAssinatura={() => buscarDadosIniciais(true)} onReenviarAcesso={() => handleReenviarAcesso(cliente.id)} />
                         </div>
                       </div>
                     )}
