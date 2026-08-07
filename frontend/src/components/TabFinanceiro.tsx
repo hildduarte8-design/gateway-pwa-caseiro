@@ -1,15 +1,6 @@
 import { useState, useMemo } from 'react'
 import { useToast } from '../contexts/ToastContext'
 import EmptyState from './EmptyState'
-import { 
-  ResponsiveContainer, 
-  AreaChart, 
-  Area, 
-  XAxis, 
-  YAxis, 
-  Tooltip as RechartsTooltip, 
-  CartesianGrid 
-} from 'recharts'
 
 interface Transacao {
   id: string
@@ -26,27 +17,16 @@ interface TabFinanceiroProps {
 
 const BACKEND_URL = import.meta.env.VITE_API_URL || 'http://localhost:3333'
 
-// 📊 Dados simulados para o Gráfico de MRR e Projeção de Caixa
-const dadosGraficoFluxo = [
-  { mes: 'Mar', real: 9800, projecao: 9800 },
-  { mes: 'Abr', real: 10500, projecao: 10500 },
-  { mes: 'Mai', real: 11200, projecao: 11200 },
-  { mes: 'Jun', real: 11900, projecao: 11900 },
-  { mes: 'Jul', real: 12450, projecao: 12450 },
-  { mes: 'Ago (Atual)', real: 12450, projecao: 14200 }, // Projeção para o fim do mês
-  { mes: 'Set (Proj.)', real: 0, projecao: 15600 },
-]
-
 export function TabFinanceiro({ token }: TabFinanceiroProps) {
   const { mostrarToast } = useToast()
   const [carregando, setCarregando] = useState(false)
   
-  // UX Inteligente: Filtros e Paginação
   const [filtroBusca, setFiltroBusca] = useState('')
   const [filtroStatus, setFiltroStatus] = useState<string>('todos')
   const [paginaAtual, setPaginaAtual] = useState(1)
   const [itensPorPagina, setItensPorPagina] = useState(10)
 
+  // Resumo estritamente operacional (focado no dia a dia)
   const [resumo] = useState({
     recebidoMes: 12450.00,
     aReceber: 3200.00,
@@ -103,123 +83,67 @@ export function TabFinanceiro({ token }: TabFinanceiroProps) {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h2 className="text-xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
-            💰 Painel Financeiro e Fiscal
+            💰 Operacional Financeiro e Faturas
           </h2>
           <p className="text-sm text-gray-500 dark:text-gray-400">
-            Acompanhe o fluxo de caixa, recebimentos e projeções de receita em tempo real.
+            Acompanhe status de pagamentos, faturas em aberto e sincronização com o gateway.
           </p>
         </div>
         <div className="flex gap-2">
           <button
             onClick={handleSincronizarGateway}
             disabled={carregando}
-            className="flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-lg shadow-sm shadow-indigo-600/20 transition-colors disabled:opacity-50"
+            className="flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-lg shadow-sm shadow-indigo-600/20 transition-colors disabled:opacity-50 cursor-pointer"
           >
             {carregando ? '⏳ Sincronizando...' : '🔄 Sincronizar Gateway'}
           </button>
         </div>
       </div>
 
-      {/* Cards de Resumo Premium */}
+      {/* Grid de 4 Cards de Resumo Operacional */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="p-5 bg-white dark:bg-slate-800 border border-gray-100 dark:border-slate-700 rounded-xl shadow-sm flex flex-col justify-between group hover:border-emerald-200 dark:hover:border-emerald-800/50 transition-colors">
-          <p className="text-sm text-gray-500 dark:text-gray-400 font-semibold mb-1">Recebido no Mês</p>
-          <p className="text-2xl font-black text-emerald-600 dark:text-emerald-400">
+        <div className="p-4 bg-white dark:bg-slate-800 border border-gray-100 dark:border-slate-700 rounded-xl shadow-sm flex flex-col justify-between">
+          <p className="text-xs text-gray-500 dark:text-gray-400 font-semibold mb-1">Recebido no Mês</p>
+          <p className="text-xl font-black text-emerald-600 dark:text-emerald-400">
             R$ {resumo.recebidoMes.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
           </p>
-          <div className="mt-3">
-            <span className="inline-flex items-center text-[11px] font-bold text-emerald-700 bg-emerald-50 dark:bg-emerald-900/30 dark:text-emerald-400 px-2 py-1 rounded-md">
-              ↑ 12% vs mês anterior
-            </span>
-          </div>
+          <span className="mt-2 inline-flex items-center text-[10px] font-bold text-emerald-700 bg-emerald-50 dark:bg-emerald-900/30 dark:text-emerald-400 px-1.5 py-0.5 rounded w-fit">
+            ↑ 12% vs anterior
+          </span>
         </div>
 
-        <div className="p-5 bg-white dark:bg-slate-800 border border-gray-100 dark:border-slate-700 rounded-xl shadow-sm flex flex-col justify-between group hover:border-amber-200 dark:hover:border-amber-800/50 transition-colors">
-          <p className="text-sm text-gray-500 dark:text-gray-400 font-semibold mb-1">A Receber (Em Aberto)</p>
-          <p className="text-2xl font-black text-amber-600 dark:text-amber-400">
+        <div className="p-4 bg-white dark:bg-slate-800 border border-gray-100 dark:border-slate-700 rounded-xl shadow-sm flex flex-col justify-between">
+          <p className="text-xs text-gray-500 dark:text-gray-400 font-semibold mb-1">A Receber</p>
+          <p className="text-xl font-black text-amber-600 dark:text-amber-400">
             R$ {resumo.aReceber.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
           </p>
-          <div className="mt-3">
-            <span className="inline-flex items-center text-[11px] font-bold text-amber-700 bg-amber-50 dark:bg-amber-900/30 dark:text-amber-400 px-2 py-1 rounded-md">
-              📅 Vencimentos próximos
-            </span>
-          </div>
+          <span className="mt-2 inline-flex items-center text-[10px] font-bold text-amber-700 bg-amber-50 dark:bg-amber-900/30 dark:text-amber-400 px-1.5 py-0.5 rounded w-fit">
+            📅 Próximos dias
+          </span>
         </div>
 
-        <div className="p-5 bg-white dark:bg-slate-800 border border-gray-100 dark:border-slate-700 rounded-xl shadow-sm flex flex-col justify-between group hover:border-red-200 dark:hover:border-red-800/50 transition-colors">
-          <p className="text-sm text-gray-500 dark:text-gray-400 font-semibold mb-1">Inadimplência</p>
-          <p className="text-2xl font-black text-red-600 dark:text-red-400">
+        <div className="p-4 bg-white dark:bg-slate-800 border border-gray-100 dark:border-slate-700 rounded-xl shadow-sm flex flex-col justify-between">
+          <p className="text-xs text-gray-500 dark:text-gray-400 font-semibold mb-1">Inadimplência</p>
+          <p className="text-xl font-black text-red-600 dark:text-red-400">
             R$ {resumo.inadimplente.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
           </p>
-          <div className="mt-3">
-            <span className="inline-flex items-center text-[11px] font-bold text-red-700 bg-red-50 dark:bg-red-900/30 dark:text-red-400 px-2 py-1 rounded-md">
-              ⚠️ Requer atenção
-            </span>
-          </div>
+          <span className="mt-2 inline-flex items-center text-[10px] font-bold text-red-700 bg-red-50 dark:bg-red-900/30 dark:text-red-400 px-1.5 py-0.5 rounded w-fit">
+            ⚠️ Requer atenção
+          </span>
         </div>
 
-        <div className="p-5 bg-white dark:bg-slate-800 border border-gray-100 dark:border-slate-700 rounded-xl shadow-sm flex flex-col justify-between group hover:border-indigo-200 dark:hover:border-indigo-800/50 transition-colors">
-          <p className="text-sm text-gray-500 dark:text-gray-400 font-semibold mb-1">Notas Fiscais (Mês)</p>
-          <p className="text-2xl font-black text-indigo-600 dark:text-indigo-400">
-            {resumo.notasEmitidas} <span className="text-lg font-bold text-gray-400 dark:text-gray-500">emitidas</span>
+        <div className="p-4 bg-white dark:bg-slate-800 border border-gray-100 dark:border-slate-700 rounded-xl shadow-sm flex flex-col justify-between">
+          <p className="text-xs text-gray-500 dark:text-gray-400 font-semibold mb-1">Notas Fiscais</p>
+          <p className="text-xl font-black text-indigo-600 dark:text-indigo-400">
+            {resumo.notasEmitidas} <span className="text-xs font-bold text-gray-400">emitidas</span>
           </p>
-          <div className="mt-3">
-            <span className="inline-flex items-center text-[11px] font-bold text-indigo-700 bg-indigo-50 dark:bg-indigo-900/30 dark:text-indigo-400 px-2 py-1 rounded-md">
-              ✅ 100% regulares
-            </span>
-          </div>
+          <span className="mt-2 inline-flex items-center text-[10px] font-bold text-indigo-700 bg-indigo-50 dark:bg-indigo-900/30 dark:text-indigo-400 px-1.5 py-0.5 rounded w-fit">
+            ✅ 100% regulares
+          </span>
         </div>
       </div>
 
-      {/* 📈 GRÁFICO DE PROJEÇÃO DE CAIXA E MRR */}
-      <div className="p-6 bg-white dark:bg-slate-800 border border-gray-100 dark:border-slate-700 rounded-xl shadow-sm space-y-4">
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
-          <div>
-            <h3 className="text-base font-bold text-gray-900 dark:text-white flex items-center gap-2">
-              📊 Evolução de Receita & Projeção de Caixa
-            </h3>
-            <p className="text-xs text-gray-500 dark:text-gray-400">
-              Histórico de faturamento real comparado com a projeção dos próximos ciclos.
-            </p>
-          </div>
-          <div className="flex items-center gap-4 text-xs font-semibold">
-            <span className="flex items-center gap-1.5 text-indigo-600 dark:text-indigo-400">
-              <span className="w-3 h-3 rounded-full bg-indigo-500 inline-block"></span> Faturamento Real
-            </span>
-            <span className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400">
-              <span className="w-3 h-3 rounded-full bg-emerald-500 inline-block"></span> Projeção de Caixa
-            </span>
-          </div>
-        </div>
-
-        <div className="h-72 w-full pt-4">
-          <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={dadosGraficoFluxo} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-              <defs>
-                <linearGradient id="colorReal" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#6366f1" stopOpacity={0.4}/>
-                  <stop offset="95%" stopColor="#6366f1" stopOpacity={0}/>
-                </linearGradient>
-                <linearGradient id="colorProjecao" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#10b981" stopOpacity={0.4}/>
-                  <stop offset="95%" stopColor="#10b981" stopOpacity={0}/>
-                </linearGradient>
-              </defs>
-              <CartesianGrid strokeDasharray="3 3" stroke="#334155" opacity={0.15} />
-              <XAxis dataKey="mes" stroke="#94a3b8" fontSize={12} tickLine={false} />
-              <YAxis stroke="#94a3b8" fontSize={12} tickLine={false} tickFormatter={(val: number) => `R$ ${val}`} />
-              <RechartsTooltip 
-                contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', borderRadius: '8px', color: '#fff', fontSize: '12px' }}
-                formatter={(value: any) => [`R$ ${Number(value).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`, '']}
-              />
-              <Area type="monotone" dataKey="real" name="Faturamento Real" stroke="#6366f1" strokeWidth={3} fillOpacity={1} fill="url(#colorReal)" />
-              <Area type="monotone" dataKey="projecao" name="Projeção" stroke="#10b981" strokeWidth={2} strokeDasharray="4 4" fillOpacity={1} fill="url(#colorProjecao)" />
-            </AreaChart>
-          </ResponsiveContainer>
-        </div>
-      </div>
-
-      {/* Barra de Ferramentas (Toolbar) */}
+      {/* Toolbar */}
       <div className="flex flex-col xl:flex-row justify-between items-start xl:items-center gap-4 bg-white dark:bg-slate-800 p-4 border border-gray-100 dark:border-slate-700 rounded-xl shadow-sm">
         <div className="w-full xl:w-96 relative">
           <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
@@ -240,7 +164,7 @@ export function TabFinanceiro({ token }: TabFinanceiroProps) {
               <button
                 key={status}
                 onClick={() => setFiltroStatus(status)}
-                className={`flex-1 sm:flex-none px-4 py-1.5 rounded-md text-xs font-bold capitalize transition-all whitespace-nowrap ${
+                className={`flex-1 sm:flex-none px-4 py-1.5 rounded-md text-xs font-bold capitalize transition-all whitespace-nowrap cursor-pointer ${
                   filtroStatus === status
                     ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-400 shadow-sm border border-gray-200 dark:border-slate-600'
                     : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 border border-transparent'
@@ -268,7 +192,7 @@ export function TabFinanceiro({ token }: TabFinanceiroProps) {
         </div>
       </div>
 
-      {/* Tabela Padrão Ouro */}
+      {/* Tabela de Transações */}
       <div className="bg-white dark:bg-slate-800 border border-gray-100 dark:border-slate-700 rounded-xl overflow-hidden shadow-sm">
         <div className="overflow-x-auto min-h-[200px]">
           <table className="w-full text-left border-collapse">
@@ -332,13 +256,13 @@ export function TabFinanceiro({ token }: TabFinanceiroProps) {
             </span>
             
             <div className="flex items-center gap-2">
-              <button onClick={() => setPaginaAtual(prev => Math.max(prev - 1, 1))} disabled={paginaAtual === 1} className="px-3 py-1.5 rounded-lg border border-gray-200 dark:border-slate-600 text-sm font-medium hover:bg-white dark:hover:bg-slate-700 disabled:opacity-50 transition-colors text-gray-700 dark:text-gray-300 shadow-sm">
+              <button onClick={() => setPaginaAtual(prev => Math.max(prev - 1, 1))} disabled={paginaAtual === 1} className="px-3 py-1.5 rounded-lg border border-gray-200 dark:border-slate-600 text-sm font-medium hover:bg-white dark:hover:bg-slate-700 disabled:opacity-50 transition-colors text-gray-700 dark:text-gray-300 shadow-sm cursor-pointer">
                 Anterior
               </button>
               <span className="text-sm font-medium text-gray-600 dark:text-gray-400 px-2">
                 Página {paginaAtual} de {totalPaginas}
               </span>
-              <button onClick={() => setPaginaAtual(prev => Math.min(prev + 1, totalPaginas))} disabled={paginaAtual === totalPaginas} className="px-3 py-1.5 rounded-lg border border-gray-200 dark:border-slate-600 text-sm font-medium hover:bg-white dark:hover:bg-slate-700 disabled:opacity-50 transition-colors text-gray-700 dark:text-gray-300 shadow-sm">
+              <button onClick={() => setPaginaAtual(prev => Math.min(prev + 1, totalPaginas))} disabled={paginaAtual === totalPaginas} className="px-3 py-1.5 rounded-lg border border-gray-200 dark:border-slate-600 text-sm font-medium hover:bg-white dark:hover:bg-slate-700 disabled:opacity-50 transition-colors text-gray-700 dark:text-gray-300 shadow-sm cursor-pointer">
                 Próxima
               </button>
             </div>
