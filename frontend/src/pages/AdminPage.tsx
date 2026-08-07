@@ -14,7 +14,7 @@ interface AdminPageProps {
 interface CacheData {
   data: any[];
   timestamp: number;
-  ttl: number; // tempo em ms que os dados são válidos
+  ttl: number;
 }
 
 interface CacheStore {
@@ -29,9 +29,6 @@ export const AdminPage: React.FC<AdminPageProps> = ({ token }) => {
   const [mensagem, setMensagem] = useState('');
   const [tipoMensagem, setTipoMensagem] = useState<'sucesso' | 'erro' | 'info'>('info');
 
-  // ============================================================
-  // ✅ NOVO: Cache local (evita re-fetches)
-  // ============================================================
   const [cache, setCache] = useState<CacheStore>({
     clientes: null,
     desativados: null,
@@ -39,9 +36,6 @@ export const AdminPage: React.FC<AdminPageProps> = ({ token }) => {
     servicos: null,
   });
 
-  // ============================================================
-  // ✅ NOVO: Função para verificar se cache é válido
-  // ============================================================
   const isCacheValid = useCallback((cacheData: CacheData | null, ttlMinutos: number = 10): boolean => {
     if (!cacheData) return false;
     const agora = Date.now();
@@ -49,42 +43,24 @@ export const AdminPage: React.FC<AdminPageProps> = ({ token }) => {
     return agora - cacheData.timestamp < ttlMs;
   }, []);
 
-  // ============================================================
-  // ✅ NOVO: Função genérica para buscar com cache
-  // ============================================================
   const fetchComCache = useCallback(
     async (endpoint: string, cacheKey: keyof CacheStore, ttlMinutos: number = 10) => {
-      // Se tá em cache válido, usa cache
       if (isCacheValid(cache[cacheKey], ttlMinutos)) {
-        console.log(`📦 Usando cache para ${cacheKey}`);
         return cache[cacheKey]?.data;
       }
-
-      // Senão, faz fetch
-      console.log(`🔄 Fetching ${cacheKey}...`);
       try {
         const response = await fetch(endpoint, {
           headers: { Authorization: `Bearer ${token || ''}` },
         });
-
         if (!response.ok) throw new Error(`Erro: ${response.status}`);
-
         const result = await response.json();
         const data = result.data || [];
-
-        // Salva em cache
         setCache((prev) => ({
           ...prev,
-          [cacheKey]: {
-            data,
-            timestamp: Date.now(),
-            ttl: ttlMinutos * 60 * 1000,
-          },
+          [cacheKey]: { data, timestamp: Date.now(), ttl: ttlMinutos * 60 * 1000 },
         }));
-
         return data;
       } catch (erro: any) {
-        console.error(`❌ Erro ao buscar ${cacheKey}:`, erro);
         onMensagem(`Erro ao carregar dados`, 'erro');
         return [];
       }
@@ -92,23 +68,14 @@ export const AdminPage: React.FC<AdminPageProps> = ({ token }) => {
     [cache, isCacheValid, token]
   );
 
-  // ============================================================
-  // ✅ NOVO: Callback para mensagens
-  // ============================================================
   const onMensagem = useCallback((msg: string, tipo: 'sucesso' | 'erro' | 'info' = 'info') => {
     setMensagem(msg);
     setTipoMensagem(tipo);
     setTimeout(() => setMensagem(''), 3000);
   }, []);
 
-  // ============================================================
-  // ✅ NOVO: Callback para invalidar cache (após criar/editar/deletar)
-  // ============================================================
   const invalidarCache = useCallback((chave: keyof CacheStore) => {
-    setCache((prev) => ({
-      ...prev,
-      [chave]: null,
-    }));
+    setCache((prev) => ({ ...prev, [chave]: null }));
   }, []);
 
   return (
@@ -191,42 +158,30 @@ export const AdminPage: React.FC<AdminPageProps> = ({ token }) => {
 
       {/* ============ CONTEÚDO ============ */}
       <div className="max-w-7xl mx-auto">
-        {/* TAB: CLIENTES */}
+        
+        {/* TAB: CLIENTES (Removido os props que a interface não aceita) */}
         {state === 'clientes' && (
-          <TabClientes 
-            token={token || ''} 
-            onMensagem={onMensagem}
-            fetchComCache={fetchComCache}
-            invalidarCache={() => invalidarCache('clientes')}
-          />
+          <TabClientes token={token || ''} />
         )}
 
-        {/* TAB: DESATIVADOS */}
+        {/* TAB: DESATIVADOS (Ajustado o formato da mensagem para o objeto que ele espera) */}
         {state === 'desativados' && (
           <TabDesativados 
             token={token || ''} 
-            onMensagem={onMensagem}
-            fetchComCache={fetchComCache}
-            invalidarCache={() => invalidarCache('desativados')}
+            onMensagem={(msg: { tipo: 'erro' | 'sucesso'; texto: string }) => onMensagem(msg.texto, msg.tipo)}
           />
         )}
 
         {/* TAB: AUDITORIA */}
         {state === 'auditoria' && (
-          <TabAuditoria 
-            token={token || ''}
-            fetchComCache={fetchComCache}
-            invalidarCache={() => invalidarCache('auditoria')}
-          />
+          <TabAuditoria token={token || ''} />
         )}
 
-        {/* TAB: SERVIÇOS */}
+        {/* TAB: SERVIÇOS (Idem ao desativados) */}
         {state === 'servicos' && (
           <TabServicos 
             token={token || ''} 
-            onMensagem={onMensagem}
-            fetchComCache={fetchComCache}
-            invalidarCache={() => invalidarCache('servicos')}
+            onMensagem={(msg: any) => onMensagem(msg.texto || msg, msg.tipo || 'info')}
           />
         )}
       </div>
