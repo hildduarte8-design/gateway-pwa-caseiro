@@ -390,7 +390,7 @@ export const obterFaturasCliente = async (req, res) => {
         if (resAsaas.ok) {
           const dataAsaas = await resAsaas.json();
           if (dataAsaas.data && dataAsaas.data.length > 0) {
-            faturas = dataAsaas.data.map((c: any) => ({
+            faturas = dataAsaas.data.map((c) => ({
               id: c.id, value: c.value, status: c.status, dueDate: c.dueDate, confirmedDate: c.confirmedDate, description: c.description || 'Cobrança Asaas', billingType: c.billingType,
             }));
           }
