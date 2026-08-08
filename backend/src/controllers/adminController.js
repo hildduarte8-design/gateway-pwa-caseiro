@@ -116,8 +116,71 @@ export const expurgarLogs = async (req, res) => {
   }
 };
 
+// ============ LOGS / AUDITORIA ============
+export const obterLogs = async (req, res) => {
+  try {
+    const { rows } = await pool.query(
+      `SELECT l.*, u.email AS "usuarioEmail" 
+       FROM logs_auditoria l
+       LEFT JOIN usuarios u ON l.usuario_id = u.id
+       ORDER BY l.criado_em DESC 
+       LIMIT 100`
+    );
+    return res.json({ data: rows });
+  } catch (err) {
+    console.error('[AdminController - obterLogs]', err);
+    return res.status(500).json({ message: 'Erro ao buscar logs.' });
+  }
+};
+
+// ============ GESTÃO DE USUÁRIOS ============
+export const listarUsuarios = async (req, res) => {
+  try {
+    const { rows } = await pool.query(
+      'SELECT id, email, role FROM usuarios ORDER BY id ASC'
+    );
+    return res.json({ success: true, data: rows });
+  } catch (err) {
+    console.error('[AdminController - listarUsuarios]', err);
+    return res.status(500).json({ message: 'Erro ao buscar lista de usuários' });
+  }
+};
+
+export const atualizarCargoUsuario = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { role } = req.body;
+
+    const rolesPermitidos = ['admin', 'gestor', 'suporte', 'financeiro'];
+    if (!rolesPermitidos.includes(role)) {
+      return res.status(400).json({ message: 'Cargo inválido!' });
+    }
+
+    await pool.query(
+      'UPDATE usuarios SET role = $1 WHERE id = $2',
+      [role, id]
+    );
+
+    const userIdLog = req.user?.userId || req.user?.id;
+    await registrarLog(
+      userIdLog,
+      `Alterou o cargo do usuário ID ${id} para ${role}`,
+      'ALTERAR_CARGO_USUARIO',
+      null
+    );
+
+    return res.json({ success: true, message: 'Cargo atualizado com sucesso!' });
+  } catch (err) {
+    console.error('[AdminController - atualizarCargoUsuario]', err);
+    return res.status(500).json({ message: 'Erro ao atualizar cargo no banco' });
+  }
+};
+
 // Exportando tudo
 export default {
   obterAnalytics,
   expurgarLogs
+  obterLogs,
+  listarUsuarios,
+  atualizarCargoUsuario
 };
