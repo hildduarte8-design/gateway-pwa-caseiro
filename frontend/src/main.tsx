@@ -4,10 +4,24 @@ import { BrowserRouter } from 'react-router-dom'
 import App from './App'
 import './index.css'
 
+// Importação dos Contextos Globais
+import { AuthProvider } from './contexts/AuthContext'
+import { PermissionsProvider } from './contexts/PermissionsContext'
+import { ThemeProvider } from './contexts/ThemeContext'
+import { ToastProvider } from './contexts/ToastContext'
+
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <BrowserRouter>
-      <App />
+      <AuthProvider>
+        <PermissionsProvider>
+          <ThemeProvider>
+            <ToastProvider>
+              <App />
+            </ToastProvider>
+          </ThemeProvider>
+        </PermissionsProvider>
+      </AuthProvider>
     </BrowserRouter>
   </React.StrictMode>,
 )
