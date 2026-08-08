@@ -21,54 +21,8 @@ router.use(apiLimiter, autenticar, exigirGestor);
 router.get('/analytics', adminController.obterAnalytics);
 
 // ============ LOGS / AUDITORIA (BLINDADO) ============
-
-router.get('/logs', async (req, res) => {
-  try {
-    // Voltamos para 'l.criado_em' que é a coluna original da sua tabela
-    const { rows } = await pool.query(
-      `SELECT l.*, u.email AS "usuarioEmail" 
-       FROM logs_auditoria l
-       LEFT JOIN usuarios u ON l.usuario_id = u.id
-       ORDER BY l.criado_em DESC 
-       LIMIT 100`
-    );
-    res.json({ data: rows });
-  } catch (err) {
-    console.error('[GET /api/admin/logs]', err);
-    res.status(500).json({ message: 'Erro ao buscar logs.' });
-  }
-});
-
-router.post('/logs/expurgar-agora', async (req, res) => {
-  try {
-    const resultado = await expurgarLogsManual();
-
-    if (!resultado.success) {
-      return res.status(500).json({ success: false, erro: resultado.erro, mensagem: 'Erro ao expurgar logs' });
-    }
-
-    try {
-      await registrarLog(
-        req.user?.id || req.user?.userId,
-        `Executou expurgo manual de logs — ${resultado.deletados} registros deletados`,
-        'EXPURGO_MANUAL_LOGS',
-        null
-      );
-    } catch (logError) {
-      console.warn(`⚠️ Erro ao registrar auditoria do expurgo: ${logError.message}`);
-    }
-
-    return res.status(200).json({
-      success: true,
-      deletados: resultado.deletados,
-      mensagem: resultado.mensagem || `Sucesso! ${resultado.deletados} logs antigos removidos.`,
-      timestamp: new Date().toISOString(),
-    });
-  } catch (erro) {
-    console.error(`❌ [EXPURGO MANUAL] ERRO:`, erro);
-    return res.status(500).json({ success: false, erro: erro.message || 'Erro ao expurgar logs' });
-  }
-});
+router.get('/logs', adminController.obterLogs);
+router.post('/logs/expurgar-agora', adminController.expurgarLogs);
 
 // ============ CLIENTES ============
 
@@ -482,49 +436,8 @@ router.post('/clientes/:id/registrar-visualizacao-cpf', async (req, res) => {
 });
 
 // ============ GESTÃO DE USUÁRIOS (BLINDADO) ============
-
-router.get('/usuarios', async (req, res) => {
-  try {
-    // Verifica se a coluna 'nome' existe; se não, usa o email como nome para evitar erro 500
-    const { rows } = await pool.query(
-      'SELECT id, email, role FROM usuarios ORDER BY id ASC'
-    );
-    return res.json({ success: true, data: rows });
-  } catch (err) {
-    console.error('[GET /api/admin/usuarios]', err);
-    return res.status(500).json({ message: 'Erro ao buscar lista de usuários' });
-  }
-});
-
-router.put('/usuarios/:id/role', async (req, res) => {
-  try {
-    const { id } = req.params;
-    const { role } = req.body;
-
-    const rolesPermitidos = ['admin', 'gestor', 'suporte', 'financeiro'];
-    if (!rolesPermitidos.includes(role)) {
-      return res.status(400).json({ message: 'Cargo inválido!' });
-    }
-
-    await pool.query(
-      'UPDATE usuarios SET role = $1 WHERE id = $2',
-      [role, id]
-    );
-
-    const userIdLog = req.user?.userId || req.user?.id;
-    await registrarLog(
-      userIdLog,
-      `Alterou o cargo do usuário ID ${id} para ${role}`,
-      'ALTERAR_CARGO_USUARIO',
-      null
-    );
-
-    return res.json({ success: true, message: 'Cargo atualizado com sucesso!' });
-  } catch (err) {
-    console.error('[PUT /api/admin/usuarios/:id/role]', err);
-    return res.status(500).json({ message: 'Erro ao atualizar cargo no banco' });
-  }
-});
+router.get('/usuarios', adminController.listarUsuarios);
+router.put('/usuarios/:id/role', adminController.atualizarCargoUsuario);
 
 // ============ BAIXA MANUAL DE COBRANÇA (GESTOR) ============
 router.post('/cobrancas/baixa-manual', async (req, res) => {
