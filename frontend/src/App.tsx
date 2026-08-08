@@ -117,7 +117,7 @@ export default function App() {
   return (
     <ThemeProvider>
       <ToastProvider>
-        <PermissionsProvider role={usuario?.role}>
+        <PermissionsProvider>
           <Routes>
             <Route path="/termos" element={<TermosPage />} />
             <Route path="/privacidade" element={<PrivacidadePage />} />
