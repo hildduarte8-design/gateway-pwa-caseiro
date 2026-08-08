@@ -1,4 +1,5 @@
 import { createContext, useContext } from 'react';
+import { useAuth } from './AuthContext'; // Importa o seu AuthContext
 
 const REGRAS = {
   admin: ['all'],
@@ -9,13 +10,17 @@ const REGRAS = {
 
 const PermissionsContext = createContext<string[]>([]);
 
-export const PermissionsProvider = ({ role, children }: { role: string | undefined, children: React.ReactNode }) => {
-  const permissoes = REGRAS[role as keyof typeof REGRAS] || [];
+export const PermissionsProvider = ({ children }: { children: React.ReactNode }) => {
+  const { user } = useAuth(); // Pega o usuário logado automaticamente!
+  
+  // Se não tem usuário, não tem permissão nenhuma
+  const permissoes = REGRAS[user?.role as keyof typeof REGRAS] || [];
+  
   return <PermissionsContext.Provider value={permissoes}>{children}</PermissionsContext.Provider>;
 };
 
 export const useCan = () => {
   const permissoes = useContext(PermissionsContext);
-  if (permissoes.includes('all')) return () => true;
-  return (acao: string) => permissoes.includes(acao);
+  // Helper que retorna true se tiver 'all' ou a ação específica
+  return (acao: string) => permissoes.includes('all') || permissoes.includes(acao);
 };
