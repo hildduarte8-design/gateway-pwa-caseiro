@@ -179,7 +179,7 @@ export const atualizarCargoUsuario = async (req, res) => {
 // Exportando tudo
 export default {
   obterAnalytics,
-  expurgarLogs
+  expurgarLogs,
   obterLogs,
   listarUsuarios,
   atualizarCargoUsuario
