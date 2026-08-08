@@ -2,7 +2,10 @@
 import { pool } from '../db.js';
 import { registrarLog } from '../middlewares/authMiddleware.js';
 import { expurgarLogsManual } from '../services/cronService.js';
-import { listarClientes } from '../services/authService.js'; // Caso vá usar aqui
+import { listarClientes } from '../services/authService.js'; 
+import crypto from 'crypto';
+import { criarClienteComUsuario, editarCliente, removerCliente } from '../services/authService.js';
+import { criarClienteSchema } from '../validations/clienteSchema.js';
 
 export const obterAnalytics = async (req, res) => {
   try {
@@ -116,6 +119,93 @@ export const expurgarLogs = async (req, res) => {
   }
 };
 
+// ============ CLIENTES (CRUD BÁSICO) ============
+
+export const obterClientes = async (req, res) => {
+  try {
+    const clientes = await listarClientes();
+    res.json({ data: clientes });
+  } catch (err) {
+    console.error('[AdminController - obterClientes]', err);
+    res.status(500).json({ message: 'Erro ao listar clientes.' });
+  }
+};
+
+export const obterClientesDesativados = async (req, res) => {
+  try {
+    const { rows } = await pool.query(
+      `SELECT c.*, u.email, u.status as "statusCliente"
+       FROM clientes c
+       LEFT JOIN usuarios u ON c.id = u.cliente_id
+       WHERE c.deletado_em IS NOT NULL
+       ORDER BY c.deletado_em DESC`
+    );
+    res.json({ data: rows });
+  } catch (err) {
+    console.error('[AdminController - obterClientesDesativados]', err);
+    res.status(500).json({ message: 'Erro ao listar clientes desativados.' });
+  }
+};
+
+export const criarNovoCliente = async (req, res) => {
+  try {
+    const validacao = criarClienteSchema.safeParse(req.body);
+    if (!validacao.success) {
+      return res.status(400).json({ message: 'Dados inválidos.', errors: validacao.error.flatten() });
+    }
+
+    const { nome, email, telefone, cpfCnpj, servicoContratado, diaVencimento, valorMensalidade } = validacao.data;
+    const tokenAcesso = crypto.randomBytes(32).toString('hex');
+    const expiracaoToken = new Date(Date.now() + 24 * 60 * 60 * 1000);
+
+    const resultado = await criarClienteComUsuario({
+      nome, email, telefone, cpfCnpj, servicoContratado, diaVencimento, valorMensalidade, tokenAcesso, expiracaoToken
+    });
+
+    await registrarLog(req.user.userId, `Criou cliente: ${nome}`, 'cliente_criado', resultado.cliente.id);
+
+    res.status(201).json({
+      message: 'Cliente criado com sucesso.',
+      data: { cliente: resultado.cliente, tokenAcesso: resultado.tokenAcesso, asaas: resultado.asaas || null },
+    });
+  } catch (err) {
+    console.error('[AdminController - criarNovoCliente]', err);
+    res.status(500).json({ message: err.message || 'Erro ao criar cliente.' });
+  }
+};
+
+export const atualizarCliente = async (req, res) => {
+  try {
+    const clienteId = parseInt(req.params.id);
+    const { nome, telefone, servicoContratado, diaVencimento, valorMensalidade, cpfCnpj } = req.body;
+
+    const resultado = await editarCliente(clienteId, {
+      nome, telefone, servicoContratado, diaVencimento, valorMensalidade, cpfCnpj,
+    });
+
+    await registrarLog(req.user.userId, `Editou cliente ID ${clienteId}`, 'cliente_editado', clienteId);
+    res.json({ message: 'Cliente atualizado com sucesso.', data: resultado });
+  } catch (err) {
+    console.error('[AdminController - atualizarCliente]', err);
+    res.status(500).json({ message: err.message || 'Erro ao editar cliente.' });
+  }
+};
+
+export const desativarCliente = async (req, res) => {
+  try {
+    const clienteId = parseInt(req.params.id);
+    const nomeFinal = req.body.nome || 'Cliente desconhecido';
+
+    await removerCliente(clienteId);
+    await registrarLog(req.user.userId, `Desativou cliente ID ${clienteId}`, 'cliente_removido', clienteId);
+
+    res.json({ message: `Cliente "${nomeFinal}" desativado.` });
+  } catch (err) {
+    console.error('[AdminController - desativarCliente]', err);
+    res.status(500).json({ message: 'Erro ao remover cliente.' });
+  }
+};
+
 // ============ LOGS / AUDITORIA ============
 export const obterLogs = async (req, res) => {
   try {
@@ -182,5 +272,10 @@ export default {
   expurgarLogs,
   obterLogs,
   listarUsuarios,
-  atualizarCargoUsuario
+  atualizarCargoUsuario,
+  obterClientes,
+  obterClientesDesativados,
+  criarNovoCliente,
+  atualizarCliente,
+  desativarCliente
 };
