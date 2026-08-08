@@ -10,6 +10,7 @@ import { obterDadosCobrancaParaWhatsApp } from '../services/cobrancaService.js';
 // Importação do middleware de rate-limiting
 import { apiLimiter } from '../middlewares/rateLimitMiddleware.js';
 import { AsaasAdapter } from '../services/payment/AsaasAdapter.js';
+import * as adminController from '../controllers/adminController.js';
 
 const router = express.Router();
 
@@ -17,45 +18,7 @@ const router = express.Router();
 router.use(apiLimiter, autenticar, exigirGestor);
 
 // ============ ANALYTICS ============
-
-router.get('/analytics', async (req, res) => {
-  try {
-    const mesAtual = new Date().getMonth() + 1;
-    const anoAtual = new Date().getFullYear();
-
-    // Total emitido este mês (baseado em quando a cobrança foi criada)
-    const emitidoResult = await pool.query(
-      `SELECT COALESCE(SUM(valor), 0) as total FROM cobrancas 
-       WHERE EXTRACT(MONTH FROM criado_em) = $1 
-       AND EXTRACT(YEAR FROM criado_em) = $2`,
-      [mesAtual, anoAtual]
-    );
-
-   // Total recebido este mês
-    const recebidoResult = await pool.query(
-      `SELECT COALESCE(SUM(valor), 0) as total FROM cobrancas 
-       WHERE status = 'PAGA' 
-       AND EXTRACT(MONTH FROM criado_em) = $1 
-       AND EXTRACT(YEAR FROM criado_em) = $2`,
-      [mesAtual, anoAtual]
-    );
-  
-    const totalEmitido = parseFloat(emitidoResult.rows[0].total);
-    const totalRecebido = parseFloat(recebidoResult.rows[0].total);
-    const inadimplencia = totalEmitido > 0 ? ((totalEmitido - totalRecebido) / totalEmitido) * 100 : 0;
-
-    res.json({
-      data: {
-        faturamentoEmitido: totalEmitido,
-        totalRecebido: totalRecebido,
-        taxaInadimplencia: inadimplencia.toFixed(2),
-      },
-    });
-  } catch (err) {
-    console.error('[GET /api/admin/analytics]', err);
-    res.status(500).json({ message: 'Erro ao buscar analytics.' });
-  }
-});
+router.get('/analytics', adminController.obterAnalytics);
 
 // ============ LOGS / AUDITORIA (BLINDADO) ============
 
