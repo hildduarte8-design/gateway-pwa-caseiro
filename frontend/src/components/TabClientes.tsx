@@ -41,9 +41,6 @@ interface TabClientesProps {
 
 const BACKEND_URL = import.meta.env.VITE_API_URL || 'http://localhost:3333'
 
-// ============================================================
-// ⚡ CACHE GLOBAL
-// ============================================================
 let cacheClientesGlobal: ClienteAdmin[] | null = null
 let cacheServicosGlobal: Servico[] | null = null
 
@@ -61,13 +58,12 @@ export default function TabClientes({ token, onUpdateAnalytics }: TabClientesPro
   const [servicos, setServicos] = useState<Servico[]>(cacheServicosGlobal || [])
   const [carregando, setCarregando] = useState<boolean>(!cacheClientesGlobal)
   const [erro, setErro] = useState('')
-  
-  // Estados da Paginação e Filtros
+
   const [filtroBusca, setFiltroBusca] = useState('')
   const [ordenacao, setOrdenacao] = useState<'recentes' | 'alfabetica'>('recentes')
   const [mostrarAtrasados, setMostrarAtrasados] = useState(false)
   const [paginaAtual, setPaginaAtual] = useState(1)
-  const [itensPorPagina, setItensPorPagina] = useState(10) // Padrão agora é 10!
+  const [itensPorPagina, setItensPorPagina] = useState(10)
 
   const [mostrarFormNovaConta, setMostrarFormNovaConta] = useState(false)
   const [clienteVisualizado, setClienteVisualizado] = useState<ClienteAdmin | null>(null)
@@ -93,17 +89,16 @@ export default function TabClientes({ token, onUpdateAnalytics }: TabClientesPro
       const resClientes = await fetch(`${BACKEND_URL}/api/admin/clientes`, { headers: { Authorization: `Bearer ${token}` } })
       if (!resClientes.ok) throw new Error('Falha ao carregar clientes')
       const dataClientes = await resClientes.json()
-      
+
       cacheClientesGlobal = dataClientes.data || []
       setClientes(cacheClientesGlobal!)
 
       const resServicos = await fetch(`${BACKEND_URL}/api/servicos`, { headers: { Authorization: `Bearer ${token}` } })
       if (!resServicos.ok) throw new Error('Falha ao carregar serviços')
       const dataServicos = await resServicos.json()
-      
+
       cacheServicosGlobal = dataServicos.data || []
       setServicos(cacheServicosGlobal!)
-
     } catch (err) {
       setErro('Não foi possível carregar os dados. Verifique a conexão.')
     } finally {
@@ -130,9 +125,9 @@ export default function TabClientes({ token, onUpdateAnalytics }: TabClientesPro
       matricula: data?.data?.cliente?.matricula || '',
       tokenAcesso: data?.data?.tokenAcesso || '',
     })
-    
+
     setMostrarFormNovaConta(false)
-    cacheClientesGlobal = null 
+    cacheClientesGlobal = null
     await buscarDadosIniciais(true)
     onUpdateAnalytics()
   }
@@ -156,7 +151,7 @@ export default function TabClientes({ token, onUpdateAnalytics }: TabClientesPro
         const data = await response.json().catch(() => null)
         throw new Error(data?.message || 'Erro ao salvar')
       }
-      
+
       mostrarToast('Cliente atualizado com sucesso!', 'sucesso')
       setEditandoId(null)
       cacheClientesGlobal = null
@@ -236,13 +231,10 @@ export default function TabClientes({ token, onUpdateAnalytics }: TabClientesPro
     }
   }
 
-  // ============================================================
-  // 🔍 LÓGICA DE FILTRO E PAGINAÇÃO MEMOIZADA
-  // ============================================================
   const listaFiltrada = useMemo(() => {
-    let filtrada = clientes.filter((c) => 
-      c.nome.toLowerCase().includes(filtroBusca.toLowerCase()) || 
-      (c.email && c.email.toLowerCase().includes(filtroBusca.toLowerCase())) || 
+    let filtrada = clientes.filter((c) =>
+      c.nome.toLowerCase().includes(filtroBusca.toLowerCase()) ||
+      (c.email && c.email.toLowerCase().includes(filtroBusca.toLowerCase())) ||
       c.telefone.includes(filtroBusca)
     )
     if (mostrarAtrasados) filtrada = filtrada.filter(c => c.temCobrancaAtrasada)
@@ -262,12 +254,7 @@ export default function TabClientes({ token, onUpdateAnalytics }: TabClientesPro
         <PerfilCliente cliente={clienteVisualizado} onVoltar={() => setClienteVisualizado(null)} token={token} BACKEND_URL={BACKEND_URL} />
       ) : (
         <>
-          {/* ========================================================= */}
-          {/* ✅ ZONA DE COMANDOS PREMIUM: Otimizada para Mobile e Desk */}
-          {/* ========================================================= */}
           <div className="flex flex-col gap-4">
-            
-            {/* Título e Botões de Ação */}
             <div className="flex flex-col md:flex-row md:justify-between md:items-center gap-4">
               <div>
                 <h3 className="text-xl md:text-lg font-bold text-gray-900 dark:text-white flex items-center gap-2">
@@ -277,8 +264,7 @@ export default function TabClientes({ token, onUpdateAnalytics }: TabClientesPro
                   Gerencie assinaturas, perfis e cobranças da sua carteira.
                 </p>
               </div>
-              
-              {/* Botões viram Grid inteligente no mobile (Nova conta em destaque 100%, Exportar/Atualizar dividem o espaço) */}
+
               <div className="grid grid-cols-2 md:flex md:flex-wrap items-center gap-2">
                 {!mostrarFormNovaConta && (
                   <button onClick={() => setMostrarFormNovaConta(true)} className="col-span-2 md:col-span-1 px-4 py-3 md:py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-semibold transition-colors shadow-sm shadow-indigo-600/20">
@@ -300,7 +286,6 @@ export default function TabClientes({ token, onUpdateAnalytics }: TabClientesPro
               </div>
             )}
 
-            {/* Barra de Filtros Compacta */}
             <div className="flex flex-col xl:flex-row justify-between items-start xl:items-center gap-3 bg-white dark:bg-slate-800 p-3 md:p-4 border border-gray-100 dark:border-slate-700 rounded-xl shadow-sm">
               <div className="w-full xl:w-96 relative">
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
@@ -315,14 +300,13 @@ export default function TabClientes({ token, onUpdateAnalytics }: TabClientesPro
                 />
               </div>
 
-              {/* Filtros em Grid no mobile para não quebrar feio */}
               <div className="grid grid-cols-2 md:flex md:flex-wrap items-center gap-2 w-full xl:w-auto">
                 <select value={ordenacao} onChange={(e) => setOrdenacao(e.target.value as 'recentes' | 'alfabetica')} className="col-span-2 md:col-span-1 bg-gray-50 dark:bg-slate-900 border border-gray-200 dark:border-slate-600 rounded-lg p-2 md:p-2 text-sm text-gray-700 dark:text-gray-300 focus:ring-indigo-500 outline-none cursor-pointer">
                   <option value="recentes">🕒 Mais recentes</option>
                   <option value="alfabetica">🔤 Ordem Alfabética</option>
                 </select>
-                
-                <button onClick={() => setMostrarAtrasados(!mostrarAtrasados)} className={`px-3 py-2 text-sm font-semibold rounded-lg border transition-colors flex items-center justify-center gap-1 ${ mostrarAtrasados ? 'bg-red-50 border-red-200 text-red-700 dark:bg-red-900/30 dark:border-red-800/50 dark:text-red-400' : 'bg-gray-50 border-gray-200 text-gray-700 dark:bg-slate-900 dark:border-slate-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'}`}>
+
+                <button onClick={() => setMostrarAtrasados(!mostrarAtrasados)} className={`px-3 py-2 text-sm font-semibold rounded-lg border transition-colors flex items-center justify-center gap-1 ${mostrarAtrasados ? 'bg-red-50 border-red-200 text-red-700 dark:bg-red-900/30 dark:border-red-800/50 dark:text-red-400' : 'bg-gray-50 border-gray-200 text-gray-700 dark:bg-slate-900 dark:border-slate-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'}`}>
                   {mostrarAtrasados ? '❌ Limpar' : '⚠️ Atrasados'}
                 </button>
 
@@ -338,135 +322,123 @@ export default function TabClientes({ token, onUpdateAnalytics }: TabClientesPro
             </div>
           </div>
 
-          {/* ========================================================= */}
-          {/* ✅ A TABELA MUTANTE: Vira Cartões no Mobile, Tabela no Desk */}
-          {/* ========================================================= */}
+          {/* Lista: container pai SEM card no mobile (transparente); apenas
+              cada cliente vira card. Sem card dentro de card. */}
           <div className="bg-transparent md:bg-white md:dark:bg-slate-800 md:border border-gray-100 md:dark:border-slate-700 rounded-xl md:shadow-sm">
-            <div className="w-full">
-              <table className="w-full text-left border-collapse block md:table">
-                {/* Oculta o cabeçalho no mobile */}
-                <thead className="hidden md:table-header-group">
-                  <tr className="bg-slate-50 dark:bg-slate-800/50 border-b border-gray-200 dark:border-slate-700">
-                    <th className="p-4 text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Cliente</th>
-                    <th className="p-4 text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Contato</th>
-                    <th className="p-4 text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Assinatura</th>
-                    <th className="p-4 text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider text-right">Ações</th>
+            <table className="w-full text-left border-collapse block md:table">
+              <thead className="hidden md:table-header-group">
+                <tr className="bg-slate-50 dark:bg-slate-800/50 border-b border-gray-200 dark:border-slate-700">
+                  <th className="p-4 text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Cliente</th>
+                  <th className="p-4 text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Contato</th>
+                  <th className="p-4 text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Assinatura</th>
+                  <th className="p-4 text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider text-right">Ações</th>
+                </tr>
+              </thead>
+
+              <tbody className="block md:table-row-group">
+                {erro ? (
+                  <tr className="block md:table-row bg-white dark:bg-slate-800 rounded-xl mb-4 p-4">
+                    <td colSpan={4} className="text-center text-red-500">{erro}</td>
                   </tr>
-                </thead>
-                
-                <tbody className="block md:table-row-group">
-                  {erro ? (
-                    <tr className="block md:table-row bg-white rounded-xl mb-4 p-4"><td colSpan={4} className="text-center text-red-500">{erro}</td></tr>
-                  ) : clientesPaginados.length === 0 ? (
-                    <tr className="block md:table-row bg-white rounded-xl mb-4">
-                      <td colSpan={4} className="p-8">
-                        <EmptyState icone="🔍" titulo={carregando ? "Carregando clientes..." : "Nenhum cliente encontrado"} subtitulo={carregando ? "" : "Tente ajustar seus filtros ou cadastre um novo."} />
-                      </td>
-                    </tr>
-                  ) : (
-                    clientesPaginados.map((cliente) => (
-                      <tr 
-                        key={cliente.id} 
-                        // No mobile: vira um Card branco (block), margem bottom, border suave, shadow. No desktop: volta a ser row invisível.
-                        className="block md:table-row bg-white dark:bg-slate-800 md:bg-transparent border border-gray-100 dark:border-slate-700/50 md:border-t-0 md:border-l-0 md:border-r-0 md:border-b rounded-2xl md:rounded-none mb-3 md:mb-0 p-4 md:p-0 shadow-sm md:shadow-none hover:bg-gray-50 dark:hover:bg-slate-700/30 transition-colors group relative"
-                      >
-                        
-                        {/* Se estiver editando, expande */}
-                        {editandoId === cliente.id ? (
-                          <td colSpan={4} className="block md:table-cell md:p-4 bg-indigo-50/50 dark:bg-indigo-900/10 rounded-xl md:rounded-none mt-2 md:mt-0 p-3">
-                            <div className="flex flex-col md:flex-row gap-3 w-full">
-                              <input value={formEdicao.nome || ''} onChange={(e) => setFormEdicao({ ...formEdicao, nome: e.target.value })} placeholder="Nome do Cliente" className="w-full md:flex-1 px-3 py-2.5 md:py-2 border border-gray-300 dark:border-slate-600 rounded-lg text-sm dark:bg-slate-800 dark:text-white" />
-                              <input value={formEdicao.telefone || ''} onChange={(e) => setFormEdicao({ ...formEdicao, telefone: formatarTelefone(e.target.value) })} placeholder="(11) 99999-9999" className="w-full md:w-40 px-3 py-2.5 md:py-2 border border-gray-300 dark:border-slate-600 rounded-lg text-sm dark:bg-slate-800 dark:text-white" />
-                              <select value={formEdicao.servico_id || ''} onChange={(e) => setFormEdicao({ ...formEdicao, servico_id: Number(e.target.value) || undefined })} className="w-full md:w-48 px-3 py-2.5 md:py-2 border border-gray-300 dark:border-slate-600 rounded-lg text-sm dark:bg-slate-800 dark:text-white cursor-pointer">
-                                <option value="">Sem Serviço...</option>
-                                {servicos.map(s => <option key={s.id} value={s.id}>{s.nome}</option>)}
-                              </select>
-                              <input type="number" min={1} max={28} value={formEdicao.diaVencimento ?? ''} onChange={(e) => setFormEdicao({ ...formEdicao, diaVencimento: e.target.value ? parseInt(e.target.value) : undefined })} placeholder="Dia (1-28)" className="w-full md:w-24 px-3 py-2.5 md:py-2 border border-gray-300 dark:border-slate-600 rounded-lg text-sm dark:bg-slate-800 dark:text-white" />
-                              
-                              <div className="flex gap-2 shrink-0 pt-2 md:pt-0">
-                                <button onClick={() => salvarEdicao(cliente.id)} disabled={salvando} className="flex-1 md:flex-none bg-indigo-600 text-white text-sm font-semibold px-4 py-2.5 md:py-2 rounded-lg">{salvando ? '⏳' : 'Salvar'}</button>
-                                <button onClick={() => setEditandoId(null)} className="flex-1 md:flex-none bg-gray-200 dark:bg-slate-700 text-gray-700 dark:text-gray-300 text-sm font-semibold px-4 py-2.5 md:py-2 rounded-lg">Cancelar</button>
+                ) : clientesPaginados.length === 0 ? (
+                  <tr className="block md:table-row bg-white dark:bg-slate-800 rounded-xl mb-4">
+                    <td colSpan={4} className="p-8">
+                      <EmptyState icone="🔍" titulo={carregando ? 'Carregando clientes...' : 'Nenhum cliente encontrado'} subtitulo={carregando ? '' : 'Tente ajustar seus filtros ou cadastre um novo.'} />
+                    </td>
+                  </tr>
+                ) : (
+                  clientesPaginados.map((cliente) => (
+                    <tr
+                      key={cliente.id}
+                      className="block md:table-row bg-white dark:bg-slate-800 md:bg-transparent border border-gray-100 dark:border-slate-700/50 md:border-t-0 md:border-l-0 md:border-r-0 md:border-b rounded-2xl md:rounded-none mb-3 md:mb-0 p-4 md:p-0 shadow-sm md:shadow-none hover:bg-gray-50 dark:hover:bg-slate-700/30 transition-colors group relative"
+                    >
+                      {editandoId === cliente.id ? (
+                        <td colSpan={4} className="block md:table-cell md:p-4">
+                          <div className="flex flex-col md:flex-row gap-3 w-full">
+                            <input value={formEdicao.nome || ''} onChange={(e) => setFormEdicao({ ...formEdicao, nome: e.target.value })} placeholder="Nome do Cliente" className="w-full md:flex-1 px-3 py-2.5 md:py-2 border border-gray-300 dark:border-slate-600 rounded-lg text-sm dark:bg-slate-900 dark:text-white" />
+                            <input value={formEdicao.telefone || ''} onChange={(e) => setFormEdicao({ ...formEdicao, telefone: formatarTelefone(e.target.value) })} placeholder="(11) 99999-9999" className="w-full md:w-40 px-3 py-2.5 md:py-2 border border-gray-300 dark:border-slate-600 rounded-lg text-sm dark:bg-slate-900 dark:text-white" />
+                            <select value={formEdicao.servico_id || ''} onChange={(e) => setFormEdicao({ ...formEdicao, servico_id: Number(e.target.value) || undefined })} className="w-full md:w-48 px-3 py-2.5 md:py-2 border border-gray-300 dark:border-slate-600 rounded-lg text-sm dark:bg-slate-900 dark:text-white cursor-pointer">
+                              <option value="">Sem Serviço...</option>
+                              {servicos.map(s => <option key={s.id} value={s.id}>{s.nome}</option>)}
+                            </select>
+                            <input type="number" min={1} max={28} value={formEdicao.diaVencimento ?? ''} onChange={(e) => setFormEdicao({ ...formEdicao, diaVencimento: e.target.value ? parseInt(e.target.value) : undefined })} placeholder="Dia (1-28)" className="w-full md:w-24 px-3 py-2.5 md:py-2 border border-gray-300 dark:border-slate-600 rounded-lg text-sm dark:bg-slate-900 dark:text-white" />
+
+                            <div className="flex gap-2 shrink-0 pt-2 md:pt-0">
+                              <button onClick={() => salvarEdicao(cliente.id)} disabled={salvando} className="flex-1 md:flex-none bg-indigo-600 text-white text-sm font-semibold px-4 py-2.5 md:py-2 rounded-lg">{salvando ? '⏳' : 'Salvar'}</button>
+                              <button onClick={() => setEditandoId(null)} className="flex-1 md:flex-none bg-gray-200 dark:bg-slate-700 text-gray-700 dark:text-gray-300 text-sm font-semibold px-4 py-2.5 md:py-2 rounded-lg">Cancelar</button>
+                            </div>
+                          </div>
+                        </td>
+                      ) : (
+                        <>
+                          <td className="block md:table-cell md:p-4 pb-2 md:pb-4 border-b border-gray-50 dark:border-slate-700/30 md:border-none">
+                            <div className="flex items-center justify-between md:justify-start gap-3">
+                              <div>
+                                <p className="font-extrabold md:font-bold text-gray-900 dark:text-white text-base md:text-sm flex items-center gap-2">
+                                  {cliente.nome}
+                                  {cliente.temCobrancaAtrasada && <span title="Cliente com cobrança atrasada" className="flex h-2.5 w-2.5 rounded-full bg-red-500 ring-2 ring-red-100 dark:ring-red-900"></span>}
+                                </p>
+                                <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 md:mt-0.5 font-medium">
+                                  ID: #{cliente.id} {cliente.asaasCustomerId ? '' : '• Sem Asaas'}
+                                </p>
+                              </div>
+
+                              <div className="md:hidden">
+                                <MenuAcoesCliente clienteId={cliente.id} clienteNome={cliente.nome} token={token} statusCliente={cliente.statusCliente} notificando={notificandoId === cliente.id} subscription={cliente.subscription} onNotificar={() => enviarAlertaManual(cliente.id, cliente.nome)} onEditar={() => { setEditandoId(cliente.id); setFormEdicao(cliente) }} onRemover={() => removerCliente(cliente.id, cliente.nome)} onReativarAssinatura={() => buscarDadosIniciais(true)} onReenviarAcesso={() => handleReenviarAcesso(cliente.id)} />
                               </div>
                             </div>
                           </td>
-                        ) : (
-                          <>
-                            {/* Coluna Cliente (Mobile: Topo do Card) */}
-                            <td className="block md:table-cell md:p-4 pb-2 md:pb-4 border-b border-gray-50 dark:border-slate-700/30 md:border-none">
-                              <div className="flex items-center justify-between md:justify-start gap-3">
-                                <div>
-                                  <p className="font-extrabold md:font-bold text-gray-900 dark:text-white text-base md:text-sm flex items-center gap-2">
-                                    {cliente.nome}
-                                    {cliente.temCobrancaAtrasada && <span title="Cliente com cobrança atrasada" className="flex h-2.5 w-2.5 rounded-full bg-red-500 ring-2 ring-red-100 dark:ring-red-900"></span>}
-                                  </p>
-                                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 md:mt-0.5 font-medium">
-                                    ID: #{cliente.id} {cliente.asaasCustomerId ? '' : '• Sem Asaas'}
-                                  </p>
-                                </div>
-                                
-                                {/* Apenas no mobile: Menu de 3 pontinhos vai pro topo direito do card pra não poluir o rodapé */}
-                                <div className="md:hidden">
-                                  <MenuAcoesCliente clienteId={cliente.id} clienteNome={cliente.nome} token={token} statusCliente={cliente.statusCliente} notificando={notificandoId === cliente.id} subscription={cliente.subscription} onNotificar={() => enviarAlertaManual(cliente.id, cliente.nome)} onEditar={() => { setEditandoId(cliente.id); setFormEdicao(cliente) }} onRemover={() => removerCliente(cliente.id, cliente.nome)} onReativarAssinatura={() => buscarDadosIniciais(true)} onReenviarAcesso={() => handleReenviarAcesso(cliente.id)} />
-                                </div>
-                              </div>
-                            </td>
 
-                            {/* Coluna Contato (Mobile: Meio do Card) */}
-                            <td className="block md:table-cell md:p-4 py-2 md:py-4 border-b border-gray-50 dark:border-slate-700/30 md:border-none">
-                              <p className="text-sm font-semibold md:font-medium text-gray-700 dark:text-gray-300">{cliente.telefone || 'Sem telefone'}</p>
-                              {cliente.email && <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5 truncate">{cliente.email}</p>}
-                            </td>
+                          <td className="block md:table-cell md:p-4 py-2 md:py-4 border-b border-gray-50 dark:border-slate-700/30 md:border-none">
+                            <p className="text-sm font-semibold md:font-medium text-gray-700 dark:text-gray-300">{cliente.telefone || 'Sem telefone'}</p>
+                            {cliente.email && <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5 truncate">{cliente.email}</p>}
+                          </td>
 
-                            {/* Coluna Assinatura (Mobile: Fim do Card) */}
-                            <td className="flex items-center justify-between md:table-cell md:p-4 py-3 md:py-4">
-                              <span className="inline-flex items-center px-2.5 py-1 md:py-0.5 rounded-full text-xs font-bold md:font-medium bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400 border border-blue-100 dark:border-blue-800">
-                                {cliente.servicoContratado || 'Nenhum'}
-                              </span>
-                              {cliente.diaVencimento && (
-                                <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 md:mt-1.5 flex items-center gap-1">
-                                  📅 Dia {cliente.diaVencimento}
-                                </p>
-                              )}
-                            </td>
+                          <td className="flex items-center justify-between md:table-cell md:p-4 py-3 md:py-4">
+                            <span className="inline-flex items-center px-2.5 py-1 md:py-0.5 rounded-full text-xs font-bold md:font-medium bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400 border border-blue-100 dark:border-blue-800">
+                              {cliente.servicoContratado || 'Nenhum'}
+                            </span>
+                            {cliente.diaVencimento && (
+                              <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 md:mt-1.5 flex items-center gap-1">
+                                📅 Dia {cliente.diaVencimento}
+                              </p>
+                            )}
+                          </td>
 
-                            {/* Coluna Ações (Mobile: Botões Primários no Rodapé do Card) */}
-                            <td className="block md:table-cell pt-3 md:pt-4 md:p-4 md:text-right border-t border-gray-50 dark:border-slate-700/30 md:border-none mt-1 md:mt-0">
-                              <div className="flex items-center justify-between md:justify-end gap-2 w-full">
-                                {cliente.temCobrancaAtrasada ? (
-                                  <button onClick={() => setHistoricoCliente({ id: cliente.id, nome: cliente.nome })} className="flex-1 md:flex-none justify-center px-3 py-2 md:py-1.5 text-xs font-bold bg-red-50 text-red-700 rounded-lg hover:bg-red-100 dark:bg-red-900/30 dark:text-red-400 transition-colors border border-red-200 dark:border-red-800/50">
-                                    ⚠️ Cobrar
-                                  </button>
-                                ) : (
-                                  <div className="md:hidden"></div> /* Spacer no mobile para empurrar o Ver Perfil pra direita se não tiver dívida */
-                                )}
-                                
-                                <button onClick={() => setClienteVisualizado(cliente)} className="flex-1 md:flex-none justify-center px-3 py-2 md:py-1.5 text-xs font-bold bg-indigo-50 text-indigo-700 rounded-lg hover:bg-indigo-100 dark:bg-indigo-900/30 dark:text-indigo-400 transition-colors border border-indigo-100 dark:border-indigo-800/50">
-                                  Ver Perfil
+                          <td className="block md:table-cell pt-3 md:pt-4 md:p-4 md:text-right border-t border-gray-50 dark:border-slate-700/30 md:border-none mt-1 md:mt-0">
+                            <div className="flex items-center justify-between md:justify-end gap-2 w-full">
+                              {cliente.temCobrancaAtrasada ? (
+                                <button onClick={() => setHistoricoCliente({ id: cliente.id, nome: cliente.nome })} className="flex-1 md:flex-none justify-center px-3 py-2 md:py-1.5 text-xs font-bold bg-red-50 text-red-700 rounded-lg hover:bg-red-100 dark:bg-red-900/30 dark:text-red-400 transition-colors border border-red-200 dark:border-red-800/50">
+                                  ⚠️ Cobrar
                                 </button>
-                                
-                                {/* No desktop o MenuAcoes renderiza normal aqui. No mobile escondemos porque já subimos pro topo do Card! */}
-                                <div className="hidden md:block">
-                                  <MenuAcoesCliente clienteId={cliente.id} clienteNome={cliente.nome} token={token} statusCliente={cliente.statusCliente} notificando={notificandoId === cliente.id} subscription={cliente.subscription} onNotificar={() => enviarAlertaManual(cliente.id, cliente.nome)} onEditar={() => { setEditandoId(cliente.id); setFormEdicao(cliente) }} onRemover={() => removerCliente(cliente.id, cliente.nome)} onReativarAssinatura={() => buscarDadosIniciais(true)} onReenviarAcesso={() => handleReenviarAcesso(cliente.id)} />
-                                </div>
+                              ) : (
+                                <div className="md:hidden"></div>
+                              )}
+
+                              <button onClick={() => setClienteVisualizado(cliente)} className="flex-1 md:flex-none justify-center px-3 py-2 md:py-1.5 text-xs font-bold bg-indigo-50 text-indigo-700 rounded-lg hover:bg-indigo-100 dark:bg-indigo-900/30 dark:text-indigo-400 transition-colors border border-indigo-100 dark:border-indigo-800/50">
+                                Ver Perfil
+                              </button>
+
+                              <div className="hidden md:block">
+                                <MenuAcoesCliente clienteId={cliente.id} clienteNome={cliente.nome} token={token} statusCliente={cliente.statusCliente} notificando={notificandoId === cliente.id} subscription={cliente.subscription} onNotificar={() => enviarAlertaManual(cliente.id, cliente.nome)} onEditar={() => { setEditandoId(cliente.id); setFormEdicao(cliente) }} onRemover={() => removerCliente(cliente.id, cliente.nome)} onReativarAssinatura={() => buscarDadosIniciais(true)} onReenviarAcesso={() => handleReenviarAcesso(cliente.id)} />
                               </div>
-                            </td>
-                          </>
-                        )}
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
+                            </div>
+                          </td>
+                        </>
+                      )}
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
           </div>
 
-          {/* Rodapé da Paginação */}
           {totalPaginas > 0 && (
             <div className="flex flex-col sm:flex-row justify-between items-center p-4 border border-gray-100 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 shadow-sm gap-4">
               <span className="text-sm text-gray-600 dark:text-gray-400">
                 Mostrando <span className="font-bold text-gray-900 dark:text-white">{listaFiltrada.length === 0 ? 0 : indexInicio + 1}</span> até <span className="font-bold text-gray-900 dark:text-white">{Math.min(indexInicio + itensPorPagina, listaFiltrada.length)}</span> de <span className="font-bold text-gray-900 dark:text-white">{listaFiltrada.length}</span>
               </span>
-              
+
               <div className="flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-end">
                 <button onClick={() => setPaginaAtual(prev => Math.max(prev - 1, 1))} disabled={paginaAtual === 1} className="px-3 py-2 md:py-1.5 rounded-lg border border-gray-200 dark:border-slate-600 text-sm font-medium hover:bg-gray-50 dark:hover:bg-slate-700 disabled:opacity-50 transition-colors text-gray-700 dark:text-gray-300">
                   Anterior
