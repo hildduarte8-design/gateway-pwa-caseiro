@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from 'react'
 import { useToast } from '../contexts/ToastContext'
+import ReactDOM from 'react-dom';
 
 // ============================================================
 // ⚡ CACHE GLOBAL
