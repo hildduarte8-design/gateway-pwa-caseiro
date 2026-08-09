@@ -73,10 +73,9 @@ export default function Sidebar({
       if (ehMobile) setDrawerAberto(false)
     }
 
-    // Correção: Uso de 'w-0' e 'div' no lugar de span para evitar quebra de linha em grade
     const Label = ({ children, largura = 'w-[160px]' }: { children: React.ReactNode; largura?: string }) => (
       <div
-        className={`overflow-hidden whitespace-nowrap transition-all duration-300 ease-in-out ${
+        className={`overflow-hidden whitespace-nowrap transition-all duration-300 ${
           estaExpandido ? `${largura} opacity-100 ml-3` : 'w-0 opacity-0 ml-0'
         }`}
       >
@@ -85,22 +84,22 @@ export default function Sidebar({
     )
 
     return (
-      <div className="flex flex-col h-full overflow-x-hidden">
-        <div className="flex-1 overflow-y-auto pt-2 px-2">
+      <div className="flex flex-col h-full overflow-hidden">
+        <div className="flex-1 overflow-y-auto overflow-x-hidden pt-2">
           {isAdmin ? (
-            <div className="space-y-1">
+            <div className="space-y-1 p-2">
               {/* Painel Admin / Início */}
               <Tooltip content="Painel Admin" disabled={estaExpandido || ehMobile}>
                 <Link
                   to="/admin"
                   onClick={fecharDrawerSeMobile}
-                  className={`w-full flex flex-nowrap items-center px-3 py-3 rounded-lg transition-all ${
+                  className={`w-full flex flex-nowrap items-center px-4 py-3 rounded-lg transition-all ${
                     location.pathname === '/admin' || location.pathname === '/admin/' || location.pathname === '/admin/dashboard'
                       ? 'bg-orange-100 dark:bg-orange-900/40 text-orange-700 dark:text-orange-300 font-semibold'
                       : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
                   }`}
                 >
-                  <span className="text-xl flex-shrink-0 w-6 text-center">👑</span>
+                  <span className="text-xl w-8 text-center flex-shrink-0">👑</span>
                   <Label><span className="font-semibold text-sm">Painel Admin</span></Label>
                 </Link>
               </Tooltip>
@@ -110,13 +109,13 @@ export default function Sidebar({
                 <Link
                   to="/admin/clientes"
                   onClick={fecharDrawerSeMobile}
-                  className={`w-full flex flex-nowrap items-center px-3 py-3 rounded-lg transition-all ${
+                  className={`w-full flex flex-nowrap items-center px-4 py-3 rounded-lg transition-all ${
                     isAtivo('/admin/clientes')
                       ? 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 font-semibold'
                       : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
                   }`}
                 >
-                  <span className="text-xl flex-shrink-0 w-6 text-center">👥</span>
+                  <span className="text-xl w-8 text-center flex-shrink-0">👥</span>
                   <Label><span className="font-semibold text-sm">Clientes</span></Label>
                 </Link>
               </Tooltip>
@@ -126,13 +125,13 @@ export default function Sidebar({
                 <Link
                   to="/admin/servicos"
                   onClick={fecharDrawerSeMobile}
-                  className={`w-full flex flex-nowrap items-center px-3 py-3 rounded-lg transition-all ${
+                  className={`w-full flex flex-nowrap items-center px-4 py-3 rounded-lg transition-all ${
                     isAtivo('/admin/servicos')
                       ? 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 font-semibold'
                       : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
                   }`}
                 >
-                  <span className="text-xl flex-shrink-0 w-6 text-center">⚙️</span>
+                  <span className="text-xl w-8 text-center flex-shrink-0">⚙️</span>
                   <Label><span className="font-semibold text-sm">Serviços</span></Label>
                 </Link>
               </Tooltip>
@@ -142,13 +141,13 @@ export default function Sidebar({
                 <Link
                   to="/admin/financeiro"
                   onClick={fecharDrawerSeMobile}
-                  className={`w-full flex flex-nowrap items-center px-3 py-3 rounded-lg transition-all ${
+                  className={`w-full flex flex-nowrap items-center px-4 py-3 rounded-lg transition-all ${
                     isAtivo('/admin/financeiro')
                       ? 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 font-semibold'
                       : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
                   }`}
                 >
-                  <span className="text-xl flex-shrink-0 w-6 text-center">💰</span>
+                  <span className="text-xl w-8 text-center flex-shrink-0">💰</span>
                   <Label><span className="font-semibold text-sm">Financeiro / Fiscal</span></Label>
                 </Link>
               </Tooltip>
@@ -158,13 +157,13 @@ export default function Sidebar({
                 <Link
                   to="/admin/analytics"
                   onClick={fecharDrawerSeMobile}
-                  className={`w-full flex flex-nowrap items-center px-3 py-3 rounded-lg transition-all ${
+                  className={`w-full flex flex-nowrap items-center px-4 py-3 rounded-lg transition-all ${
                     isAtivo('/admin/analytics')
                       ? 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 font-semibold'
                       : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
                   }`}
                 >
-                  <span className="text-xl flex-shrink-0 w-6 text-center">📈</span>
+                  <span className="text-xl w-8 text-center flex-shrink-0">📈</span>
                   <Label><span className="font-semibold text-sm">Analytics</span></Label>
                 </Link>
               </Tooltip>
@@ -174,13 +173,13 @@ export default function Sidebar({
                 <Link
                   to="/admin/auditoria"
                   onClick={fecharDrawerSeMobile}
-                  className={`w-full flex flex-nowrap items-center px-3 py-3 rounded-lg transition-all ${
+                  className={`w-full flex flex-nowrap items-center px-4 py-3 rounded-lg transition-all ${
                     isAtivo('/admin/auditoria')
                       ? 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 font-semibold'
                       : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
                   }`}
                 >
-                  <span className="text-xl flex-shrink-0 w-6 text-center">📋</span>
+                  <span className="text-xl w-8 text-center flex-shrink-0">📋</span>
                   <Label><span className="font-semibold text-sm">Auditoria</span></Label>
                 </Link>
               </Tooltip>
@@ -191,32 +190,32 @@ export default function Sidebar({
                   <Link
                     to="/admin/usuarios"
                     onClick={fecharDrawerSeMobile}
-                    className={`w-full flex flex-nowrap items-center px-3 py-3 rounded-lg transition-all ${
+                    className={`w-full flex flex-nowrap items-center px-4 py-3 rounded-lg transition-all ${
                       isAtivo('/admin/usuarios')
                         ? 'bg-purple-100 dark:bg-purple-900/40 text-purple-700 dark:text-purple-300 font-semibold'
                         : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
                     }`}
                   >
-                    <span className="text-xl flex-shrink-0 w-6 text-center">🛡️</span>
+                    <span className="text-xl w-8 text-center flex-shrink-0">🛡️</span>
                     <Label><span className="font-semibold text-sm">Equipe & Permissões</span></Label>
                   </Link>
                 </Tooltip>
               )}
             </div>
           ) : (
-            <nav className="space-y-1">
+            <nav className="p-2 space-y-1">
               {menuCliente.map((item) => (
                 <Tooltip key={item.rota} content={item.nome} disabled={estaExpandido || ehMobile}>
                   <Link
                     to={item.rota}
                     onClick={fecharDrawerSeMobile}
-                    className={`w-full flex flex-nowrap items-center px-3 py-3 rounded-lg text-sm font-medium transition-all ${
+                    className={`w-full flex flex-nowrap items-center px-4 py-3 rounded-lg text-sm font-medium transition-all ${
                       isAtivo(item.rota)
                         ? 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300'
                         : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
                     }`}
                   >
-                    <span className="text-lg flex-shrink-0 w-6 text-center">{item.icone}</span>
+                    <span className="text-lg w-8 text-center flex-shrink-0">{item.icone}</span>
                     <Label largura="w-[160px]">
                       <span className="text-sm font-medium">{item.nome}</span>
                     </Label>
@@ -232,9 +231,9 @@ export default function Sidebar({
             <button
               type="button"
               onClick={toggleTheme}
-              className="w-full flex flex-nowrap items-center px-3 py-3 rounded-lg text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800 transition-all"
+              className="w-full flex flex-nowrap items-center px-4 py-3 rounded-lg text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800 transition-all"
             >
-              <span className="text-lg flex-shrink-0 w-6 text-center">{theme === 'dark' ? '☀️' : '🌙'}</span>
+              <span className="text-lg w-8 text-center flex-shrink-0">{theme === 'dark' ? '☀️' : '🌙'}</span>
               <Label>
                 <span>{theme === 'dark' ? 'Modo Claro' : 'Modo Escuro'}</span>
               </Label>
@@ -245,9 +244,9 @@ export default function Sidebar({
             <button
               type="button"
               onClick={() => setConfirmarSaidaAberto(true)}
-              className="w-full flex flex-nowrap items-center px-3 py-3 rounded-lg transition-all text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20"
+              className="w-full flex flex-nowrap items-center px-4 py-3 rounded-lg transition-all text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20"
             >
-              <span className="text-xl flex-shrink-0 w-6 text-center">🚪</span>
+              <span className="text-xl w-8 text-center flex-shrink-0">🚪</span>
               <Label>
                 <span className="font-semibold text-sm">Sair</span>
               </Label>
@@ -259,11 +258,13 @@ export default function Sidebar({
           <Link
             to="/cliente/perfil"
             onClick={fecharDrawerSeMobile}
-            className="w-full flex flex-nowrap items-center px-3 py-3 border-t border-gray-200 dark:border-slate-700 hover:bg-gray-100 dark:hover:bg-slate-800 transition-all flex-shrink-0"
+            className="w-full flex flex-nowrap items-center px-4 py-3 border-t border-gray-200 dark:border-slate-700 hover:bg-gray-100 dark:hover:bg-slate-800 transition-all flex-shrink-0"
           >
-            <AvatarCirculo tamanho={estaExpandido ? 'w-9 h-9' : 'w-8 h-8'} />
+            <div className="w-8 flex-shrink-0 flex justify-center">
+              <AvatarCirculo tamanho={estaExpandido ? 'w-9 h-9' : 'w-8 h-8'} />
+            </div>
             <div
-              className={`overflow-hidden text-left transition-all duration-300 ease-in-out whitespace-nowrap ${
+              className={`overflow-hidden text-left transition-all duration-300 whitespace-nowrap ${
                 estaExpandido ? 'w-[160px] opacity-100 ml-3' : 'w-0 opacity-0 ml-0'
               }`}
             >
@@ -295,7 +296,7 @@ export default function Sidebar({
       />
 
       <div
-        className={`md:hidden fixed left-0 top-0 h-full w-64 bg-white dark:bg-slate-900 border-r border-gray-200 dark:border-slate-800 z-40 overflow-y-auto shadow-lg transition-transform duration-300 ease-in-out pt-14 ${
+        className={`md:hidden fixed left-0 top-0 h-full w-64 bg-white dark:bg-slate-900 border-r border-gray-200 dark:border-slate-800 z-40 overflow-hidden shadow-lg transition-transform duration-300 ease-in-out pt-14 ${
           drawerAberto ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
@@ -312,7 +313,7 @@ export default function Sidebar({
             }
           }
         }}
-        className={`hidden md:flex flex-col h-full transition-all duration-300 ease-in-out border-r border-gray-200 dark:border-slate-800 bg-white dark:bg-slate-900 ${
+        className={`hidden md:flex flex-col h-full overflow-hidden transition-all duration-300 border-r border-gray-200 dark:border-slate-800 bg-white dark:bg-slate-900 ${
           expandido ? 'w-64' : 'w-20'
         }`}
       >
