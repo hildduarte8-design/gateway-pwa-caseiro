@@ -1,7 +1,7 @@
 import { THEME } from '../config/theme'
 import { Usuario } from '../types/cobranca'
 import { GatewayStatus } from './GatewayStatus'
-import { Tooltip } from './Tooltip' // 🚀 Importando nosso Tooltip padrão
+import { Tooltip } from './Tooltip'
 
 interface HeaderProps {
   usuario?: Usuario
@@ -14,21 +14,25 @@ interface HeaderProps {
 
 export default function Header({ token = '', BACKEND_URL = '' }: HeaderProps) {
   return (
-    <header
-      className="text-white shadow-sm sticky top-0 z-40 w-full"
-      style={{ backgroundColor: THEME.colors.primary, transform: 'translateZ(0)' }}
-    >
-      <div className="w-full px-6 py-3 flex items-center justify-between pl-16 md:pl-6">
-        {/* Lado Esquerdo: Marca / Logo */}
+    <header className="sticky top-0 z-40 w-full bg-white/80 dark:bg-[#0b0f19]/80 backdrop-blur-md border-b border-gray-200/80 dark:border-slate-800/80 transition-colors">
+      <div className="w-full px-4 md:px-8 py-3.5 flex items-center justify-between pl-16 md:pl-8 max-w-7xl mx-auto">
+        
+        {/* Lado Esquerdo: Marca / Logo unificada e limpa */}
         <div className="flex items-center gap-3">
-          <span className="text-xl opacity-90">👑</span>
+          <div className="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-100 dark:border-indigo-900/50 flex items-center justify-center text-lg shadow-xs">
+            👑
+          </div>
           <div>
-            <h1 className="text-lg font-bold leading-tight">{THEME.appName}</h1>
-            <p className="text-white/70 text-xs">Sistema de Cobranças</p>
+            <h1 className="text-sm md:text-base font-extrabold text-gray-900 dark:text-white leading-tight">
+              {THEME.appName}
+            </h1>
+            <p className="text-gray-400 dark:text-gray-500 text-[11px] font-medium tracking-wide uppercase">
+              Sistema de Cobranças
+            </p>
           </div>
         </div>
 
-        {/* Lado Direito: Status e Notificações com nosso padrão de Tooltip */}
+        {/* Lado Direito: Status e Notificações integrados */}
         <div className="flex items-center gap-3">
           <GatewayStatus token={token} BACKEND_URL={BACKEND_URL} />
 
@@ -38,15 +42,16 @@ export default function Header({ token = '', BACKEND_URL = '' }: HeaderProps) {
               onClick={() => {
                 // Ação do sininho
               }}
-              className="relative p-2 rounded-lg bg-white/10 hover:bg-white/20 text-white transition-colors flex items-center justify-center cursor-pointer shadow-sm"
+              className="relative p-2.5 rounded-xl bg-gray-100 dark:bg-slate-800 hover:bg-gray-200 dark:hover:bg-slate-700 text-gray-700 dark:text-gray-200 transition-all flex items-center justify-center cursor-pointer shadow-xs border border-gray-200/60 dark:border-slate-700/50"
             >
-              <span className="text-lg">🔔</span>
-              <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-[9px] font-bold text-white shadow-sm animate-pulse">
+              <span className="text-base">🔔</span>
+              <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-[9px] font-bold text-white shadow-xs animate-pulse">
                 3
               </span>
             </button>
           </Tooltip>
         </div>
+
       </div>
     </header>
   )
