@@ -139,12 +139,21 @@ export default function TabUsuarios({ token, BACKEND_URL }: TabUsuariosProps) {
   // ============================================================
   // 🔍 FILTRO E PAGINAÇÃO
   // ============================================================
+  // 🔍 FILTRO E PAGINAÇÃO (Isolando apenas a equipe e filtrando a busca)
   const usuariosFiltrados = useMemo(() => {
     return usuarios.filter(user => {
+      const cargo = (user.role || '').toLowerCase()
+      
+      // 🔒 TRAVA DE SEGURANÇA: Oculta clientes ou quem não tem cargo administrativo
+      const cargosPermitidos = ['admin', 'gestor', 'financeiro', 'suporte', 'atendente']
+      if (!cargosPermitidos.includes(cargo)) {
+        return false // Remove da lista de equipe se for cliente ou sem cargo
+      }
+
+      // Aplica a busca por texto
       const termo = busca.toLowerCase()
       const nome = (user.nome || '').toLowerCase()
       const email = (user.email || '').toLowerCase()
-      const cargo = (user.role || '').toLowerCase()
       return nome.includes(termo) || email.includes(termo) || cargo.includes(termo)
     })
   }, [usuarios, busca])
@@ -259,6 +268,7 @@ export default function TabUsuarios({ token, BACKEND_URL }: TabUsuariosProps) {
                         user.role === 'admin' ? 'bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-400' :
                         user.role === 'gestor' ? 'bg-indigo-100 text-indigo-800 dark:bg-indigo-900/30 dark:text-indigo-400' :
                         user.role === 'financeiro' ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400' :
+                        user.role === 'atendente' ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-400' :
                         'bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-300'
                       }`}>
                         {user.role || 'Sem cargo'}
@@ -275,6 +285,7 @@ export default function TabUsuarios({ token, BACKEND_URL }: TabUsuariosProps) {
                         <option value="financeiro">Financeiro</option>
                         <option value="gestor">Gestor</option>
                         <option value="admin">Admin</option>
+                        <option value="vendedor">Atendente</option>
                       </select>
                     </td>
                   </tr>
@@ -380,6 +391,7 @@ export default function TabUsuarios({ token, BACKEND_URL }: TabUsuariosProps) {
                   <option value="financeiro">Financeiro</option>
                   <option value="gestor">Gestor</option>
                   <option value="admin">Admin</option>
+                  <option value="vendedor">Atendente</option>
                 </select>
               </div>
 
