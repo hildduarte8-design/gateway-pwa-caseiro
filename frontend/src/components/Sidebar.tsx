@@ -328,7 +328,7 @@ export default function Sidebar({
             <div className="flex gap-3 justify-end pt-2">
               <button
                 type="button"
-                onClick={() => setConfirmarSaidaItemAberto(false) || setConfirmarSaidaAberto(false)}
+               onClick={() => setConfirmarSaidaAberto(false)}
                 className="px-4 py-2 rounded-lg text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800 transition-all"
               >
                 Cancelar
