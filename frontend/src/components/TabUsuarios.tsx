@@ -328,8 +328,9 @@ export default function TabUsuarios({ token, BACKEND_URL }: TabUsuariosProps) {
       </div>
 
       {/* ============ MODAL DE NOVO COLABORADOR ============ */}
-      {modalAberto && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+     {/* ============ MODAL DE NOVO COLABORADOR (Via Portal) ============ */}
+      {modalAberto && ReactDOM.createPortal(
+        <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/60 p-4">
           <div className="bg-white dark:bg-slate-900 border border-gray-100 dark:border-slate-800 w-full max-w-md rounded-2xl shadow-2xl overflow-hidden">
             <div className="flex justify-between items-center p-6 border-b border-gray-100 dark:border-slate-800">
               <h3 className="text-lg font-bold text-gray-900 dark:text-white">
@@ -337,7 +338,7 @@ export default function TabUsuarios({ token, BACKEND_URL }: TabUsuariosProps) {
               </h3>
               <button 
                 onClick={() => setModalAberto(false)}
-                className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 text-lg font-bold"
+                className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 text-lg font-bold cursor-pointer"
               >
                 ✕
               </button>
@@ -391,7 +392,6 @@ export default function TabUsuarios({ token, BACKEND_URL }: TabUsuariosProps) {
                   <option value="financeiro">Financeiro</option>
                   <option value="gestor">Gestor</option>
                   <option value="admin">Admin</option>
-                  <option value="vendedor">Atendente</option>
                 </select>
               </div>
 
@@ -413,7 +413,8 @@ export default function TabUsuarios({ token, BACKEND_URL }: TabUsuariosProps) {
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   )
