@@ -7,7 +7,7 @@ import TabAuditoria from '../components/TabAuditoria'
 import { TabServicos } from '../components/TabServicos'
 import { TabFinanceiro } from '../components/TabFinanceiro'
 import { TabAnalytics } from '../components/TabAnalytics'
-import TabUsuarios from './TabUsuarios' 
+import TabUsuarios from '../components/TabUsuarios' 
 import { useToast } from '../contexts/ToastContext'
 
 interface AnalyticsStats {
