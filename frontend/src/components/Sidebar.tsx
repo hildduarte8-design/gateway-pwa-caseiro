@@ -81,6 +81,21 @@ export default function Sidebar({
     </span>
   )
 
+  // ============================================================
+  // ✅ FIX 3 (o "grid" da print): o Tooltip provavelmente envolve
+  // seu filho num wrapper "inline-block" (comum pra posicionar o
+  // balão). Um inline-block se ajusta ao TAMANHO DO CONTEÚDO — não
+  // ao pai. Como o Link por dentro usa "w-full", ele fica sem uma
+  // largura de referência estável enquanto o <aside> anima de
+  // w-64 pra w-20, e por 1 frame os itens encolhem pro tamanho do
+  // ícone e "quebram linha" lado a lado (o grid da print).
+  // Este wrapper força CADA item a ocupar sempre a linha inteira,
+  // não importa o que o Tooltip faça internamente.
+  // ============================================================
+  const ItemFull = ({ children }: { children: React.ReactNode }) => (
+    <div className="block w-full">{children}</div>
+  )
+
   const criarConteudo = (estaExpandido: boolean, ehMobile: boolean) => {
     const fecharDrawerSeMobile = () => {
       if (ehMobile) setDrawerAberto(false)
@@ -109,138 +124,154 @@ export default function Sidebar({
       <div className="flex flex-col h-full overflow-hidden">
         <div className="flex-1 overflow-y-auto overflow-x-hidden pt-2">
           {isAdmin ? (
-            <div className="space-y-1 p-2">
+            <div className="flex flex-col space-y-1 p-2">
               {/* Painel Admin / Início */}
-              <Tooltip content="Painel Admin" disabled={estaExpandido || ehMobile}>
-                <Link
-                  to="/admin"
-                  onClick={fecharDrawerSeMobile}
-                  className={`w-full flex flex-nowrap items-center justify-start px-4 py-3 rounded-lg transition-all ${
-                    location.pathname === '/admin' || location.pathname === '/admin/' || location.pathname === '/admin/dashboard'
-                      ? 'bg-orange-100 dark:bg-orange-900/40 text-orange-700 dark:text-orange-300 font-semibold'
-                      : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
-                  }`}
-                >
-                  <IconeBox>👑</IconeBox>
-                  <Label><span className="font-semibold text-sm">Painel Admin</span></Label>
-                </Link>
-              </Tooltip>
+              <ItemFull>
+  <Tooltip content="Painel Admin" disabled={estaExpandido || ehMobile}>
+                  <Link
+                    to="/admin"
+                    onClick={fecharDrawerSeMobile}
+                    className={`w-full flex flex-nowrap items-center justify-start px-4 py-3 rounded-lg transition-all ${
+                      location.pathname === '/admin' || location.pathname === '/admin/' || location.pathname === '/admin/dashboard'
+                        ? 'bg-orange-100 dark:bg-orange-900/40 text-orange-700 dark:text-orange-300 font-semibold'
+                        : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
+                    }`}
+                  >
+                    <IconeBox>👑</IconeBox>
+                    <Label><span className="font-semibold text-sm">Painel Admin</span></Label>
+                  </Link>
+                </Tooltip>
+</ItemFull>
 
               {/* Clientes */}
-              <Tooltip content="Clientes" disabled={estaExpandido || ehMobile}>
-                <Link
-                  to="/admin/clientes"
-                  onClick={fecharDrawerSeMobile}
-                  className={`w-full flex flex-nowrap items-center justify-start px-4 py-3 rounded-lg transition-all ${
-                    isAtivo('/admin/clientes')
-                      ? 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 font-semibold'
-                      : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
-                  }`}
-                >
-                  <IconeBox>👥</IconeBox>
-                  <Label><span className="font-semibold text-sm">Clientes</span></Label>
-                </Link>
-              </Tooltip>
+              <ItemFull>
+  <Tooltip content="Clientes" disabled={estaExpandido || ehMobile}>
+                  <Link
+                    to="/admin/clientes"
+                    onClick={fecharDrawerSeMobile}
+                    className={`w-full flex flex-nowrap items-center justify-start px-4 py-3 rounded-lg transition-all ${
+                      isAtivo('/admin/clientes')
+                        ? 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 font-semibold'
+                        : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
+                    }`}
+                  >
+                    <IconeBox>👥</IconeBox>
+                    <Label><span className="font-semibold text-sm">Clientes</span></Label>
+                  </Link>
+                </Tooltip>
+</ItemFull>
 
               {/* Serviços */}
-              <Tooltip content="Serviços" disabled={estaExpandido || ehMobile}>
-                <Link
-                  to="/admin/servicos"
-                  onClick={fecharDrawerSeMobile}
-                  className={`w-full flex flex-nowrap items-center justify-start px-4 py-3 rounded-lg transition-all ${
-                    isAtivo('/admin/servicos')
-                      ? 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 font-semibold'
-                      : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
-                  }`}
-                >
-                  <IconeBox>⚙️</IconeBox>
-                  <Label><span className="font-semibold text-sm">Serviços</span></Label>
-                </Link>
-              </Tooltip>
+              <ItemFull>
+  <Tooltip content="Serviços" disabled={estaExpandido || ehMobile}>
+                  <Link
+                    to="/admin/servicos"
+                    onClick={fecharDrawerSeMobile}
+                    className={`w-full flex flex-nowrap items-center justify-start px-4 py-3 rounded-lg transition-all ${
+                      isAtivo('/admin/servicos')
+                        ? 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 font-semibold'
+                        : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
+                    }`}
+                  >
+                    <IconeBox>⚙️</IconeBox>
+                    <Label><span className="font-semibold text-sm">Serviços</span></Label>
+                  </Link>
+                </Tooltip>
+</ItemFull>
 
               {/* Financeiro / Fiscal */}
-              <Tooltip content="Financeiro / Fiscal" disabled={estaExpandido || ehMobile}>
-                <Link
-                  to="/admin/financeiro"
-                  onClick={fecharDrawerSeMobile}
-                  className={`w-full flex flex-nowrap items-center justify-start px-4 py-3 rounded-lg transition-all ${
-                    isAtivo('/admin/financeiro')
-                      ? 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 font-semibold'
-                      : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
-                  }`}
-                >
-                  <IconeBox>💰</IconeBox>
-                  <Label><span className="font-semibold text-sm">Financeiro / Fiscal</span></Label>
-                </Link>
-              </Tooltip>
+              <ItemFull>
+  <Tooltip content="Financeiro / Fiscal" disabled={estaExpandido || ehMobile}>
+                  <Link
+                    to="/admin/financeiro"
+                    onClick={fecharDrawerSeMobile}
+                    className={`w-full flex flex-nowrap items-center justify-start px-4 py-3 rounded-lg transition-all ${
+                      isAtivo('/admin/financeiro')
+                        ? 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 font-semibold'
+                        : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
+                    }`}
+                  >
+                    <IconeBox>💰</IconeBox>
+                    <Label><span className="font-semibold text-sm">Financeiro / Fiscal</span></Label>
+                  </Link>
+                </Tooltip>
+</ItemFull>
 
               {/* Analytics & Relatórios */}
-              <Tooltip content="Analytics" disabled={estaExpandido || ehMobile}>
-                <Link
-                  to="/admin/analytics"
-                  onClick={fecharDrawerSeMobile}
-                  className={`w-full flex flex-nowrap items-center justify-start px-4 py-3 rounded-lg transition-all ${
-                    isAtivo('/admin/analytics')
-                      ? 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 font-semibold'
-                      : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
-                  }`}
-                >
-                  <IconeBox>📈</IconeBox>
-                  <Label><span className="font-semibold text-sm">Analytics</span></Label>
-                </Link>
-              </Tooltip>
+              <ItemFull>
+  <Tooltip content="Analytics" disabled={estaExpandido || ehMobile}>
+                  <Link
+                    to="/admin/analytics"
+                    onClick={fecharDrawerSeMobile}
+                    className={`w-full flex flex-nowrap items-center justify-start px-4 py-3 rounded-lg transition-all ${
+                      isAtivo('/admin/analytics')
+                        ? 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 font-semibold'
+                        : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
+                    }`}
+                  >
+                    <IconeBox>📈</IconeBox>
+                    <Label><span className="font-semibold text-sm">Analytics</span></Label>
+                  </Link>
+                </Tooltip>
+</ItemFull>
 
               {/* Auditoria */}
-              <Tooltip content="Auditoria" disabled={estaExpandido || ehMobile}>
-                <Link
-                  to="/admin/auditoria"
-                  onClick={fecharDrawerSeMobile}
-                  className={`w-full flex flex-nowrap items-center justify-start px-4 py-3 rounded-lg transition-all ${
-                    isAtivo('/admin/auditoria')
-                      ? 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 font-semibold'
-                      : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
-                  }`}
-                >
-                  <IconeBox>📋</IconeBox>
-                  <Label><span className="font-semibold text-sm">Auditoria</span></Label>
-                </Link>
-              </Tooltip>
+              <ItemFull>
+  <Tooltip content="Auditoria" disabled={estaExpandido || ehMobile}>
+                  <Link
+                    to="/admin/auditoria"
+                    onClick={fecharDrawerSeMobile}
+                    className={`w-full flex flex-nowrap items-center justify-start px-4 py-3 rounded-lg transition-all ${
+                      isAtivo('/admin/auditoria')
+                        ? 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 font-semibold'
+                        : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
+                    }`}
+                  >
+                    <IconeBox>📋</IconeBox>
+                    <Label><span className="font-semibold text-sm">Auditoria</span></Label>
+                  </Link>
+                </Tooltip>
+</ItemFull>
 
               {/* Equipe & Permissões */}
               {ehSuperUser && (
-                <Tooltip content="Equipe & Permissões" disabled={estaExpandido || ehMobile}>
-                  <Link
-                    to="/admin/usuarios"
-                    onClick={fecharDrawerSeMobile}
-                    className={`w-full flex flex-nowrap items-center justify-start px-4 py-3 rounded-lg transition-all ${
-                      isAtivo('/admin/usuarios')
-                        ? 'bg-purple-100 dark:bg-purple-900/40 text-purple-700 dark:text-purple-300 font-semibold'
-                        : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
-                    }`}
-                  >
-                    <IconeBox>🛡️</IconeBox>
-                    <Label><span className="font-semibold text-sm">Equipe & Permissões</span></Label>
-                  </Link>
-                </Tooltip>
+                <ItemFull>
+  <Tooltip content="Equipe & Permissões" disabled={estaExpandido || ehMobile}>
+                    <Link
+                      to="/admin/usuarios"
+                      onClick={fecharDrawerSeMobile}
+                      className={`w-full flex flex-nowrap items-center justify-start px-4 py-3 rounded-lg transition-all ${
+                        isAtivo('/admin/usuarios')
+                          ? 'bg-purple-100 dark:bg-purple-900/40 text-purple-700 dark:text-purple-300 font-semibold'
+                          : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
+                      }`}
+                    >
+                      <IconeBox>🛡️</IconeBox>
+                      <Label><span className="font-semibold text-sm">Equipe & Permissões</span></Label>
+                    </Link>
+                  </Tooltip>
+</ItemFull>
               )}
             </div>
           ) : (
-            <nav className="p-2 space-y-1">
+            <nav className="flex flex-col p-2 space-y-1">
               {menuCliente.map((item) => (
-                <Tooltip key={item.rota} content={item.nome} disabled={estaExpandido || ehMobile}>
-                  <Link
-                    to={item.rota}
-                    onClick={fecharDrawerSeMobile}
-                    className={`w-full flex flex-nowrap items-center justify-start px-4 py-3 rounded-lg text-sm font-medium transition-all ${
-                      isAtivo(item.rota)
-                        ? 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300'
-                        : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
-                    }`}
-                  >
-                    <IconeBox>{item.icone}</IconeBox>
-                    <Label><span className="text-sm font-medium">{item.nome}</span></Label>
-                  </Link>
-                </Tooltip>
+                <ItemFull>
+  <Tooltip key={item.rota} content={item.nome} disabled={estaExpandido || ehMobile}>
+                    <Link
+                      to={item.rota}
+                      onClick={fecharDrawerSeMobile}
+                      className={`w-full flex flex-nowrap items-center justify-start px-4 py-3 rounded-lg text-sm font-medium transition-all ${
+                        isAtivo(item.rota)
+                          ? 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300'
+                          : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
+                      }`}
+                    >
+                      <IconeBox>{item.icone}</IconeBox>
+                      <Label><span className="text-sm font-medium">{item.nome}</span></Label>
+                    </Link>
+                  </Tooltip>
+</ItemFull>
               ))}
             </nav>
           )}
@@ -249,49 +280,55 @@ export default function Sidebar({
         {/* ============ RODAPÉ: TEMA + SAIR ============ */}
         {/* ✅ FIX: agora usa IconeBox (mesma caixa w-8 h-8, text-xl)
             e justify-start, igual aos itens de navegação acima */}
-        <div className="border-t border-gray-200 dark:border-slate-700 p-2 space-y-1 flex-shrink-0">
-          <Tooltip content={theme === 'dark' ? 'Modo Claro' : 'Modo Escuro'} disabled={estaExpandido || ehMobile}>
-            <button
-              type="button"
-              onClick={toggleTheme}
-              className="w-full flex flex-nowrap items-center justify-start px-4 py-3 rounded-lg text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800 transition-all"
-            >
-              <IconeBox>{theme === 'dark' ? '☀️' : '🌙'}</IconeBox>
-              <Label><span>{theme === 'dark' ? 'Modo Claro' : 'Modo Escuro'}</span></Label>
-            </button>
-          </Tooltip>
+        <div className="flex flex-col border-t border-gray-200 dark:border-slate-700 p-2 space-y-1 flex-shrink-0">
+          <ItemFull>
+  <Tooltip content={theme === 'dark' ? 'Modo Claro' : 'Modo Escuro'} disabled={estaExpandido || ehMobile}>
+              <button
+                type="button"
+                onClick={toggleTheme}
+                className="w-full flex flex-nowrap items-center justify-start px-4 py-3 rounded-lg text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800 transition-all"
+              >
+                <IconeBox>{theme === 'dark' ? '☀️' : '🌙'}</IconeBox>
+                <Label><span>{theme === 'dark' ? 'Modo Claro' : 'Modo Escuro'}</span></Label>
+              </button>
+            </Tooltip>
+</ItemFull>
 
-          <Tooltip content="Sair" disabled={estaExpandido || ehMobile}>
-            <button
-              type="button"
-              onClick={() => setConfirmarSaidaAberto(true)}
-              className="w-full flex flex-nowrap items-center justify-start px-4 py-3 rounded-lg transition-all text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20"
-            >
-              <IconeBox>🚪</IconeBox>
-              <Label><span className="font-semibold text-sm">Sair</span></Label>
-            </button>
-          </Tooltip>
+          <ItemFull>
+  <Tooltip content="Sair" disabled={estaExpandido || ehMobile}>
+              <button
+                type="button"
+                onClick={() => setConfirmarSaidaAberto(true)}
+                className="w-full flex flex-nowrap items-center justify-start px-4 py-3 rounded-lg transition-all text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20"
+              >
+                <IconeBox>🚪</IconeBox>
+                <Label><span className="font-semibold text-sm">Sair</span></Label>
+              </button>
+            </Tooltip>
+</ItemFull>
         </div>
 
-        <Tooltip content="Meu Perfil" disabled={estaExpandido || ehMobile}>
-          <Link
-            to="/cliente/perfil"
-            onClick={fecharDrawerSeMobile}
-            className="w-full flex flex-nowrap items-center justify-start px-4 py-3 border-t border-gray-200 dark:border-slate-700 hover:bg-gray-100 dark:hover:bg-slate-800 transition-all flex-shrink-0"
-          >
-            <div className="w-8 h-8 flex-shrink-0 flex items-center justify-center">
-              <AvatarCirculo tamanho={estaExpandido ? 'w-9 h-9' : 'w-8 h-8'} />
-            </div>
-            <div
-              className={`overflow-hidden text-left transition-all duration-300 whitespace-nowrap ${
-                estaExpandido ? 'w-[160px] opacity-100 ml-3' : 'w-0 opacity-0 ml-0'
-              }`}
+        <ItemFull>
+  <Tooltip content="Meu Perfil" disabled={estaExpandido || ehMobile}>
+            <Link
+              to="/cliente/perfil"
+              onClick={fecharDrawerSeMobile}
+              className="w-full flex flex-nowrap items-center justify-start px-4 py-3 border-t border-gray-200 dark:border-slate-700 hover:bg-gray-100 dark:hover:bg-slate-800 transition-all flex-shrink-0"
             >
-              <p className="text-sm font-semibold text-gray-900 dark:text-white truncate">{usuarioNome}</p>
-              <p className="text-xs text-gray-500 dark:text-gray-400 truncate">{usuarioEmail}</p>
-            </div>
-          </Link>
-        </Tooltip>
+              <div className="w-8 h-8 flex-shrink-0 flex items-center justify-center">
+                <AvatarCirculo tamanho={estaExpandido ? 'w-9 h-9' : 'w-8 h-8'} />
+              </div>
+              <div
+                className={`overflow-hidden text-left transition-all duration-300 whitespace-nowrap ${
+                  estaExpandido ? 'w-[160px] opacity-100 ml-3' : 'w-0 opacity-0 ml-0'
+                }`}
+              >
+                <p className="text-sm font-semibold text-gray-900 dark:text-white truncate">{usuarioNome}</p>
+                <p className="text-xs text-gray-500 dark:text-gray-400 truncate">{usuarioEmail}</p>
+              </div>
+            </Link>
+          </Tooltip>
+</ItemFull>
       </div>
     )
   }
