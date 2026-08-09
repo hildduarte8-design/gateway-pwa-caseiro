@@ -92,8 +92,27 @@ export default function Sidebar({
   // Este wrapper força CADA item a ocupar sempre a linha inteira,
   // não importa o que o Tooltip faça internamente.
   // ============================================================
-  const ItemFull = ({ children }: { children: React.ReactNode }) => (
-    <div className="block w-full">{children}</div>
+  // ============================================================
+  // ✅ FIX 4 (a print mais recente): o destaque do item selecionado
+  // ficava mais estreito que a borda do sidebar. Isso acontecia
+  // porque o fundo colorido vinha do <Link>, cujo "w-full" dependia
+  // do wrapper interno do <Tooltip> — que nem sempre estica 100%.
+  // Agora o fundo do item ativo é pintado aqui, no ItemFull, que é
+  // sempre "block w-full" garantido (elemento de bloco sempre
+  // ocupa a largura total do pai, sem depender de nada por dentro).
+  // ============================================================
+  const ItemFull = ({
+    children,
+    ativo = false,
+    corAtiva = 'bg-indigo-100 dark:bg-indigo-900/40',
+  }: {
+    children: React.ReactNode
+    ativo?: boolean
+    corAtiva?: string
+  }) => (
+    <div className={`block w-full rounded-lg transition-all ${ativo ? corAtiva : ''}`}>
+      {children}
+    </div>
   )
 
   const criarConteudo = (estaExpandido: boolean, ehMobile: boolean) => {
@@ -126,7 +145,10 @@ export default function Sidebar({
           {isAdmin ? (
             <div className="flex flex-col space-y-1 p-2">
               {/* Painel Admin / Início */}
-              <ItemFull>
+              <ItemFull
+                ativo={location.pathname === '/admin' || location.pathname === '/admin/' || location.pathname === '/admin/dashboard'}
+                corAtiva="bg-orange-100 dark:bg-orange-900/40"
+              >
   <Tooltip content="Painel Admin" disabled={estaExpandido || ehMobile}>
                   <Link
                     to="/admin"
@@ -144,7 +166,7 @@ export default function Sidebar({
 </ItemFull>
 
               {/* Clientes */}
-              <ItemFull>
+              <ItemFull ativo={isAtivo('/admin/clientes')}>
   <Tooltip content="Clientes" disabled={estaExpandido || ehMobile}>
                   <Link
                     to="/admin/clientes"
@@ -162,7 +184,7 @@ export default function Sidebar({
 </ItemFull>
 
               {/* Serviços */}
-              <ItemFull>
+              <ItemFull ativo={isAtivo('/admin/servicos')}>
   <Tooltip content="Serviços" disabled={estaExpandido || ehMobile}>
                   <Link
                     to="/admin/servicos"
@@ -180,7 +202,7 @@ export default function Sidebar({
 </ItemFull>
 
               {/* Financeiro / Fiscal */}
-              <ItemFull>
+              <ItemFull ativo={isAtivo('/admin/financeiro')}>
   <Tooltip content="Financeiro / Fiscal" disabled={estaExpandido || ehMobile}>
                   <Link
                     to="/admin/financeiro"
@@ -198,7 +220,7 @@ export default function Sidebar({
 </ItemFull>
 
               {/* Analytics & Relatórios */}
-              <ItemFull>
+              <ItemFull ativo={isAtivo('/admin/analytics')}>
   <Tooltip content="Analytics" disabled={estaExpandido || ehMobile}>
                   <Link
                     to="/admin/analytics"
@@ -216,7 +238,7 @@ export default function Sidebar({
 </ItemFull>
 
               {/* Auditoria */}
-              <ItemFull>
+              <ItemFull ativo={isAtivo('/admin/auditoria')}>
   <Tooltip content="Auditoria" disabled={estaExpandido || ehMobile}>
                   <Link
                     to="/admin/auditoria"
@@ -235,7 +257,7 @@ export default function Sidebar({
 
               {/* Equipe & Permissões */}
               {ehSuperUser && (
-                <ItemFull>
+                <ItemFull ativo={isAtivo('/admin/usuarios')} corAtiva="bg-purple-100 dark:bg-purple-900/40">
   <Tooltip content="Equipe & Permissões" disabled={estaExpandido || ehMobile}>
                     <Link
                       to="/admin/usuarios"
@@ -256,8 +278,8 @@ export default function Sidebar({
           ) : (
             <nav className="flex flex-col p-2 space-y-1">
               {menuCliente.map((item) => (
-                <ItemFull>
-  <Tooltip key={item.rota} content={item.nome} disabled={estaExpandido || ehMobile}>
+                <ItemFull key={item.rota} ativo={isAtivo(item.rota)}>
+  <Tooltip content={item.nome} disabled={estaExpandido || ehMobile}>
                     <Link
                       to={item.rota}
                       onClick={fecharDrawerSeMobile}
