@@ -7,7 +7,7 @@ import TabAuditoria from '../components/TabAuditoria'
 import { TabServicos } from '../components/TabServicos'
 import { TabFinanceiro } from '../components/TabFinanceiro'
 import { TabAnalytics } from '../components/TabAnalytics'
-import TabUsuarios from '../components/TabUsuarios' 
+import TabUsuarios from './TabUsuarios' 
 import { useToast } from '../contexts/ToastContext'
 
 interface AnalyticsStats {
@@ -96,19 +96,19 @@ export default function AdminPage() {
   }, [])
 
   return (
-    <div>
+    <div className="min-h-screen bg-gray-50 dark:bg-slate-900 transition-colors">
       <Header />
-      {/* Container principal limpo. Removi margins extras e bordas que criavam o efeito "caixa na caixa" no mobile */}
-      <div className="bg-gray-50 dark:bg-slate-900 rounded-lg p-4 md:p-8 m-0 md:m-6 min-h-screen transition-colors">
+      
+      {/* Container principal limpo e fluido para TODAS as abas (sem caixotes ou bordas pesadas) */}
+      <main className="p-4 md:p-8 max-w-7xl mx-auto">
         
         <Routes>
           {/* ========================================== */}
-          {/* 🔥 VISÃO GERAL (DASHBOARD PREMIUM FINTECH) 🔥 */}
+          {/* 🔥 VISÃO GERAL (DASHBOARD) */}
           {/* ========================================== */}
           <Route path="dashboard" element={
-            <div className="space-y-8 max-w-7xl mx-auto">
+            <div className="space-y-8">
               
-              {/* Cabeçalho Otimizado (Linha única para título e badge no mobile) */}
               <div className="flex flex-col gap-1 border-b border-gray-200 dark:border-slate-800 pb-4">
                 <div className="flex items-center justify-between">
                   <h2 className="text-2xl font-extrabold text-gray-900 dark:text-white tracking-tight flex items-center gap-2">
@@ -123,7 +123,6 @@ export default function AdminPage() {
                 </p>
               </div>
 
-              {/* Indicadores Premium (Fundo limpo, sem "card pai", grid responsivo) */}
               <div>
                 <h3 className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider mb-4 px-1">
                   Indicadores de Arrecadação
@@ -131,7 +130,6 @@ export default function AdminPage() {
                 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
                   
-                  {/* Card: Emitido */}
                   <div className="bg-white dark:bg-slate-800 p-5 rounded-2xl shadow-sm border border-gray-100 dark:border-slate-700/50 flex flex-col justify-between hover:shadow-md transition-shadow">
                     <div className="flex items-center gap-2 mb-2">
                       <div className="w-2 h-2 rounded-full bg-blue-500"></div>
@@ -142,7 +140,6 @@ export default function AdminPage() {
                     </p>
                   </div>
 
-                  {/* Card: Recebido */}
                   <div className="bg-white dark:bg-slate-800 p-5 rounded-2xl shadow-sm border border-gray-100 dark:border-slate-700/50 flex flex-col justify-between hover:shadow-md transition-shadow">
                     <div className="flex items-center gap-2 mb-2">
                       <div className="w-2 h-2 rounded-full bg-emerald-500"></div>
@@ -153,7 +150,6 @@ export default function AdminPage() {
                     </p>
                   </div>
 
-                  {/* Card: Inadimplência */}
                   <div className="bg-white dark:bg-slate-800 p-5 rounded-2xl shadow-sm border border-gray-100 dark:border-slate-700/50 flex flex-col justify-between hover:shadow-md transition-shadow">
                     <div className="flex items-center gap-2 mb-2">
                       <div className="w-2 h-2 rounded-full bg-red-500"></div>
@@ -166,7 +162,6 @@ export default function AdminPage() {
 
                 </div>
 
-                {/* Barra de Progresso Isolada */}
                 <div className="bg-white dark:bg-slate-800 p-5 rounded-2xl shadow-sm border border-gray-100 dark:border-slate-700/50">
                   <div className="flex justify-between items-end mb-3">
                     <span className="text-sm font-medium text-gray-600 dark:text-gray-300">Progresso Geral</span>
@@ -183,7 +178,6 @@ export default function AdminPage() {
                 </div>
               </div>
 
-              {/* Ações Rápidas Premium (Grid 2x2 no mobile, 4 colunas no Desktop) */}
               <div>
                 <h3 className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider mb-4 px-1">
                   Ações Rápidas
@@ -237,62 +231,52 @@ export default function AdminPage() {
           } />
 
           {/* ========================================== */}
-          {/* DEMAIS ROTAS INTACTAS */}
+          {/* DEMAIS ROTAS (SEM CAIXOTES ENVOLVENTES) */}
           {/* ========================================== */}
-          <Route path="clientes" element={
-            <div className="bg-white dark:bg-slate-900 rounded-lg p-4 md:p-8 shadow-sm border border-gray-100 dark:border-slate-800">
-              <ClientesPage token={token || ''} />
-            </div>
-          } />
+          <Route path="clientes" element={<ClientesPage token={token || ''} />} />
+          
           <Route path="servicos" element={
-            <div className="bg-white dark:bg-slate-900 rounded-lg p-4 md:p-8 shadow-sm border border-gray-100 dark:border-slate-800">
-              <TabServicos token={token || ''} onMensagem={(msg: any) => mostrarToast(msg.texto || msg, msg.tipo || 'info')} BACKEND_URL={BACKEND_URL} />
-            </div>
+            <TabServicos token={token || ''} onMensagem={(msg: any) => mostrarToast(msg.texto || msg, msg.tipo || 'info')} BACKEND_URL={BACKEND_URL} />
           } />
+          
           <Route path="financeiro" element={
-            <div className="bg-white dark:bg-slate-900 rounded-lg p-4 md:p-8 shadow-sm border border-gray-100 dark:border-slate-800">
-              <TabFinanceiro token={token || ''} />
-            </div>
+            <TabFinanceiro token={token || ''} />
           } />
           
           <Route path="analytics" element={
-            <div className="bg-white dark:bg-slate-900 rounded-lg p-4 md:p-8 shadow-sm border border-gray-100 dark:border-slate-800">
-              <TabAnalytics 
-                dadosGrafico={[
-                  { mes: 'Mar', real: 9800, projecao: 9800 },
-                  { mes: 'Abr', real: 10500, projecao: 10500 },
-                  { mes: 'Mai', real: 11200, projecao: 11200 },
-                  { mes: 'Jun', real: 11900, projecao: 11900 },
-                  { mes: 'Jul', real: 12450, projecao: 12450 },
-                  { mes: 'Ago (Atual)', real: 12450, projecao: 14200 },
-                  { mes: 'Set (Proj.)', real: 0, projecao: 15600 },
-                ]} 
-                resumo={stats} 
-                transacoes={[
-                  { id: 'TX-001', cliente: 'Hild Duarte', valor: 150.00, status: 'pago', vencimento: '2026-08-05', forma: 'PIX' },
-                  { id: 'TX-002', cliente: 'Maria Silva', valor: 220.00, status: 'pendente', vencimento: '2026-08-10', forma: 'Boleto' },
-                  { id: 'TX-003', cliente: 'João Pedro', valor: 150.00, status: 'atrasado', vencimento: '2026-07-28', forma: 'Cartão' },
-                  { id: 'TX-004', cliente: 'Ana Souza', valor: 300.00, status: 'pago', vencimento: '2026-08-01', forma: 'PIX' },
-                ]} 
-              />
-            </div>
+            <TabAnalytics 
+              dadosGrafico={[
+                { mes: 'Mar', real: 9800, projecao: 9800 },
+                { mes: 'Abr', real: 10500, projecao: 10500 },
+                { mes: 'Mai', real: 11200, projecao: 11200 },
+                { mes: 'Jun', real: 11900, projecao: 11900 },
+                { mes: 'Jul', real: 12450, projecao: 12450 },
+                { mes: 'Ago (Atual)', real: 12450, projecao: 14200 },
+                { mes: 'Set (Proj.)', real: 0, projecao: 15600 },
+              ]} 
+              resumo={stats} 
+              transacoes={[
+                { id: 'TX-001', cliente: 'Hild Duarte', valor: 150.00, status: 'pago', vencimento: '2026-08-05', forma: 'PIX' },
+                { id: 'TX-002', cliente: 'Maria Silva', valor: 220.00, status: 'pendente', vencimento: '2026-08-10', forma: 'Boleto' },
+                { id: 'TX-003', cliente: 'João Pedro', valor: 150.00, status: 'atrasado', vencimento: '2026-07-28', forma: 'Cartão' },
+                { id: 'TX-004', cliente: 'Ana Souza', valor: 300.00, status: 'pago', vencimento: '2026-08-01', forma: 'PIX' },
+              ]} 
+            />
           } />
 
           <Route path="usuarios" element={
-            <div className="bg-white dark:bg-slate-900 rounded-lg p-4 md:p-8 shadow-sm border border-gray-100 dark:border-slate-800">
-              <TabUsuarios token={token || ''} BACKEND_URL={BACKEND_URL} />
-            </div>
+            <TabUsuarios token={token || ''} BACKEND_URL={BACKEND_URL} />
           } />
           
           <Route path="auditoria" element={
-            <div className="bg-white dark:bg-slate-900 rounded-lg p-4 md:p-8 shadow-sm border border-gray-100 dark:border-slate-800">
-              <div className="mb-6 p-4 bg-slate-50 dark:bg-slate-800/40 border border-gray-100 dark:border-slate-800 rounded-xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+            <div className="space-y-6">
+              <div className="p-4 bg-white dark:bg-slate-800 border border-gray-100 dark:border-slate-700 rounded-2xl shadow-sm flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                 <div>
                   <h4 className="text-sm font-bold text-gray-700 dark:text-gray-300">🧹 Expurgo de Logs (LGPD C-03)</h4>
                   <p className="text-xs text-gray-500 dark:text-gray-400">Logs antigos são limpos automaticamente às 02:00.</p>
                   {ultimoExpurgo && <p className="text-xs text-green-600 mt-1">✅ Último expurgo manual: {new Date(ultimoExpurgo).toLocaleString('pt-BR')}</p>}
                 </div>
-                <button onClick={handleExpurgarLogsAgora} disabled={expurgoCarregando} className="px-4 py-2 bg-orange-600 text-white rounded-lg hover:bg-orange-700 font-medium text-sm disabled:opacity-50 cursor-pointer">
+                <button onClick={handleExpurgarLogsAgora} disabled={expurgoCarregando} className="px-4 py-2 bg-orange-600 text-white rounded-xl hover:bg-orange-700 font-medium text-sm disabled:opacity-50 cursor-pointer shadow-sm">
                   {expurgoCarregando ? '⏳ Expurgando...' : '🧹 Limpar Logs Agora'}
                 </button>
               </div>
@@ -303,7 +287,7 @@ export default function AdminPage() {
           <Route path="/" element={<Navigate to="dashboard" replace />} />
           <Route path="*" element={<Navigate to="dashboard" replace />} />
         </Routes>
-      </div>
+      </main>
     </div>
   )
 }
