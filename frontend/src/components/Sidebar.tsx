@@ -149,11 +149,11 @@ export default function Sidebar({
                 ativo={location.pathname === '/admin' || location.pathname === '/admin/' || location.pathname === '/admin/dashboard'}
                 corAtiva="bg-orange-100 dark:bg-orange-900/40"
               >
-  <Tooltip content="Painel Admin" disabled={estaExpandido || ehMobile}>
+                <Tooltip content="Painel Admin" disabled={estaExpandido || ehMobile}>
                   <Link
                     to="/admin"
                     onClick={fecharDrawerSeMobile}
-                    className={`w-full flex flex-nowrap items-center justify-start px-4 py-3 rounded-lg transition-all ${
+                    className={`w-full flex flex-nowrap items-center justify-start px-4 py-2.5 md:py-3 rounded-lg transition-all ${
                       location.pathname === '/admin' || location.pathname === '/admin/' || location.pathname === '/admin/dashboard'
                         ? 'bg-orange-100 dark:bg-orange-900/40 text-orange-700 dark:text-orange-300 font-semibold'
                         : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
@@ -163,15 +163,15 @@ export default function Sidebar({
                     <Label><span className="font-semibold text-sm">Painel Admin</span></Label>
                   </Link>
                 </Tooltip>
-</ItemFull>
+              </ItemFull>
 
               {/* Clientes */}
               <ItemFull ativo={isAtivo('/admin/clientes')}>
-  <Tooltip content="Clientes" disabled={estaExpandido || ehMobile}>
+                <Tooltip content="Clientes" disabled={estaExpandido || ehMobile}>
                   <Link
                     to="/admin/clientes"
                     onClick={fecharDrawerSeMobile}
-                    className={`w-full flex flex-nowrap items-center justify-start px-4 py-3 rounded-lg transition-all ${
+                    className={`w-full flex flex-nowrap items-center justify-start px-4 py-2.5 md:py-3 rounded-lg transition-all ${
                       isAtivo('/admin/clientes')
                         ? 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 font-semibold'
                         : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
@@ -181,15 +181,15 @@ export default function Sidebar({
                     <Label><span className="font-semibold text-sm">Clientes</span></Label>
                   </Link>
                 </Tooltip>
-</ItemFull>
+              </ItemFull>
 
               {/* Serviços */}
               <ItemFull ativo={isAtivo('/admin/servicos')}>
-  <Tooltip content="Serviços" disabled={estaExpandido || ehMobile}>
+                <Tooltip content="Serviços" disabled={estaExpandido || ehMobile}>
                   <Link
                     to="/admin/servicos"
                     onClick={fecharDrawerSeMobile}
-                    className={`w-full flex flex-nowrap items-center justify-start px-4 py-3 rounded-lg transition-all ${
+                    className={`w-full flex flex-nowrap items-center justify-start px-4 py-2.5 md:py-3 rounded-lg transition-all ${
                       isAtivo('/admin/servicos')
                         ? 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 font-semibold'
                         : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
@@ -199,15 +199,15 @@ export default function Sidebar({
                     <Label><span className="font-semibold text-sm">Serviços</span></Label>
                   </Link>
                 </Tooltip>
-</ItemFull>
+              </ItemFull>
 
               {/* Financeiro / Fiscal */}
               <ItemFull ativo={isAtivo('/admin/financeiro')}>
-  <Tooltip content="Financeiro / Fiscal" disabled={estaExpandido || ehMobile}>
+                <Tooltip content="Financeiro / Fiscal" disabled={estaExpandido || ehMobile}>
                   <Link
                     to="/admin/financeiro"
                     onClick={fecharDrawerSeMobile}
-                    className={`w-full flex flex-nowrap items-center justify-start px-4 py-3 rounded-lg transition-all ${
+                    className={`w-full flex flex-nowrap items-center justify-start px-4 py-2.5 md:py-3 rounded-lg transition-all ${
                       isAtivo('/admin/financeiro')
                         ? 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 font-semibold'
                         : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
@@ -217,15 +217,15 @@ export default function Sidebar({
                     <Label><span className="font-semibold text-sm">Financeiro / Fiscal</span></Label>
                   </Link>
                 </Tooltip>
-</ItemFull>
+              </ItemFull>
 
               {/* Analytics & Relatórios */}
               <ItemFull ativo={isAtivo('/admin/analytics')}>
-  <Tooltip content="Analytics" disabled={estaExpandido || ehMobile}>
+                <Tooltip content="Analytics" disabled={estaExpandido || ehMobile}>
                   <Link
                     to="/admin/analytics"
                     onClick={fecharDrawerSeMobile}
-                    className={`w-full flex flex-nowrap items-center justify-start px-4 py-3 rounded-lg transition-all ${
+                    className={`w-full flex flex-nowrap items-center justify-start px-4 py-2.5 md:py-3 rounded-lg transition-all ${
                       isAtivo('/admin/analytics')
                         ? 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 font-semibold'
                         : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
@@ -235,15 +235,15 @@ export default function Sidebar({
                     <Label><span className="font-semibold text-sm">Analytics</span></Label>
                   </Link>
                 </Tooltip>
-</ItemFull>
+              </ItemFull>
 
               {/* Auditoria */}
               <ItemFull ativo={isAtivo('/admin/auditoria')}>
-  <Tooltip content="Auditoria" disabled={estaExpandido || ehMobile}>
+                <Tooltip content="Auditoria" disabled={estaExpandido || ehMobile}>
                   <Link
                     to="/admin/auditoria"
                     onClick={fecharDrawerSeMobile}
-                    className={`w-full flex flex-nowrap items-center justify-start px-4 py-3 rounded-lg transition-all ${
+                    className={`w-full flex flex-nowrap items-center justify-start px-4 py-2.5 md:py-3 rounded-lg transition-all ${
                       isAtivo('/admin/auditoria')
                         ? 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 font-semibold'
                         : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
@@ -253,16 +253,16 @@ export default function Sidebar({
                     <Label><span className="font-semibold text-sm">Auditoria</span></Label>
                   </Link>
                 </Tooltip>
-</ItemFull>
+              </ItemFull>
 
               {/* Equipe & Permissões */}
               {ehSuperUser && (
                 <ItemFull ativo={isAtivo('/admin/usuarios')} corAtiva="bg-purple-100 dark:bg-purple-900/40">
-  <Tooltip content="Equipe & Permissões" disabled={estaExpandido || ehMobile}>
+                  <Tooltip content="Equipe & Permissões" disabled={estaExpandido || ehMobile}>
                     <Link
                       to="/admin/usuarios"
                       onClick={fecharDrawerSeMobile}
-                      className={`w-full flex flex-nowrap items-center justify-start px-4 py-3 rounded-lg transition-all ${
+                      className={`w-full flex flex-nowrap items-center justify-start px-4 py-2.5 md:py-3 rounded-lg transition-all ${
                         isAtivo('/admin/usuarios')
                           ? 'bg-purple-100 dark:bg-purple-900/40 text-purple-700 dark:text-purple-300 font-semibold'
                           : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
@@ -272,18 +272,18 @@ export default function Sidebar({
                       <Label><span className="font-semibold text-sm">Equipe & Permissões</span></Label>
                     </Link>
                   </Tooltip>
-</ItemFull>
+                </ItemFull>
               )}
             </div>
           ) : (
             <nav className="flex flex-col p-2 space-y-1">
               {menuCliente.map((item) => (
                 <ItemFull key={item.rota} ativo={isAtivo(item.rota)}>
-  <Tooltip content={item.nome} disabled={estaExpandido || ehMobile}>
+                  <Tooltip content={item.nome} disabled={estaExpandido || ehMobile}>
                     <Link
                       to={item.rota}
                       onClick={fecharDrawerSeMobile}
-                      className={`w-full flex flex-nowrap items-center justify-start px-4 py-3 rounded-lg text-sm font-medium transition-all ${
+                      className={`w-full flex flex-nowrap items-center justify-start px-4 py-2.5 md:py-3 rounded-lg text-sm font-medium transition-all ${
                         isAtivo(item.rota)
                           ? 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300'
                           : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
@@ -293,7 +293,7 @@ export default function Sidebar({
                       <Label><span className="text-sm font-medium">{item.nome}</span></Label>
                     </Link>
                   </Tooltip>
-</ItemFull>
+                </ItemFull>
               ))}
             </nav>
           )}
@@ -304,53 +304,55 @@ export default function Sidebar({
             e justify-start, igual aos itens de navegação acima */}
         <div className="flex flex-col border-t border-gray-200 dark:border-slate-700 p-2 space-y-1 flex-shrink-0">
           <ItemFull>
-  <Tooltip content={theme === 'dark' ? 'Modo Claro' : 'Modo Escuro'} disabled={estaExpandido || ehMobile}>
+            <Tooltip content={theme === 'dark' ? 'Modo Claro' : 'Modo Escuro'} disabled={estaExpandido || ehMobile}>
               <button
                 type="button"
                 onClick={toggleTheme}
-                className="w-full flex flex-nowrap items-center justify-start px-4 py-3 rounded-lg text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800 transition-all"
+                className="w-full flex flex-nowrap items-center justify-start px-4 py-2.5 md:py-3 rounded-lg text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800 transition-all"
               >
                 <IconeBox>{theme === 'dark' ? '☀️' : '🌙'}</IconeBox>
                 <Label><span>{theme === 'dark' ? 'Modo Claro' : 'Modo Escuro'}</span></Label>
               </button>
             </Tooltip>
-</ItemFull>
+          </ItemFull>
 
           <ItemFull>
-  <Tooltip content="Sair" disabled={estaExpandido || ehMobile}>
+            <Tooltip content="Sair" disabled={estaExpandido || ehMobile}>
               <button
                 type="button"
                 onClick={() => setConfirmarSaidaAberto(true)}
-                className="w-full flex flex-nowrap items-center justify-start px-4 py-3 rounded-lg transition-all text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20"
+                className="w-full flex flex-nowrap items-center justify-start px-4 py-2.5 md:py-3 rounded-lg transition-all text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20"
               >
                 <IconeBox>🚪</IconeBox>
                 <Label><span className="font-semibold text-sm">Sair</span></Label>
               </button>
             </Tooltip>
-</ItemFull>
+          </ItemFull>
         </div>
 
         <ItemFull>
-  <Tooltip content="Meu Perfil" disabled={estaExpandido || ehMobile}>
+          <Tooltip content="Meu Perfil" disabled={estaExpandido || ehMobile}>
             <Link
               to="/cliente/perfil"
               onClick={fecharDrawerSeMobile}
-              className="w-full flex flex-nowrap items-center justify-start px-4 py-3 border-t border-gray-200 dark:border-slate-700 hover:bg-gray-100 dark:hover:bg-slate-800 transition-all flex-shrink-0"
+              className="w-full flex flex-nowrap items-center justify-start px-4 pt-3 pb-6 md:pb-3 border-t border-gray-200 dark:border-slate-700 hover:bg-gray-100 dark:hover:bg-slate-800 transition-all flex-shrink-0"
             >
               <div className="w-8 h-8 flex-shrink-0 flex items-center justify-center">
                 <AvatarCirculo tamanho={estaExpandido ? 'w-9 h-9' : 'w-8 h-8'} />
               </div>
               <div
-                className={`overflow-hidden text-left transition-all duration-300 whitespace-nowrap ${
-                  estaExpandido ? 'w-[160px] opacity-100 ml-3' : 'w-0 opacity-0 ml-0'
+                className={`grid overflow-hidden transition-all duration-300 ease-in-out ${
+                  estaExpandido ? 'grid-cols-[1fr] opacity-100 ml-3' : 'grid-cols-[0fr] opacity-0 ml-0'
                 }`}
               >
-                <p className="text-sm font-semibold text-gray-900 dark:text-white truncate">{usuarioNome}</p>
-                <p className="text-xs text-gray-500 dark:text-gray-400 truncate">{usuarioEmail}</p>
+                <div className="overflow-hidden whitespace-nowrap min-w-0">
+                  <p className="text-sm font-semibold text-gray-900 dark:text-white truncate">{usuarioNome}</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400 truncate">{usuarioEmail}</p>
+                </div>
               </div>
             </Link>
           </Tooltip>
-</ItemFull>
+        </ItemFull>
       </div>
     )
   }
@@ -360,7 +362,7 @@ export default function Sidebar({
       <button
         type="button"
         onClick={() => setDrawerAberto(!drawerAberto)}
-        className="md:hidden fixed top-3 left-3 z-50 p-1.5 rounded-lg text-white hover:opacity-90 transition-opacity"
+        className="md:hidden fixed top-3 left-3 z-[70] p-1.5 rounded-lg text-white hover:opacity-90 transition-opacity"
         style={{ backgroundColor: THEME.colors.primary }}
       >
         <span className="text-xl">{drawerAberto ? '✕' : '☰'}</span>
@@ -368,13 +370,13 @@ export default function Sidebar({
 
       <div
         onClick={() => setDrawerAberto(false)}
-        className={`md:hidden fixed inset-0 bg-black/40 z-30 transition-opacity duration-300 ${
+        className={`md:hidden fixed inset-0 bg-black/40 z-[50] transition-opacity duration-300 ${
           drawerAberto ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
         }`}
       />
 
       <div
-        className={`md:hidden fixed left-0 top-0 h-full w-64 bg-white dark:bg-slate-900 border-r border-gray-200 dark:border-slate-800 z-40 overflow-hidden shadow-lg transition-transform duration-300 ease-in-out pt-14 ${
+        className={`md:hidden fixed left-0 top-0 h-full w-64 bg-white dark:bg-slate-900 border-r border-gray-200 dark:border-slate-800 z-[60] overflow-hidden shadow-lg transition-transform duration-300 ease-in-out pt-16 ${
           drawerAberto ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
