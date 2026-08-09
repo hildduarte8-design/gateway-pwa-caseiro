@@ -329,7 +329,7 @@ export default function TabUsuarios({ token, BACKEND_URL }: TabUsuariosProps) {
 
       {/* ============ MODAL DE NOVO COLABORADOR ============ */}
       {modalAberto && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-in fade-in duration-200">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
           <div className="bg-white dark:bg-slate-900 border border-gray-100 dark:border-slate-800 w-full max-w-md rounded-2xl shadow-2xl overflow-hidden">
             <div className="flex justify-between items-center p-6 border-b border-gray-100 dark:border-slate-800">
               <h3 className="text-lg font-bold text-gray-900 dark:text-white">
