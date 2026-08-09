@@ -68,18 +68,40 @@ export default function Sidebar({
       </div>
     )
 
+  // ============================================================
+  // ✅ FIX 1: Ícone padronizado — mesma "caixa" (w-8 h-8, centralizado)
+  // e mesmo tamanho de fonte (text-xl) pra TODOS os ícones
+  // (navegação, tema, sair) ficarem alinhados verticalmente.
+  // Antes: nav usava "text-xl w-8 text-center", tema/sair usavam
+  // "text-lg w-8 text-center" — a fonte menor deslocava a caixa.
+  // ============================================================
+  const IconeBox = ({ children }: { children: React.ReactNode }) => (
+    <span className="w-8 h-8 flex items-center justify-center text-xl flex-shrink-0">
+      {children}
+    </span>
+  )
+
   const criarConteudo = (estaExpandido: boolean, ehMobile: boolean) => {
     const fecharDrawerSeMobile = () => {
       if (ehMobile) setDrawerAberto(false)
     }
 
-    const Label = ({ children, largura = 'w-[160px]' }: { children: React.ReactNode; largura?: string }) => (
+    // ============================================================
+    // ✅ FIX 2: Label agora usa CSS Grid com transição de
+    // grid-template-columns (1fr → 0fr) em vez de width fixa em px.
+    // Isso elimina o "pulo de grade" ao retrair: o grid encolhe a
+    // coluna suavemente e o conteúdo nunca reflui/quebra linha no
+    // meio da animação, porque a largura interna acompanha o grid
+    // ao invés de ficar presa a um valor fixo (w-[160px]) que
+    // colidia com o texto antes do fade terminar.
+    // ============================================================
+    const Label = ({ children }: { children: React.ReactNode }) => (
       <div
-        className={`overflow-hidden whitespace-nowrap transition-all duration-300 ${
-          estaExpandido ? `${largura} opacity-100 ml-3` : 'w-0 opacity-0 ml-0'
+        className={`grid overflow-hidden transition-all duration-300 ease-in-out ${
+          estaExpandido ? 'grid-cols-[1fr] opacity-100 ml-3' : 'grid-cols-[0fr] opacity-0 ml-0'
         }`}
       >
-        {children}
+        <div className="overflow-hidden whitespace-nowrap min-w-0">{children}</div>
       </div>
     )
 
@@ -93,13 +115,13 @@ export default function Sidebar({
                 <Link
                   to="/admin"
                   onClick={fecharDrawerSeMobile}
-                  className={`w-full flex flex-nowrap items-center px-4 py-3 rounded-lg transition-all ${
+                  className={`w-full flex flex-nowrap items-center justify-start px-4 py-3 rounded-lg transition-all ${
                     location.pathname === '/admin' || location.pathname === '/admin/' || location.pathname === '/admin/dashboard'
                       ? 'bg-orange-100 dark:bg-orange-900/40 text-orange-700 dark:text-orange-300 font-semibold'
                       : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
                   }`}
                 >
-                  <span className="text-xl w-8 text-center flex-shrink-0">👑</span>
+                  <IconeBox>👑</IconeBox>
                   <Label><span className="font-semibold text-sm">Painel Admin</span></Label>
                 </Link>
               </Tooltip>
@@ -109,13 +131,13 @@ export default function Sidebar({
                 <Link
                   to="/admin/clientes"
                   onClick={fecharDrawerSeMobile}
-                  className={`w-full flex flex-nowrap items-center px-4 py-3 rounded-lg transition-all ${
+                  className={`w-full flex flex-nowrap items-center justify-start px-4 py-3 rounded-lg transition-all ${
                     isAtivo('/admin/clientes')
                       ? 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 font-semibold'
                       : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
                   }`}
                 >
-                  <span className="text-xl w-8 text-center flex-shrink-0">👥</span>
+                  <IconeBox>👥</IconeBox>
                   <Label><span className="font-semibold text-sm">Clientes</span></Label>
                 </Link>
               </Tooltip>
@@ -125,13 +147,13 @@ export default function Sidebar({
                 <Link
                   to="/admin/servicos"
                   onClick={fecharDrawerSeMobile}
-                  className={`w-full flex flex-nowrap items-center px-4 py-3 rounded-lg transition-all ${
+                  className={`w-full flex flex-nowrap items-center justify-start px-4 py-3 rounded-lg transition-all ${
                     isAtivo('/admin/servicos')
                       ? 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 font-semibold'
                       : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
                   }`}
                 >
-                  <span className="text-xl w-8 text-center flex-shrink-0">⚙️</span>
+                  <IconeBox>⚙️</IconeBox>
                   <Label><span className="font-semibold text-sm">Serviços</span></Label>
                 </Link>
               </Tooltip>
@@ -141,13 +163,13 @@ export default function Sidebar({
                 <Link
                   to="/admin/financeiro"
                   onClick={fecharDrawerSeMobile}
-                  className={`w-full flex flex-nowrap items-center px-4 py-3 rounded-lg transition-all ${
+                  className={`w-full flex flex-nowrap items-center justify-start px-4 py-3 rounded-lg transition-all ${
                     isAtivo('/admin/financeiro')
                       ? 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 font-semibold'
                       : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
                   }`}
                 >
-                  <span className="text-xl w-8 text-center flex-shrink-0">💰</span>
+                  <IconeBox>💰</IconeBox>
                   <Label><span className="font-semibold text-sm">Financeiro / Fiscal</span></Label>
                 </Link>
               </Tooltip>
@@ -157,13 +179,13 @@ export default function Sidebar({
                 <Link
                   to="/admin/analytics"
                   onClick={fecharDrawerSeMobile}
-                  className={`w-full flex flex-nowrap items-center px-4 py-3 rounded-lg transition-all ${
+                  className={`w-full flex flex-nowrap items-center justify-start px-4 py-3 rounded-lg transition-all ${
                     isAtivo('/admin/analytics')
                       ? 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 font-semibold'
                       : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
                   }`}
                 >
-                  <span className="text-xl w-8 text-center flex-shrink-0">📈</span>
+                  <IconeBox>📈</IconeBox>
                   <Label><span className="font-semibold text-sm">Analytics</span></Label>
                 </Link>
               </Tooltip>
@@ -173,13 +195,13 @@ export default function Sidebar({
                 <Link
                   to="/admin/auditoria"
                   onClick={fecharDrawerSeMobile}
-                  className={`w-full flex flex-nowrap items-center px-4 py-3 rounded-lg transition-all ${
+                  className={`w-full flex flex-nowrap items-center justify-start px-4 py-3 rounded-lg transition-all ${
                     isAtivo('/admin/auditoria')
                       ? 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 font-semibold'
                       : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
                   }`}
                 >
-                  <span className="text-xl w-8 text-center flex-shrink-0">📋</span>
+                  <IconeBox>📋</IconeBox>
                   <Label><span className="font-semibold text-sm">Auditoria</span></Label>
                 </Link>
               </Tooltip>
@@ -190,13 +212,13 @@ export default function Sidebar({
                   <Link
                     to="/admin/usuarios"
                     onClick={fecharDrawerSeMobile}
-                    className={`w-full flex flex-nowrap items-center px-4 py-3 rounded-lg transition-all ${
+                    className={`w-full flex flex-nowrap items-center justify-start px-4 py-3 rounded-lg transition-all ${
                       isAtivo('/admin/usuarios')
                         ? 'bg-purple-100 dark:bg-purple-900/40 text-purple-700 dark:text-purple-300 font-semibold'
                         : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
                     }`}
                   >
-                    <span className="text-xl w-8 text-center flex-shrink-0">🛡️</span>
+                    <IconeBox>🛡️</IconeBox>
                     <Label><span className="font-semibold text-sm">Equipe & Permissões</span></Label>
                   </Link>
                 </Tooltip>
@@ -209,16 +231,14 @@ export default function Sidebar({
                   <Link
                     to={item.rota}
                     onClick={fecharDrawerSeMobile}
-                    className={`w-full flex flex-nowrap items-center px-4 py-3 rounded-lg text-sm font-medium transition-all ${
+                    className={`w-full flex flex-nowrap items-center justify-start px-4 py-3 rounded-lg text-sm font-medium transition-all ${
                       isAtivo(item.rota)
                         ? 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300'
                         : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
                     }`}
                   >
-                    <span className="text-lg w-8 text-center flex-shrink-0">{item.icone}</span>
-                    <Label largura="w-[160px]">
-                      <span className="text-sm font-medium">{item.nome}</span>
-                    </Label>
+                    <IconeBox>{item.icone}</IconeBox>
+                    <Label><span className="text-sm font-medium">{item.nome}</span></Label>
                   </Link>
                 </Tooltip>
               ))}
@@ -226,17 +246,18 @@ export default function Sidebar({
           )}
         </div>
 
+        {/* ============ RODAPÉ: TEMA + SAIR ============ */}
+        {/* ✅ FIX: agora usa IconeBox (mesma caixa w-8 h-8, text-xl)
+            e justify-start, igual aos itens de navegação acima */}
         <div className="border-t border-gray-200 dark:border-slate-700 p-2 space-y-1 flex-shrink-0">
           <Tooltip content={theme === 'dark' ? 'Modo Claro' : 'Modo Escuro'} disabled={estaExpandido || ehMobile}>
             <button
               type="button"
               onClick={toggleTheme}
-              className="w-full flex flex-nowrap items-center px-4 py-3 rounded-lg text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800 transition-all"
+              className="w-full flex flex-nowrap items-center justify-start px-4 py-3 rounded-lg text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800 transition-all"
             >
-              <span className="text-lg w-8 text-center flex-shrink-0">{theme === 'dark' ? '☀️' : '🌙'}</span>
-              <Label>
-                <span>{theme === 'dark' ? 'Modo Claro' : 'Modo Escuro'}</span>
-              </Label>
+              <IconeBox>{theme === 'dark' ? '☀️' : '🌙'}</IconeBox>
+              <Label><span>{theme === 'dark' ? 'Modo Claro' : 'Modo Escuro'}</span></Label>
             </button>
           </Tooltip>
 
@@ -244,12 +265,10 @@ export default function Sidebar({
             <button
               type="button"
               onClick={() => setConfirmarSaidaAberto(true)}
-              className="w-full flex flex-nowrap items-center px-4 py-3 rounded-lg transition-all text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20"
+              className="w-full flex flex-nowrap items-center justify-start px-4 py-3 rounded-lg transition-all text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20"
             >
-              <span className="text-xl w-8 text-center flex-shrink-0">🚪</span>
-              <Label>
-                <span className="font-semibold text-sm">Sair</span>
-              </Label>
+              <IconeBox>🚪</IconeBox>
+              <Label><span className="font-semibold text-sm">Sair</span></Label>
             </button>
           </Tooltip>
         </div>
@@ -258,9 +277,9 @@ export default function Sidebar({
           <Link
             to="/cliente/perfil"
             onClick={fecharDrawerSeMobile}
-            className="w-full flex flex-nowrap items-center px-4 py-3 border-t border-gray-200 dark:border-slate-700 hover:bg-gray-100 dark:hover:bg-slate-800 transition-all flex-shrink-0"
+            className="w-full flex flex-nowrap items-center justify-start px-4 py-3 border-t border-gray-200 dark:border-slate-700 hover:bg-gray-100 dark:hover:bg-slate-800 transition-all flex-shrink-0"
           >
-            <div className="w-8 flex-shrink-0 flex justify-center">
+            <div className="w-8 h-8 flex-shrink-0 flex items-center justify-center">
               <AvatarCirculo tamanho={estaExpandido ? 'w-9 h-9' : 'w-8 h-8'} />
             </div>
             <div
