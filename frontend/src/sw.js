@@ -1,5 +1,7 @@
 import { precacheAndRoute } from 'workbox-precaching'
 
+const VERSION = '20260810-2015'; // Mude isso toda vez que fizer um deploy importante
+
 // Injeta automaticamente os arquivos gerados pelo build do Vite
 precacheAndRoute(self.__WB_MANIFEST)
 
