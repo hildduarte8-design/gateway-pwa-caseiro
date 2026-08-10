@@ -89,11 +89,11 @@ export function TabFinanceiro({ token }: TabFinanceiroProps) {
             Acompanhe status de pagamentos, faturas em aberto e sincronização com o gateway.
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex gap-2 w-full sm:w-auto">
           <button
             onClick={handleSincronizarGateway}
             disabled={carregando}
-            className="flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-lg shadow-sm shadow-indigo-600/20 transition-colors disabled:opacity-50 cursor-pointer"
+            className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl shadow-sm shadow-indigo-600/20 transition-colors disabled:opacity-50 cursor-pointer"
           >
             {carregando ? '⏳ Sincronizando...' : '🔄 Sincronizar Gateway'}
           </button>
@@ -102,7 +102,7 @@ export function TabFinanceiro({ token }: TabFinanceiroProps) {
 
       {/* Grid de 4 Cards de Resumo Operacional */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="p-4 bg-white dark:bg-slate-800 border border-gray-100 dark:border-slate-700 rounded-xl shadow-sm flex flex-col justify-between">
+        <div className="p-4 bg-white dark:bg-slate-800 border border-gray-100 dark:border-slate-700 rounded-2xl shadow-sm flex flex-col justify-between">
           <p className="text-xs text-gray-500 dark:text-gray-400 font-semibold mb-1">Recebido no Mês</p>
           <p className="text-xl font-black text-emerald-600 dark:text-emerald-400">
             R$ {resumo.recebidoMes.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
@@ -112,7 +112,7 @@ export function TabFinanceiro({ token }: TabFinanceiroProps) {
           </span>
         </div>
 
-        <div className="p-4 bg-white dark:bg-slate-800 border border-gray-100 dark:border-slate-700 rounded-xl shadow-sm flex flex-col justify-between">
+        <div className="p-4 bg-white dark:bg-slate-800 border border-gray-100 dark:border-slate-700 rounded-2xl shadow-sm flex flex-col justify-between">
           <p className="text-xs text-gray-500 dark:text-gray-400 font-semibold mb-1">A Receber</p>
           <p className="text-xl font-black text-amber-600 dark:text-amber-400">
             R$ {resumo.aReceber.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
@@ -122,7 +122,7 @@ export function TabFinanceiro({ token }: TabFinanceiroProps) {
           </span>
         </div>
 
-        <div className="p-4 bg-white dark:bg-slate-800 border border-gray-100 dark:border-slate-700 rounded-xl shadow-sm flex flex-col justify-between">
+        <div className="p-4 bg-white dark:bg-slate-800 border border-gray-100 dark:border-slate-700 rounded-2xl shadow-sm flex flex-col justify-between">
           <p className="text-xs text-gray-500 dark:text-gray-400 font-semibold mb-1">Inadimplência</p>
           <p className="text-xl font-black text-red-600 dark:text-red-400">
             R$ {resumo.inadimplente.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
@@ -132,7 +132,7 @@ export function TabFinanceiro({ token }: TabFinanceiroProps) {
           </span>
         </div>
 
-        <div className="p-4 bg-white dark:bg-slate-800 border border-gray-100 dark:border-slate-700 rounded-xl shadow-sm flex flex-col justify-between">
+        <div className="p-4 bg-white dark:bg-slate-800 border border-gray-100 dark:border-slate-700 rounded-2xl shadow-sm flex flex-col justify-between">
           <p className="text-xs text-gray-500 dark:text-gray-400 font-semibold mb-1">Notas Fiscais</p>
           <p className="text-xl font-black text-indigo-600 dark:text-indigo-400">
             {resumo.notasEmitidas} <span className="text-xs font-bold text-gray-400">emitidas</span>
@@ -144,27 +144,27 @@ export function TabFinanceiro({ token }: TabFinanceiroProps) {
       </div>
 
       {/* Toolbar */}
-      <div className="flex flex-col xl:flex-row justify-between items-start xl:items-center gap-4 bg-white dark:bg-slate-800 p-4 border border-gray-100 dark:border-slate-700 rounded-xl shadow-sm">
+      <div className="flex flex-col xl:flex-row justify-between items-start xl:items-center gap-4 bg-white dark:bg-slate-800 p-4 border border-gray-100 dark:border-slate-700 rounded-2xl shadow-sm">
         <div className="w-full xl:w-96 relative">
-          <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+          <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
             <span className="text-gray-400">🔍</span>
           </div>
           <input
             type="text"
             placeholder="Buscar por ID, cliente ou forma..."
-            className="w-full pl-10 pr-4 py-2 bg-gray-50 dark:bg-slate-900 border border-gray-200 dark:border-slate-600 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all text-gray-900 dark:text-white"
+            className="w-full pl-10 pr-4 py-2.5 bg-gray-50 dark:bg-slate-900 border border-gray-200 dark:border-slate-600 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all text-gray-900 dark:text-white"
             value={filtroBusca}
             onChange={(e) => setFiltroBusca(e.target.value)}
           />
         </div>
 
         <div className="flex flex-wrap items-center gap-3 w-full xl:w-auto">
-          <div className="flex bg-gray-100 dark:bg-slate-900 p-1 rounded-lg border border-gray-200 dark:border-slate-700 w-full sm:w-auto overflow-x-auto">
+          <div className="flex bg-gray-100 dark:bg-slate-900 p-1 rounded-xl border border-gray-200 dark:border-slate-700 w-full sm:w-auto overflow-x-auto">
             {['todos', 'pago', 'pendente', 'atrasado'].map((status) => (
               <button
                 key={status}
                 onClick={() => setFiltroStatus(status)}
-                className={`flex-1 sm:flex-none px-4 py-1.5 rounded-md text-xs font-bold capitalize transition-all whitespace-nowrap cursor-pointer ${
+                className={`flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs font-bold capitalize transition-all whitespace-nowrap cursor-pointer ${
                   filtroStatus === status
                     ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-400 shadow-sm border border-gray-200 dark:border-slate-600'
                     : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 border border-transparent'
@@ -176,12 +176,12 @@ export function TabFinanceiro({ token }: TabFinanceiroProps) {
           </div>
 
           {precisaPaginacao && (
-            <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400 border-l border-gray-200 dark:border-slate-700 pl-3">
+            <div className="hidden sm:flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400 border-l border-gray-200 dark:border-slate-700 pl-3">
               <span>Mostrar:</span>
               <select 
                 value={itensPorPagina} 
                 onChange={(e) => setItensPorPagina(Number(e.target.value))} 
-                className="bg-gray-50 dark:bg-slate-900 border border-gray-200 dark:border-slate-600 rounded-lg p-1.5 focus:ring-indigo-500 outline-none cursor-pointer"
+                className="bg-gray-50 dark:bg-slate-900 border border-gray-200 dark:border-slate-600 rounded-xl p-2 focus:ring-indigo-500 outline-none cursor-pointer text-xs"
               >
                 <option value={10}>10</option>
                 <option value={30}>30</option>
@@ -192,77 +192,118 @@ export function TabFinanceiro({ token }: TabFinanceiroProps) {
         </div>
       </div>
 
-      {/* Tabela de Transações */}
-      <div className="bg-white dark:bg-slate-800 border border-gray-100 dark:border-slate-700 rounded-xl overflow-hidden shadow-sm">
-        <div className="overflow-x-auto min-h-[200px]">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="bg-slate-50 dark:bg-slate-800/50 border-b border-gray-200 dark:border-slate-700">
-                <th className="p-4 text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">ID / Cliente</th>
-                <th className="p-4 text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Valor / Forma</th>
-                <th className="p-4 text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Vencimento</th>
-                <th className="p-4 text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider text-right">Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {transacoesPaginadas.length === 0 ? (
-                <tr>
-                  <td colSpan={4} className="p-8">
-                    <EmptyState 
-                      icone={filtroBusca || filtroStatus !== 'todos' ? "🔍" : "🧾"} 
-                      titulo={filtroBusca || filtroStatus !== 'todos' ? "Nenhuma transação encontrada" : "Nenhuma movimentação"} 
-                      subtitulo={filtroBusca || filtroStatus !== 'todos' ? "Tente ajustar seus filtros." : "As faturas emitidas aparecerão aqui."} 
-                    />
-                  </td>
-                </tr>
-              ) : (
-                transacoesPaginadas.map((t) => (
-                  <tr key={t.id} className="border-b border-gray-200 dark:border-slate-700/50 hover:bg-gray-50 dark:hover:bg-slate-700/30 transition-colors group">
-                    <td className="p-4">
-                      <p className="font-bold text-gray-900 dark:text-white text-sm">{t.cliente}</p>
-                      <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{t.id}</p>
-                    </td>
-                    <td className="p-4">
-                      <p className="font-bold text-gray-900 dark:text-white text-sm">
+      {/* Conteúdo Adaptativo: Cards no Mobile / Tabela no Desktop */}
+      <div className="bg-white dark:bg-slate-800 border border-gray-100 dark:border-slate-700 rounded-2xl overflow-hidden shadow-sm">
+        {transacoesPaginadas.length === 0 ? (
+          <div className="p-8">
+            <EmptyState 
+              icone={filtroBusca || filtroStatus !== 'todos' ? "🔍" : "🧾"} 
+              titulo={filtroBusca || filtroStatus !== 'todos' ? "Nenhuma transação encontrada" : "Nenhuma movimentação"} 
+              subtitulo={filtroBusca || filtroStatus !== 'todos' ? "Tente ajustar seus filtros." : "As faturas emitidas aparecerão aqui."} 
+            />
+          </div>
+        ) : (
+          <>
+            {/* Visualização Mobile: Cards empilhados (Sem scroll horizontal) */}
+            <div className="block md:hidden divide-y divide-gray-100 dark:divide-slate-700/50">
+              {transacoesPaginadas.map((t) => (
+                <div key={t.id} className="p-4 space-y-3 hover:bg-gray-50/50 dark:hover:bg-slate-700/20 transition-colors">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-gray-400">{t.id}</span>
+                    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide border ${
+                      t.status === 'pago' ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-400 dark:border-emerald-800/50' :
+                      t.status === 'pendente' ? 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-900/30 dark:text-amber-400 dark:border-amber-800/50' :
+                      'bg-red-50 text-red-700 border-red-200 dark:bg-red-900/30 dark:text-red-400 dark:border-red-800/50'
+                    }`}>
+                      {t.status}
+                    </span>
+                  </div>
+
+                  <div className="flex justify-between items-start">
+                    <div>
+                      <p className="font-bold text-gray-900 dark:text-white text-base">{t.cliente}</p>
+                      <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Vencimento: {new Date(t.vencimento).toLocaleDateString('pt-BR', { timeZone: 'UTC' })}</p>
+                    </div>
+                    <div className="text-right">
+                      <p className="font-black text-gray-900 dark:text-white text-base">
                         R$ {t.valor.toFixed(2).replace('.', ',')}
                       </p>
-                      <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5 font-medium">{t.forma}</p>
-                    </td>
-                    <td className="p-4">
-                      <p className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                        {new Date(t.vencimento).toLocaleDateString('pt-BR', { timeZone: 'UTC' })}
-                      </p>
-                    </td>
-                    <td className="p-4 text-right">
-                      <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wide border ${
-                        t.status === 'pago' ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-400 dark:border-emerald-800/50' :
-                        t.status === 'pendente' ? 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-900/30 dark:text-amber-400 dark:border-amber-800/50' :
-                        'bg-red-50 text-red-700 border-red-200 dark:bg-red-900/30 dark:text-red-400 dark:border-red-800/50'
-                      }`}>
-                        {t.status}
-                      </span>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+                      <p className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 mt-0.5">{t.forma}</p>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
 
+            {/* Visualização Desktop: Tabela limpa */}
+            <div className="hidden md:block overflow-x-auto min-h-[200px]">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="bg-slate-50 dark:bg-slate-800/50 border-b border-gray-200 dark:border-slate-700">
+                    <th className="p-4 text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">ID / Cliente</th>
+                    <th className="p-4 text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Valor / Forma</th>
+                    <th className="p-4 text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Vencimento</th>
+                    <th className="p-4 text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider text-right">Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {transacoesPaginadas.map((t) => (
+                    <tr key={t.id} className="border-b border-gray-200 dark:border-slate-700/50 hover:bg-gray-50 dark:hover:bg-slate-700/30 transition-colors group">
+                      <td className="p-4">
+                        <p className="font-bold text-gray-900 dark:text-white text-sm">{t.cliente}</p>
+                        <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{t.id}</p>
+                      </td>
+                      <td className="p-4">
+                        <p className="font-bold text-gray-900 dark:text-white text-sm">
+                          R$ {t.valor.toFixed(2).replace('.', ',')}
+                        </p>
+                        <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5 font-medium">{t.forma}</p>
+                      </td>
+                      <td className="p-4">
+                        <p className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                          {new Date(t.vencimento).toLocaleDateString('pt-BR', { timeZone: 'UTC' })}
+                        </p>
+                      </td>
+                      <td className="p-4 text-right">
+                        <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wide border ${
+                          t.status === 'pago' ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-400 dark:border-emerald-800/50' :
+                          t.status === 'pendente' ? 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-900/30 dark:text-amber-400 dark:border-amber-800/50' :
+                          'bg-red-50 text-red-700 border-red-200 dark:bg-red-900/30 dark:text-red-400 dark:border-red-800/50'
+                        }`}>
+                          {t.status}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
+
+        {/* Paginação */}
         {precisaPaginacao && totalPaginas > 0 && (
           <div className="flex flex-col sm:flex-row justify-between items-center p-4 border-t border-gray-200 dark:border-slate-700 bg-gray-50/50 dark:bg-slate-800/50 gap-4">
-            <span className="text-sm text-gray-600 dark:text-gray-400">
+            <span className="text-xs sm:text-sm text-gray-600 dark:text-gray-400 text-center sm:text-left">
               Mostrando <span className="font-bold text-gray-900 dark:text-white">{transacoesFiltradas.length === 0 ? 0 : indexInicio + 1}</span> até <span className="font-bold text-gray-900 dark:text-white">{Math.min(indexInicio + itensPorPagina, transacoesFiltradas.length)}</span> de <span className="font-bold text-gray-900 dark:text-white">{transacoesFiltradas.length}</span> transações
             </span>
             
             <div className="flex items-center gap-2">
-              <button onClick={() => setPaginaAtual(prev => Math.max(prev - 1, 1))} disabled={paginaAtual === 1} className="px-3 py-1.5 rounded-lg border border-gray-200 dark:border-slate-600 text-sm font-medium hover:bg-white dark:hover:bg-slate-700 disabled:opacity-50 transition-colors text-gray-700 dark:text-gray-300 shadow-sm cursor-pointer">
+              <button 
+                onClick={() => setPaginaAtual(prev => Math.max(prev - 1, 1))} 
+                disabled={paginaAtual === 1} 
+                className="px-3 py-1.5 rounded-xl border border-gray-200 dark:border-slate-600 text-xs sm:text-sm font-medium hover:bg-white dark:hover:bg-slate-700 disabled:opacity-50 transition-colors text-gray-700 dark:text-gray-300 shadow-sm cursor-pointer"
+              >
                 Anterior
               </button>
-              <span className="text-sm font-medium text-gray-600 dark:text-gray-400 px-2">
+              <span className="text-xs sm:text-sm font-medium text-gray-600 dark:text-gray-400 px-2">
                 Página {paginaAtual} de {totalPaginas}
               </span>
-              <button onClick={() => setPaginaAtual(prev => Math.min(prev + 1, totalPaginas))} disabled={paginaAtual === totalPaginas} className="px-3 py-1.5 rounded-lg border border-gray-200 dark:border-slate-600 text-sm font-medium hover:bg-white dark:hover:bg-slate-700 disabled:opacity-50 transition-colors text-gray-700 dark:text-gray-300 shadow-sm cursor-pointer">
+              <button 
+                onClick={() => setPaginaAtual(prev => Math.min(prev + 1, totalPaginas))} 
+                disabled={paginaAtual === totalPaginas} 
+                className="px-3 py-1.5 rounded-xl border border-gray-200 dark:border-slate-600 text-xs sm:text-sm font-medium hover:bg-white dark:hover:bg-slate-700 disabled:opacity-50 transition-colors text-gray-700 dark:text-gray-300 shadow-sm cursor-pointer"
+              >
                 Próxima
               </button>
             </div>
