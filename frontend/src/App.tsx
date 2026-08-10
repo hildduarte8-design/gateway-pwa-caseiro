@@ -52,20 +52,8 @@ export default function App() {
   })
 
   useEffect(() => {
-    let intervalId: ReturnType<typeof setInterval> | undefined
-
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker
-        .register('/service-worker.js', { scope: '/' })
-        .then((registration) => {
-          intervalId = setInterval(() => {
-            registration.update()
-          }, 1000 * 60 * 60)
-        })
-        .catch((err) => {
-          console.error('❌ Erro ao registrar Service Worker:', err)
-        })
-    }
+    // ❌ Removido o registro manual do Service Worker que causava o loop.
+    // Agora o <AtualizacaoApp /> gerencia isso sozinho e com inteligência.
 
     const linkManifest = document.querySelector('link[rel="manifest"]')
     if (!linkManifest) {
@@ -81,12 +69,6 @@ export default function App() {
       meta.name = 'theme-color'
       meta.content = '#4f46e5'
       document.head.appendChild(meta)
-    }
-
-    return () => {
-      if (intervalId) {
-        clearInterval(intervalId)
-      }
     }
   }, [])
 
