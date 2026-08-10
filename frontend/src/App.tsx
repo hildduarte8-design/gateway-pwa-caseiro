@@ -45,17 +45,6 @@ function AceitarConviteRoute({ onConcluido }: { onConcluido: () => void }) {
   return <AceitarConvitePage token={token} onConcluido={onConcluido} />
 }
 
-export function App() {
-  return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
-      {/* Seus provedores e rotas existentes */}
-      
-      {/* 👑 Sentinela de Atualização PWA Global */}
-      <AtualizacaoApp />
-    </div>
-  )
-}
-
 export default function App() {
   const [usuario, setUsuario] = useState<Usuario | null>(() => {
     const saved = localStorage.getItem('usuario')
@@ -130,59 +119,64 @@ export default function App() {
     <ThemeProvider>
       <ToastProvider>
         <PermissionsProvider>
-          <Routes>
-            <Route path="/termos" element={<TermosPage />} />
-            <Route path="/privacidade" element={<PrivacidadePage />} />
+          <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col">
+            <Routes>
+              <Route path="/termos" element={<TermosPage />} />
+              <Route path="/privacidade" element={<PrivacidadePage />} />
 
-            <Route
-              path="/login"
-              element={
-                usuario ? (
-                  <Navigate to={destinoPosLogin} replace />
-                ) : (
-                  <LoginPage onLogin={handleLogin} />
-                )
-              }
-            />
+              <Route
+                path="/login"
+                element={
+                  usuario ? (
+                    <Navigate to={destinoPosLogin} replace />
+                  ) : (
+                    <LoginPage onLogin={handleLogin} />
+                  )
+                }
+              />
 
-            <Route
-              path="/reset-password"
-              element={<ResetPasswordRoute onConcluido={() => (window.location.href = '/login')} />}
-            />
+              <Route
+                path="/reset-password"
+                element={<ResetPasswordRoute onConcluido={() => (window.location.href = '/login')} />}
+              />
 
-            <Route
-              path="/primeiro-acesso"
-              element={
-                <PrimeiroAcessoRoute
-                  usuario={usuario}
-                  handleLogin={handleLogin}
-                  destinoPosLogin={destinoPosLogin}
-                />
-              }
-            />
-
-            <Route
-              path="/aceitar-convite"
-              element={<AceitarConviteRoute onConcluido={() => (window.location.href = '/login')} />}
-            />
-
-            <Route
-              path="/*"
-              element={
-                usuario ? (
-                  <AppLayout
+              <Route
+                path="/primeiro-acesso"
+                element={
+                  <PrimeiroAcessoRoute
                     usuario={usuario}
-                    onLogout={handleLogout}
-                    onAtualizarUsuario={handleAtualizarUsuario}
+                    handleLogin={handleLogin}
+                    destinoPosLogin={destinoPosLogin}
                   />
-                ) : (
-                  <Navigate to="/login" replace />
-                )
-              }
-            />
-          </Routes>
+                }
+              />
 
-          <CookieConsent />
+              <Route
+                path="/aceitar-convite"
+                element={<AceitarConviteRoute onConcluido={() => (window.location.href = '/login')} />}
+              />
+
+              <Route
+                path="/*"
+                element={
+                  usuario ? (
+                    <AppLayout
+                      usuario={usuario}
+                      onLogout={handleLogout}
+                      onAtualizarUsuario={handleAtualizarUsuario}
+                    />
+                  ) : (
+                    <Navigate to="/login" replace />
+                  )
+                }
+              />
+            </Routes>
+
+            <CookieConsent />
+            
+            {/* 👑 Sentinela de Atualização PWA Global */}
+            <AtualizacaoApp />
+          </div>
         </PermissionsProvider>
       </ToastProvider>
     </ThemeProvider>
