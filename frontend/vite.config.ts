@@ -19,8 +19,7 @@ export default defineConfig({
         description: 'Painel de Gestão e Assinaturas',
         theme_color: '#4f46e5',
         background_color: '#0f172a',
-        display: 'standalone',
-        version: '1.0.1' // Incremente isso a cada deploy
+        display: 'standalone'
       }
     })
   ],
