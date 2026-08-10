@@ -68,39 +68,12 @@ export default function Sidebar({
       </div>
     )
 
-  // ============================================================
-  // ✅ FIX 1: Ícone padronizado — mesma "caixa" (w-8 h-8, centralizado)
-  // e mesmo tamanho de fonte (text-xl) pra TODOS os ícones
-  // (navegação, tema, sair) ficarem alinhados verticalmente.
-  // Antes: nav usava "text-xl w-8 text-center", tema/sair usavam
-  // "text-lg w-8 text-center" — a fonte menor deslocava a caixa.
-  // ============================================================
   const IconeBox = ({ children }: { children: React.ReactNode }) => (
     <span className="w-8 h-8 flex items-center justify-center text-xl flex-shrink-0">
       {children}
     </span>
   )
 
-  // ============================================================
-  // ✅ FIX 3 (o "grid" da print): o Tooltip provavelmente envolve
-  // seu filho num wrapper "inline-block" (comum pra posicionar o
-  // balão). Um inline-block se ajusta ao TAMANHO DO CONTEÚDO — não
-  // ao pai. Como o Link por dentro usa "w-full", ele fica sem uma
-  // largura de referência estável enquanto o <aside> anima de
-  // w-64 pra w-20, e por 1 frame os itens encolhem pro tamanho do
-  // ícone e "quebram linha" lado a lado (o grid da print).
-  // Este wrapper força CADA item a ocupar sempre a linha inteira,
-  // não importa o que o Tooltip faça internamente.
-  // ============================================================
-  // ============================================================
-  // ✅ FIX 4 (a print mais recente): o destaque do item selecionado
-  // ficava mais estreito que a borda do sidebar. Isso acontecia
-  // porque o fundo colorido vinha do <Link>, cujo "w-full" dependia
-  // do wrapper interno do <Tooltip> — que nem sempre estica 100%.
-  // Agora o fundo do item ativo é pintado aqui, no ItemFull, que é
-  // sempre "block w-full" garantido (elemento de bloco sempre
-  // ocupa a largura total do pai, sem depender de nada por dentro).
-  // ============================================================
   const ItemFull = ({
     children,
     ativo = false,
@@ -120,15 +93,6 @@ export default function Sidebar({
       if (ehMobile) setDrawerAberto(false)
     }
 
-    // ============================================================
-    // ✅ FIX 2: Label agora usa CSS Grid com transição de
-    // grid-template-columns (1fr → 0fr) em vez de width fixa em px.
-    // Isso elimina o "pulo de grade" ao retrair: o grid encolhe a
-    // coluna suavemente e o conteúdo nunca reflui/quebra linha no
-    // meio da animação, porque a largura interna acompanha o grid
-    // ao invés de ficar presa a um valor fixo (w-[160px]) que
-    // colidia com o texto antes do fade terminar.
-    // ============================================================
     const Label = ({ children }: { children: React.ReactNode }) => (
       <div
         className={`grid overflow-hidden transition-all duration-300 ease-in-out ${
@@ -144,7 +108,6 @@ export default function Sidebar({
         <div className="flex-1 overflow-y-auto overflow-x-hidden pt-2">
           {isAdmin ? (
             <div className="flex flex-col space-y-1 p-2">
-              {/* Painel Admin / Início */}
               <ItemFull
                 ativo={location.pathname === '/admin' || location.pathname === '/admin/' || location.pathname === '/admin/dashboard'}
                 corAtiva="bg-orange-100 dark:bg-orange-900/40"
@@ -165,7 +128,6 @@ export default function Sidebar({
                 </Tooltip>
               </ItemFull>
 
-              {/* Clientes */}
               <ItemFull ativo={isAtivo('/admin/clientes')}>
                 <Tooltip content="Clientes" disabled={estaExpandido || ehMobile}>
                   <Link
@@ -183,7 +145,6 @@ export default function Sidebar({
                 </Tooltip>
               </ItemFull>
 
-              {/* Serviços */}
               <ItemFull ativo={isAtivo('/admin/servicos')}>
                 <Tooltip content="Serviços" disabled={estaExpandido || ehMobile}>
                   <Link
@@ -201,7 +162,6 @@ export default function Sidebar({
                 </Tooltip>
               </ItemFull>
 
-              {/* Financeiro / Fiscal */}
               <ItemFull ativo={isAtivo('/admin/financeiro')}>
                 <Tooltip content="Financeiro / Fiscal" disabled={estaExpandido || ehMobile}>
                   <Link
@@ -219,7 +179,6 @@ export default function Sidebar({
                 </Tooltip>
               </ItemFull>
 
-              {/* Analytics & Relatórios */}
               <ItemFull ativo={isAtivo('/admin/analytics')}>
                 <Tooltip content="Analytics" disabled={estaExpandido || ehMobile}>
                   <Link
@@ -237,7 +196,6 @@ export default function Sidebar({
                 </Tooltip>
               </ItemFull>
 
-              {/* Auditoria */}
               <ItemFull ativo={isAtivo('/admin/auditoria')}>
                 <Tooltip content="Auditoria" disabled={estaExpandido || ehMobile}>
                   <Link
@@ -255,7 +213,6 @@ export default function Sidebar({
                 </Tooltip>
               </ItemFull>
 
-              {/* Equipe & Permissões */}
               {ehSuperUser && (
                 <ItemFull ativo={isAtivo('/admin/usuarios')} corAtiva="bg-purple-100 dark:bg-purple-900/40">
                   <Tooltip content="Equipe & Permissões" disabled={estaExpandido || ehMobile}>
@@ -299,9 +256,6 @@ export default function Sidebar({
           )}
         </div>
 
-        {/* ============ RODAPÉ: TEMA + SAIR ============ */}
-        {/* ✅ FIX: agora usa IconeBox (mesma caixa w-8 h-8, text-xl)
-            e justify-start, igual aos itens de navegação acima */}
         <div className="flex flex-col border-t border-gray-200 dark:border-slate-700 p-2 space-y-1 flex-shrink-0">
           <ItemFull>
             <Tooltip content={theme === 'dark' ? 'Modo Claro' : 'Modo Escuro'} disabled={estaExpandido || ehMobile}>
@@ -359,11 +313,11 @@ export default function Sidebar({
 
   return (
     <>
+      {/* BOTÃO HAMBURGUER ATUALIZADO: Transparente e temático */}
       <button
         type="button"
         onClick={() => setDrawerAberto(!drawerAberto)}
-        className="md:hidden fixed top-3 left-3 z-[70] p-1.5 rounded-lg text-white hover:opacity-90 transition-opacity"
-        style={{ backgroundColor: THEME.colors.primary }}
+        className="md:hidden fixed top-3 left-3 z-[70] p-2 rounded-lg text-gray-800 dark:text-white hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors"
       >
         <span className="text-xl">{drawerAberto ? '✕' : '☰'}</span>
       </button>
