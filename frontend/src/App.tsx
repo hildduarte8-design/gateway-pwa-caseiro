@@ -12,6 +12,7 @@ import { ThemeProvider } from './contexts/ThemeContext'
 import { PermissionsProvider } from './contexts/PermissionsContext'
 import AppLayout from './layouts/AppLayout'
 import PrimeiroAcessoPage from './pages/PrimeiroAcessoPage'
+import { AtualizacaoApp } from './components/AtualizacaoApp'
 
 function ResetPasswordRoute({ onConcluido }: { onConcluido: () => void }) {
   const [searchParams] = useSearchParams()
@@ -42,6 +43,17 @@ function AceitarConviteRoute({ onConcluido }: { onConcluido: () => void }) {
   const [searchParams] = useSearchParams()
   const token = searchParams.get('token') || ''
   return <AceitarConvitePage token={token} onConcluido={onConcluido} />
+}
+
+export function App() {
+  return (
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
+      {/* Seus provedores e rotas existentes */}
+      
+      {/* 👑 Sentinela de Atualização PWA Global */}
+      <AtualizacaoApp />
+    </div>
+  )
 }
 
 export default function App() {
