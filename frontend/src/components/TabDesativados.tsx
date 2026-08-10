@@ -135,7 +135,7 @@ export default function TabDesativados({ token, onMensagem, onUpdateAnalytics }:
           <select 
             value={itensPorPagina} 
             onChange={(e) => setItensPorPagina(Number(e.target.value))} 
-            className="bg-gray-50 dark:bg-slate-900 border border-gray-200 dark:border-slate-600 rounded-lg p-1.5 focus:ring-indigo-500 outline-none cursor-pointer"
+            className="bg-gray-50 dark:bg-slate-900 border border-gray-200 dark:border-slate-600 rounded-lg p-1.5 focus:ring-indigo-500 outline-none cursor-pointer text-gray-900 dark:text-white"
           >
             <option value={10}>10</option>
             <option value={30}>30</option>
@@ -144,105 +144,162 @@ export default function TabDesativados({ token, onMensagem, onUpdateAnalytics }:
         </div>
       </div>
 
-      {/* Tabela Padrão Ouro */}
-      <div className="bg-white dark:bg-slate-800 border border-gray-100 dark:border-slate-700 rounded-xl overflow-hidden shadow-sm">
-        <div className="overflow-x-auto min-h-[300px]">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="bg-slate-50 dark:bg-slate-800/50 border-b border-gray-200 dark:border-slate-700">
-                <th className="p-4 text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Cliente</th>
-                <th className="p-4 text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Contato</th>
-                <th className="p-4 text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Serviço / Desativação</th>
-                <th className="p-4 text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider text-right">Ações</th>
-              </tr>
-            </thead>
-            <tbody>
-              {carregandoDesativados ? (
-                <tr>
-                  <td colSpan={4} className="p-8 text-center text-gray-500">Carregando histórico...</td>
-                </tr>
-              ) : clientesPaginados.length === 0 ? (
-                <tr>
-                  <td colSpan={4} className="p-8">
-                    <EmptyState icone={filtroBusca ? "🔍" : "✅"} titulo={filtroBusca ? "Nenhum encontrado" : "Nenhum cliente desativado"} subtitulo={filtroBusca ? "Tente outro termo." : "Clientes removidos aparecerão aqui."} />
-                  </td>
-                </tr>
-              ) : (
-                clientesPaginados.map((cliente) => (
-                  <tr key={cliente.id} className="border-b border-gray-200 dark:border-slate-700/50 hover:bg-gray-50 dark:hover:bg-slate-700/30 transition-colors group">
-                    
-                    {/* Coluna Cliente */}
-                    <td className="p-4">
-                      <div>
-                        <p className="font-bold text-gray-900 dark:text-white text-sm">{cliente.nome}</p>
-                        <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">ID: #{cliente.id}</p>
-                      </div>
-                    </td>
-
-                    {/* Coluna Contato */}
-                    <td className="p-4">
-                      <p className="text-sm font-medium text-gray-700 dark:text-gray-300">{cliente.telefone || 'Sem telefone'}</p>
-                      {cliente.email && <p className="text-xs text-gray-500 dark:text-gray-400">{cliente.email}</p>}
-                    </td>
-
-                    {/* Coluna Serviço / Desativação */}
-                    <td className="p-4">
-                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-700 dark:bg-slate-700 dark:text-gray-300 border border-gray-200 dark:border-slate-600">
-                        {cliente.servicoContratado || 'Nenhum'}
-                      </span>
-                      {cliente.deletadoEm && (
-                        <p className="text-xs text-red-600 dark:text-red-400 mt-1.5 flex items-center gap-1 font-medium">
-                          🛑 Desativado em {new Date(cliente.deletadoEm).toLocaleDateString('pt-BR')}
-                        </p>
-                      )}
-                    </td>
-
-                    {/* Coluna Ações */}
-                    <td className="p-4 text-right">
-                      <div className="flex items-center justify-end gap-2">
-                        <button
-                          onClick={() => setClienteParaReativar(cliente)}
-                          className="px-3 py-1.5 text-xs font-bold bg-emerald-50 text-emerald-700 rounded-lg hover:bg-emerald-100 dark:bg-emerald-900/30 dark:text-emerald-400 dark:hover:bg-emerald-900/50 transition-colors border border-emerald-100 dark:border-emerald-800/50"
-                        >
-                          ↩️ Reativar
-                        </button>
-                        <button
-                          onClick={() => setClienteParaExpurgar(cliente.id)}
-                          title="LGPD C-02: Deletar permanentemente"
-                          className="px-3 py-1.5 text-xs font-bold bg-red-50 text-red-700 rounded-lg hover:bg-red-100 dark:bg-red-900/30 dark:text-red-400 dark:hover:bg-red-900/50 transition-colors border border-red-100 dark:border-red-800/50"
-                        >
-                          🗑️ Excluir
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-
-        {/* Rodapé da Paginação */}
-        {totalPaginas > 0 && (
-          <div className="flex flex-col sm:flex-row justify-between items-center p-4 border-t border-gray-200 dark:border-slate-700 bg-gray-50/50 dark:bg-slate-800/50 gap-4">
-            <span className="text-sm text-gray-600 dark:text-gray-400">
-              Mostrando <span className="font-bold text-gray-900 dark:text-white">{clientesFiltrados.length === 0 ? 0 : indexInicio + 1}</span> até <span className="font-bold text-gray-900 dark:text-white">{Math.min(indexInicio + itensPorPagina, clientesFiltrados.length)}</span> de <span className="font-bold text-gray-900 dark:text-white">{clientesFiltrados.length}</span> registros
-            </span>
-            
-            <div className="flex items-center gap-2">
-              <button onClick={() => setPaginaAtual(prev => Math.max(prev - 1, 1))} disabled={paginaAtual === 1} className="px-3 py-1.5 rounded-lg border border-gray-200 dark:border-slate-600 text-sm font-medium hover:bg-white dark:hover:bg-slate-700 disabled:opacity-50 transition-colors text-gray-700 dark:text-gray-300 shadow-sm">
-                Anterior
-              </button>
-              <span className="text-sm font-medium text-gray-600 dark:text-gray-400 px-2">
-                Página {paginaAtual} de {totalPaginas}
-              </span>
-              <button onClick={() => setPaginaAtual(prev => Math.min(prev + 1, totalPaginas))} disabled={paginaAtual === totalPaginas} className="px-3 py-1.5 rounded-lg border border-gray-200 dark:border-slate-600 text-sm font-medium hover:bg-white dark:hover:bg-slate-700 disabled:opacity-50 transition-colors text-gray-700 dark:text-gray-300 shadow-sm">
-                Próxima
-              </button>
-            </div>
+      {/* ========================================================= */}
+      {/* 📱 TABELA MUTANTE: CARDS NO MOBILE / TABELA NO DESKTOP    */}
+      {/* ========================================================= */}
+      <div>
+        {carregandoDesativados ? (
+          <div className="bg-white dark:bg-slate-800 p-12 rounded-xl text-center text-gray-500 border border-gray-100 dark:border-slate-700 shadow-sm">
+            Carregando histórico...
           </div>
+        ) : clientesPaginados.length === 0 ? (
+          <div className="bg-white dark:bg-slate-800 p-12 rounded-xl text-center border border-gray-100 dark:border-slate-700 shadow-sm">
+            <EmptyState icone={filtroBusca ? "🔍" : "✅"} titulo={filtroBusca ? "Nenhum encontrado" : "Nenhum cliente desativado"} subtitulo={filtroBusca ? "Tente outro termo." : "Clientes removidos aparecerão aqui."} />
+          </div>
+        ) : (
+          <>
+            {/* 📱 VISÃO MOBILE: Cards Empilhados (Zero rolagem horizontal) */}
+            <div className="grid grid-cols-1 gap-3 md:hidden">
+              {clientesPaginados.map((cliente) => (
+                <div 
+                  key={cliente.id}
+                  className="bg-white dark:bg-slate-800 p-4 rounded-2xl shadow-sm border border-gray-200/80 dark:border-slate-700 flex flex-col gap-3"
+                >
+                  {/* Cabeçalho do Card */}
+                  <div className="flex justify-between items-start">
+                    <div>
+                      <h4 className="font-extrabold text-base text-gray-900 dark:text-white">
+                        {cliente.nome}
+                      </h4>
+                      <p className="text-xs text-gray-400">ID: #{cliente.id}</p>
+                    </div>
+                    <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-gray-100 text-gray-700 dark:bg-slate-700 dark:text-gray-300">
+                      {cliente.servicoContratado || 'Nenhum'}
+                    </span>
+                  </div>
+
+                  {/* Informações de Contato e Data */}
+                  <div className="grid grid-cols-2 gap-2 text-xs py-1 border-t border-b border-gray-100 dark:border-slate-700/60">
+                    <div>
+                      <p className="text-[10px] uppercase font-bold text-gray-400">Contato</p>
+                      <p className="font-semibold text-gray-700 dark:text-gray-300 truncate">{cliente.telefone || 'Sem telefone'}</p>
+                      {cliente.email && <p className="text-[11px] text-gray-500 truncate">{cliente.email}</p>}
+                    </div>
+                    <div>
+                      <p className="text-[10px] uppercase font-bold text-gray-400">Desativação</p>
+                      <p className="font-semibold text-red-600 dark:text-red-400">
+                        {cliente.deletadoEm ? new Date(cliente.deletadoEm).toLocaleDateString('pt-BR') : '-'}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Botões de Ação Mobile (Largura total, fáceis de tocar) */}
+                  <div className="grid grid-cols-2 gap-2 pt-1">
+                    <button
+                      onClick={() => setClienteParaReativar(cliente)}
+                      className="py-2.5 px-3 bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400 rounded-xl text-xs font-bold hover:bg-emerald-100 transition-colors flex items-center justify-center gap-1.5"
+                    >
+                      ↩️ Reativar
+                    </button>
+                    <button
+                      onClick={() => setClienteParaExpurgar(cliente.id)}
+                      className="py-2.5 px-3 bg-red-50 text-red-700 dark:bg-red-900/30 dark:text-red-400 rounded-xl text-xs font-bold hover:bg-red-100 transition-colors flex items-center justify-center gap-1.5"
+                    >
+                      🗑️ Excluir
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* 💻 VISÃO DESKTOP: Tabela Clássica Limpa */}
+            <div className="hidden md:block bg-white dark:bg-slate-800 border border-gray-100 dark:border-slate-700 rounded-xl overflow-hidden shadow-sm">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="bg-slate-50 dark:bg-slate-800/50 border-b border-gray-200 dark:border-slate-700">
+                    <th className="p-4 text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Cliente</th>
+                    <th className="p-4 text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Contato</th>
+                    <th className="p-4 text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Serviço / Desativação</th>
+                    <th className="p-4 text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider text-right">Ações</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {clientesPaginados.map((cliente) => (
+                    <tr key={cliente.id} className="border-b border-gray-200 dark:border-slate-700/50 hover:bg-gray-50 dark:hover:bg-slate-700/30 transition-colors group">
+                      
+                      {/* Coluna Cliente */}
+                      <td className="p-4">
+                        <div>
+                          <p className="font-bold text-gray-900 dark:text-white text-sm">{cliente.nome}</p>
+                          <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">ID: #{cliente.id}</p>
+                        </div>
+                      </td>
+
+                      {/* Coluna Contato */}
+                      <td className="p-4">
+                        <p className="text-sm font-medium text-gray-700 dark:text-gray-300">{cliente.telefone || 'Sem telefone'}</p>
+                        {cliente.email && <p className="text-xs text-gray-500 dark:text-gray-400">{cliente.email}</p>}
+                      </td>
+
+                      {/* Coluna Serviço / Desativação */}
+                      <td className="p-4">
+                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-700 dark:bg-slate-700 dark:text-gray-300 border border-gray-200 dark:border-slate-600">
+                          {cliente.servicoContratado || 'Nenhum'}
+                        </span>
+                        {cliente.deletadoEm && (
+                          <p className="text-xs text-red-600 dark:text-red-400 mt-1.5 flex items-center gap-1 font-medium">
+                            🛑 Desativado em {new Date(cliente.deletadoEm).toLocaleDateString('pt-BR')}
+                          </p>
+                        )}
+                      </td>
+
+                      {/* Coluna Ações */}
+                      <td className="p-4 text-right">
+                        <div className="flex items-center justify-end gap-2">
+                          <button
+                            onClick={() => setClienteParaReativar(cliente)}
+                            className="px-3 py-1.5 text-xs font-bold bg-emerald-50 text-emerald-700 rounded-lg hover:bg-emerald-100 dark:bg-emerald-900/30 dark:text-emerald-400 dark:hover:bg-emerald-900/50 transition-colors border border-emerald-100 dark:border-emerald-800/50"
+                          >
+                            ↩️ Reativar
+                          </button>
+                          <button
+                            onClick={() => setClienteParaExpurgar(cliente.id)}
+                            title="LGPD C-02: Deletar permanentemente"
+                            className="px-3 py-1.5 text-xs font-bold bg-red-50 text-red-700 rounded-lg hover:bg-red-100 dark:bg-red-900/30 dark:text-red-400 dark:hover:bg-red-900/50 transition-colors border border-red-100 dark:border-red-800/50"
+                          >
+                            🗑️ Excluir
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </div>
+
+      {/* Rodapé da Paginação */}
+      {totalPaginas > 0 && (
+        <div className="flex flex-col sm:flex-row justify-between items-center p-4 border border-gray-200 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 gap-4 shadow-sm">
+          <span className="text-sm text-gray-600 dark:text-gray-400">
+            Mostrando <span className="font-bold text-gray-900 dark:text-white">{clientesFiltrados.length === 0 ? 0 : indexInicio + 1}</span> até <span className="font-bold text-gray-900 dark:text-white">{Math.min(indexInicio + itensPorPagina, clientesFiltrados.length)}</span> de <span className="font-bold text-gray-900 dark:text-white">{clientesFiltrados.length}</span> registros
+          </span>
+          
+          <div className="flex items-center gap-2">
+            <button onClick={() => setPaginaAtual(prev => Math.max(prev - 1, 1))} disabled={paginaAtual === 1} className="px-3 py-1.5 rounded-lg border border-gray-200 dark:border-slate-600 text-sm font-medium hover:bg-white dark:hover:bg-slate-700 disabled:opacity-50 transition-colors text-gray-700 dark:text-gray-300 shadow-sm">
+              Anterior
+            </button>
+            <span className="text-sm font-medium text-gray-600 dark:text-gray-400 px-2">
+              Página {paginaAtual} de {totalPaginas}
+            </span>
+            <button onClick={() => setPaginaAtual(prev => Math.min(prev + 1, totalPaginas))} disabled={paginaAtual === totalPaginas} className="px-3 py-1.5 rounded-lg border border-gray-200 dark:border-slate-600 text-sm font-medium hover:bg-white dark:hover:bg-slate-700 disabled:opacity-50 transition-colors text-gray-700 dark:text-gray-300 shadow-sm">
+              Próxima
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* ============ MODAL: REATIVAR COM NOVO DIA ============ */}
       {clienteParaReativar && (
