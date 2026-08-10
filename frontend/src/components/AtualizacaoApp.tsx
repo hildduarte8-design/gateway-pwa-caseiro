@@ -1,6 +1,9 @@
 import { useRegisterSW } from 'virtual:pwa-register/react'
+import { useLocation } from 'react-router-dom'
 
 export function AtualizacaoApp() {
+  const location = useLocation()
+  
   const {
     needRefresh: [needRefresh, setNeedRefresh],
     updateServiceWorker,
@@ -17,10 +20,11 @@ export function AtualizacaoApp() {
     },
   })
 
-  if (!needRefresh) return null
+  // Se não houver atualização pendente OU se estivermos na tela de login, esconde o modal
+  if (!needRefresh || location.pathname === '/login') return null
 
   return (
-    <div className="fixed bottom-4 right-4 z-50 max-w-md bg-slate-900 dark:bg-slate-900 border border-indigo-500/30 text-white p-4 rounded-2xl shadow-2xl flex items-center gap-4">
+    <div className="fixed bottom-4 right-4 z-50 max-w-md bg-slate-900 dark:bg-slate-900 border border-indigo-500/30 text-white p-4 rounded-2xl shadow-2xl flex items-center gap-4 animate-bounce-subtle">
       <div className="p-3 bg-indigo-600/20 text-indigo-400 rounded-xl text-xl shrink-0">
         👑
       </div>
