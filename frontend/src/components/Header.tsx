@@ -14,10 +14,10 @@ interface HeaderProps {
 
 export default function Header({ token = '', BACKEND_URL = '' }: HeaderProps) {
   return (
-    <header className="sticky top-0 z-40 w-full flex-shrink-0 bg-white/90 dark:bg-[#0b0f19]/90 backdrop-blur-lg border-b border-gray-200 dark:border-slate-800 transition-colors">
+    <header className="sticky top-0 z-40 w-full flex-shrink-0 bg-white/10 dark:bg-[#0b0f19]/10 backdrop-blur-md border-b border-gray-200/50 dark:border-slate-800/60 transition-colors">
       <div className="flex items-center justify-between w-full h-16 pl-14 pr-4 md:px-6 gap-2">
         
-        {/* Lado Esquerdo: Marca Fixa (Marca oficial do sistema) */}
+        {/* Lado Esquerdo: Marca Fixa */}
         <div className="flex items-center gap-3 min-w-0 flex-1">
           <div className="flex flex-col min-w-0">
             <h1 className="text-base md:text-lg font-extrabold text-gray-900 dark:text-white leading-tight truncate">
@@ -37,7 +37,7 @@ export default function Header({ token = '', BACKEND_URL = '' }: HeaderProps) {
             <button
               type="button"
               onClick={() => {}}
-              className="relative p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-slate-800 text-gray-700 dark:text-gray-200 transition-all flex items-center justify-center cursor-pointer"
+              className="relative p-2 rounded-lg hover:bg-gray-100/50 dark:hover:bg-slate-800/50 text-gray-700 dark:text-gray-200 transition-all flex items-center justify-center cursor-pointer"
             >
               <span className="text-xl">🔔</span>
               <span className="absolute top-0 right-0 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-[9px] font-bold text-white shadow-sm animate-pulse">
