@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { TabPersonalizacao } from '../components/TabPersonalizacao'
 import { TabPerfil } from '../components/TabPerfil'
 import { Usuario } from '../types/cobranca'
+import Header from '../components/Header'
 
 interface ConfiguracoesPageProps {
   usuario: Usuario
