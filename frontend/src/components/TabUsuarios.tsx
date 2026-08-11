@@ -1,6 +1,5 @@
 import { useState, useEffect, useMemo } from 'react'
 import { useToast } from '../contexts/ToastContext'
-import ReactDOM from 'react-dom';
 
 // ============================================================
 // ⚡ CACHE GLOBAL
@@ -20,8 +19,8 @@ export default function TabUsuarios({ token, BACKEND_URL }: TabUsuariosProps) {
   const [carregando, setCarregando] = useState(!cacheUsuarios)
   const [atualizandoId, setAtualizandoId] = useState<number | null>(null)
 
-  // Estados do Modal de Novo Colaborador
-  const [modalAberto, setModalAberto] = useState(false)
+  // Estados do Formulário Inline de Novo Colaborador (Substitui o Modal)
+  const [mostrarFormNovo, setMostrarFormNovo] = useState(false)
   const [salvando, setSalvando] = useState(false)
   const [novoNome, setNovoNome] = useState('')
   const [novoEmail, setNovoEmail] = useState('')
@@ -88,7 +87,7 @@ export default function TabUsuarios({ token, BACKEND_URL }: TabUsuariosProps) {
 
       if (response.ok) {
         mostrarToast('Colaborador cadastrado com sucesso!', 'sucesso')
-        setModalAberto(false)
+        setMostrarFormNovo(false)
         setNovoNome('')
         setNovoEmail('')
         setNovaSenha('')
@@ -140,7 +139,6 @@ export default function TabUsuarios({ token, BACKEND_URL }: TabUsuariosProps) {
   // ============================================================
   // 🔍 FILTRO E PAGINAÇÃO
   // ============================================================
-  // 🔍 FILTRO E PAGINAÇÃO (Isolando apenas a equipe e filtrando a busca)
   const usuariosFiltrados = useMemo(() => {
     return usuarios.filter(user => {
       const cargo = (user.role || '').toLowerCase()
@@ -148,7 +146,7 @@ export default function TabUsuarios({ token, BACKEND_URL }: TabUsuariosProps) {
       // 🔒 TRAVA DE SEGURANÇA: Oculta clientes ou quem não tem cargo administrativo
       const cargosPermitidos = ['admin', 'gestor', 'financeiro', 'suporte', 'atendente']
       if (!cargosPermitidos.includes(cargo)) {
-        return false // Remove da lista de equipe se for cliente ou sem cargo
+        return false 
       }
 
       // Aplica a busca por texto
@@ -181,22 +179,112 @@ export default function TabUsuarios({ token, BACKEND_URL }: TabUsuariosProps) {
         </div>
         
         <div className="flex items-center gap-2 w-full sm:w-auto">
+          {!mostrarFormNovo && (
+            <button
+              onClick={() => setMostrarFormNovo(true)}
+              className="flex-1 sm:flex-none px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-semibold transition-colors shadow-sm cursor-pointer"
+            >
+              ➕ Novo Colaborador
+            </button>
+          )}
+
           <button
             onClick={() => carregarUsuarios(true)}
             disabled={carregando}
-            className="px-4 py-2 bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-lg text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-slate-700/50 transition-colors shadow-sm disabled:opacity-50"
+            className="px-3.5 py-2 bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-lg text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-slate-700/50 transition-colors shadow-sm disabled:opacity-50"
           >
-            {carregando ? '⏳...' : '🔄 Atualizar'}
-          </button>
-
-          <button
-            onClick={() => setModalAberto(true)}
-            className="flex-1 sm:flex-none px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-semibold transition-colors shadow-sm cursor-pointer"
-          >
-            ➕ Novo Colaborador
+            {carregando ? '⏳' : '🔄'}
           </button>
         </div>
       </div>
+
+      {/* Formulário Inline de Novo Colaborador (Expansível na tela) */}
+      {mostrarFormNovo && (
+        <div className="bg-white dark:bg-slate-800 border border-gray-100 dark:border-slate-700 rounded-xl p-4 md:p-6 shadow-sm space-y-4">
+          <div className="flex justify-between items-center border-b border-gray-100 dark:border-slate-700 pb-3">
+            <h4 className="font-bold text-base text-gray-900 dark:text-white">
+              ➕ Cadastrar Novo Colaborador
+            </h4>
+            <button
+              onClick={() => setMostrarFormNovo(false)}
+              className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 text-sm font-bold cursor-pointer"
+            >
+              ✕ Fechar
+            </button>
+          </div>
+
+          <form onSubmit={criarUsuario} className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-bold text-gray-600 dark:text-gray-400 uppercase mb-1">Nome Completo</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="Ex: Ana Souza"
+                  value={novoNome}
+                  onChange={(e) => setNovoNome(e.target.value)}
+                  className="w-full px-3 py-2 bg-gray-50 dark:bg-slate-900 border border-gray-200 dark:border-slate-700 rounded-lg text-sm text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500 outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-gray-600 dark:text-gray-400 uppercase mb-1">E-mail de Acesso</label>
+                <input
+                  type="email"
+                  required
+                  placeholder="colaborador@email.com"
+                  value={novoEmail}
+                  onChange={(e) => setNovoEmail(e.target.value)}
+                  className="w-full px-3 py-2 bg-gray-50 dark:bg-slate-900 border border-gray-200 dark:border-slate-700 rounded-lg text-sm text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500 outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-gray-600 dark:text-gray-400 uppercase mb-1">Senha Inicial</label>
+                <input
+                  type="password"
+                  required
+                  placeholder="••••••••"
+                  value={novaSenha}
+                  onChange={(e) => setNovaSenha(e.target.value)}
+                  className="w-full px-3 py-2 bg-gray-50 dark:bg-slate-900 border border-gray-200 dark:border-slate-700 rounded-lg text-sm text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500 outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-gray-600 dark:text-gray-400 uppercase mb-1">Cargo / Nível de Acesso</label>
+                <select
+                  value={novoRole}
+                  onChange={(e) => setNovoRole(e.target.value)}
+                  className="w-full px-3 py-2 bg-gray-50 dark:bg-slate-900 border border-gray-200 dark:border-slate-700 rounded-lg text-sm text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500 outline-none cursor-pointer"
+                >
+                  <option value="suporte">Suporte</option>
+                  <option value="financeiro">Financeiro</option>
+                  <option value="gestor">Gestor</option>
+                  <option value="admin">Admin</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => setMostrarFormNovo(false)}
+                className="px-4 py-2 text-sm font-medium text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-slate-700 rounded-lg transition-colors cursor-pointer"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                disabled={salvando}
+                className="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-semibold transition-colors shadow-sm disabled:opacity-50 cursor-pointer"
+              >
+                {salvando ? 'Salvando...' : 'Salvar Colaborador'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
 
       {/* Barra de Ferramentas */}
       <div className="flex flex-col sm:flex-row justify-between items-center gap-4 bg-white dark:bg-slate-800 p-4 border border-gray-100 dark:border-slate-700 rounded-xl shadow-sm">
@@ -327,96 +415,6 @@ export default function TabUsuarios({ token, BACKEND_URL }: TabUsuariosProps) {
           </div>
         )}
       </div>
-
-      {/* ============ MODAL DE NOVO COLABORADOR ============ */}
-     {/* ============ MODAL DE NOVO COLABORADOR (Via Portal) ============ */}
-      {modalAberto && ReactDOM.createPortal(
-        <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/60 p-4">
-          <div className="bg-white dark:bg-slate-900 border border-gray-100 dark:border-slate-800 w-full max-w-md rounded-2xl shadow-2xl overflow-hidden">
-            <div className="flex justify-between items-center p-6 border-b border-gray-100 dark:border-slate-800">
-              <h3 className="text-lg font-bold text-gray-900 dark:text-white">
-                ➕ Adicionar Novo Colaborador
-              </h3>
-              <button 
-                onClick={() => setModalAberto(false)}
-                className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 text-lg font-bold cursor-pointer"
-              >
-                ✕
-              </button>
-            </div>
-
-            <form onSubmit={criarUsuario} className="p-6 space-y-4">
-              <div>
-                <label className="block text-xs font-bold text-gray-600 dark:text-gray-400 uppercase mb-1">Nome Completo</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="Ex: Ana Souza"
-                  value={novoNome}
-                  onChange={(e) => setNovoNome(e.target.value)}
-                  className="w-full px-3 py-2 bg-gray-50 dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-lg text-sm text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500 outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-gray-600 dark:text-gray-400 uppercase mb-1">E-mail de Acesso</label>
-                <input
-                  type="email"
-                  required
-                  placeholder="colaborador@email.com"
-                  value={novoEmail}
-                  onChange={(e) => setNovoEmail(e.target.value)}
-                  className="w-full px-3 py-2 bg-gray-50 dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-lg text-sm text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500 outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-gray-600 dark:text-gray-400 uppercase mb-1">Senha Inicial</label>
-                <input
-                  type="password"
-                  required
-                  placeholder="••••••••"
-                  value={novaSenha}
-                  onChange={(e) => setNovaSenha(e.target.value)}
-                  className="w-full px-3 py-2 bg-gray-50 dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-lg text-sm text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500 outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-gray-600 dark:text-gray-400 uppercase mb-1">Cargo / Nível de Acesso</label>
-                <select
-                  value={novoRole}
-                  onChange={(e) => setNovoRole(e.target.value)}
-                  className="w-full px-3 py-2 bg-gray-50 dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-lg text-sm text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500 outline-none cursor-pointer"
-                >
-                  <option value="suporte">Suporte</option>
-                  <option value="financeiro">Financeiro</option>
-                  <option value="gestor">Gestor</option>
-                  <option value="admin">Admin</option>
-                </select>
-              </div>
-
-              <div className="flex justify-end gap-3 pt-4 border-t border-gray-100 dark:border-slate-800">
-                <button
-                  type="button"
-                  onClick={() => setModalAberto(false)}
-                  className="px-4 py-2 text-sm font-medium text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-slate-800 rounded-lg transition-colors cursor-pointer"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  disabled={salvando}
-                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-semibold transition-colors shadow-sm disabled:opacity-50 cursor-pointer"
-                >
-                  {salvando ? 'Salvando...' : 'Salvar Colaborador'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>,
-        document.body
-      )}
     </div>
   )
 }
