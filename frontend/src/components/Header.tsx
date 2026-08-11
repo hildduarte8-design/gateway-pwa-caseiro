@@ -14,18 +14,12 @@ interface HeaderProps {
 
 export default function Header({ token = '', BACKEND_URL = '' }: HeaderProps) {
   return (
-    <header className="sticky top-0 z-40 w-full bg-white/90 dark:bg-[#0b0f19]/90 backdrop-blur-lg border-b border-gray-200 dark:border-slate-800 transition-colors">
-      
-      {/* 
-        1. Removido 'max-w-7xl mx-auto' -> Agora ocupa 100% da tela e gruda nas bordas!
-        2. pl-12 no mobile protege o espaço do botão hamburguer. px-6 garante margem no desktop.
-      */}
-      <div className="flex items-center justify-between w-full h-16 pl-12 pr-2 md:px-6 gap-2">
+    <header className="sticky top-0 z-40 w-full flex-shrink-0 bg-white/90 dark:bg-[#0b0f19]/90 backdrop-blur-lg border-b border-gray-200 dark:border-slate-800 transition-colors">
+      <div className="flex items-center justify-between w-full h-16 pl-14 pr-4 md:px-6 gap-2">
         
-        {/* Lado Esquerdo: Marca */}
-        <div className="flex items-center gap-2 min-w-0 flex-1">
+        {/* Lado Esquerdo: Marca Fixa (Marca oficial do sistema) */}
+        <div className="flex items-center gap-3 min-w-0 flex-1">
           <div className="flex flex-col min-w-0">
-            {/* 'truncate' evita que o texto quebre ou empurre a tela gerando scroll horizontal */}
             <h1 className="text-base md:text-lg font-extrabold text-gray-900 dark:text-white leading-tight truncate">
               👑 {THEME.appName}
             </h1>
@@ -36,17 +30,13 @@ export default function Header({ token = '', BACKEND_URL = '' }: HeaderProps) {
         </div>
 
         {/* Lado Direito: Status e Notificações */}
-        {/* 'shrink-0' impede esmagamento. O text-gray-900 força os itens herdarem cor escura no modo claro! */}
         <div className="flex items-center gap-1 md:gap-3 shrink-0 text-gray-900 dark:text-white">
-          
-          {/* REMOVIDO o card em volta do status! Apenas renderiza o componente limpo. */}
           <GatewayStatus token={token} BACKEND_URL={BACKEND_URL} />
 
           <Tooltip content="Notificações" side="left">
             <button
               type="button"
               onClick={() => {}}
-              // Botão do sino transparente por padrão, ganha fundo sutil apenas ao passar o mouse
               className="relative p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-slate-800 text-gray-700 dark:text-gray-200 transition-all flex items-center justify-center cursor-pointer"
             >
               <span className="text-xl">🔔</span>
@@ -55,7 +45,6 @@ export default function Header({ token = '', BACKEND_URL = '' }: HeaderProps) {
               </span>
             </button>
           </Tooltip>
-          
         </div>
 
       </div>
