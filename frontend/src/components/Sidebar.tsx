@@ -285,36 +285,36 @@ export default function Sidebar({
           </ItemFull>
         </div>
 
-        {/* Rodapé Absoluto: Perfil / Atalho para Configurações */}
-        <div className="border-t border-gray-200 dark:border-slate-700 p-2 flex-shrink-0 bg-gray-50/50 dark:bg-slate-900/50">
-          <ItemFull ativo={isAtivo('/configuracoes')}>
-            <Tooltip content="Configurações & Perfil" disabled={estaExpandido || ehMobile}>
-              <Link
-                to="/configuracoes"
-                onClick={fecharDrawerSeMobile}
-                className={`w-full flex flex-nowrap items-center justify-start p-2 rounded-xl transition-all ${
-                  isAtivo('/configuracoes')
-                    ? 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300'
-                    : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
-                }`}
-              >
-                <div className="w-8 h-8 flex-shrink-0 flex items-center justify-center">
-                  <AvatarCirculo tamanho="w-8 h-8" />
-                </div>
-                <div
-                  className={`grid overflow-hidden transition-all duration-300 ease-in-out ${
-                    estaExpandido ? 'grid-cols-[1fr] opacity-100 ml-3' : 'grid-cols-[0fr] opacity-0 ml-0'
-                  }`}
-                >
-                  <div className="overflow-hidden whitespace-nowrap min-w-0">
-                    <p className="text-xs font-bold text-gray-900 dark:text-white truncate">{usuarioNome}</p>
-                    <p className="text-[10px] text-gray-500 dark:text-gray-400 capitalize truncate">{usuarioRole || 'Painel'}</p>
-                  </div>
-                </div>
-              </Link>
-            </Tooltip>
-          </ItemFull>
+       {/* Rodapé Absoluto: Perfil / Atalho para Configurações */}
+<div className="border-t border-gray-200 dark:border-slate-700 p-2 flex-shrink-0 bg-gray-50/50 dark:bg-slate-900/50">
+  <ItemFull ativo={isAtivo('/configuracoes')}>
+    <Tooltip content="Configurações & Perfil" disabled={estaExpandido || ehMobile}>
+      <Link
+        to="/configuracoes"
+        onClick={fecharDrawerSeMobile}
+        className={`w-full flex flex-nowrap items-center justify-start p-2 rounded-xl transition-all ${
+          isAtivo('/configuracoes')
+            ? 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300'
+            : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
+        }`}
+      >
+        <div className="w-8 h-8 flex-shrink-0 flex items-center justify-center">
+          <AvatarCirculo tamanho="w-8 h-8" />
         </div>
+        <div
+          className={`grid overflow-hidden transition-all duration-300 ease-in-out ${
+            estaExpandido ? 'grid-cols-[1fr] opacity-100 ml-3' : 'grid-cols-[0fr] opacity-0 ml-0'
+          }`}
+        >
+          <div className="overflow-hidden whitespace-nowrap min-w-0">
+            <p className="text-xs font-bold text-gray-900 dark:text-white truncate">{usuarioNome}</p>
+            <p className="text-[10px] text-gray-500 dark:text-gray-400 capitalize truncate">{usuarioRole || 'Painel'}</p>
+          </div>
+        </div>
+      </Link>
+    </Tooltip>
+  </ItemFull>
+</div>
       </div>
     )
   }
