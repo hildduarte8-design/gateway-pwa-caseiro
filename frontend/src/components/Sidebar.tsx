@@ -122,7 +122,7 @@ export default function Sidebar({
                         : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
                     }`}
                   >
-                    <IconeBox>👑</IconeBox>
+                    <IconeBox>🎛️</IconeBox>
                     <Label><span className="font-semibold text-sm">Painel Admin</span></Label>
                   </Link>
                 </Tooltip>
@@ -285,36 +285,36 @@ export default function Sidebar({
           </ItemFull>
         </div>
 
-       {/* Rodapé Absoluto: Perfil / Atalho para Configurações */}
-<div className="border-t border-gray-200 dark:border-slate-700 p-2 flex-shrink-0 bg-gray-50/50 dark:bg-slate-900/50">
-  <ItemFull ativo={isAtivo('/configuracoes')}>
-    <Tooltip content="Configurações & Perfil" disabled={estaExpandido || ehMobile}>
-      <Link
-        to="/configuracoes"
-        onClick={fecharDrawerSeMobile}
-        className={`w-full flex flex-nowrap items-center justify-start p-2 rounded-xl transition-all ${
-          isAtivo('/configuracoes')
-            ? 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300'
-            : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
-        }`}
-      >
-        <div className="w-8 h-8 flex-shrink-0 flex items-center justify-center">
-          <AvatarCirculo tamanho="w-8 h-8" />
+        {/* Rodapé Absoluto: Perfil / Atalho para Configurações */}
+        <div className="border-t border-gray-200 dark:border-slate-700 p-2 flex-shrink-0 bg-gray-50/50 dark:bg-slate-900/50">
+          <ItemFull ativo={isAtivo('/configuracoes')}>
+            <Tooltip content="Configurações & Perfil" disabled={estaExpandido || ehMobile}>
+              <Link
+                to="/configuracoes"
+                onClick={fecharDrawerSeMobile}
+                className={`w-full flex flex-nowrap items-center justify-start p-2 rounded-xl transition-all ${
+                  isAtivo('/configuracoes')
+                    ? 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300'
+                    : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
+                }`}
+              >
+                <div className="w-8 h-8 flex-shrink-0 flex items-center justify-center">
+                  <AvatarCirculo tamanho="w-8 h-8" />
+                </div>
+                <div
+                  className={`grid overflow-hidden transition-all duration-300 ease-in-out ${
+                    estaExpandido ? 'grid-cols-[1fr] opacity-100 ml-3' : 'grid-cols-[0fr] opacity-0 ml-0'
+                  }`}
+                >
+                  <div className="overflow-hidden whitespace-nowrap min-w-0">
+                    <p className="text-xs font-bold text-gray-900 dark:text-white truncate">{usuarioNome}</p>
+                    <p className="text-[10px] text-gray-500 dark:text-gray-400 capitalize truncate">{usuarioRole || 'Painel'}</p>
+                  </div>
+                </div>
+              </Link>
+            </Tooltip>
+          </ItemFull>
         </div>
-        <div
-          className={`grid overflow-hidden transition-all duration-300 ease-in-out ${
-            estaExpandido ? 'grid-cols-[1fr] opacity-100 ml-3' : 'grid-cols-[0fr] opacity-0 ml-0'
-          }`}
-        >
-          <div className="overflow-hidden whitespace-nowrap min-w-0">
-            <p className="text-xs font-bold text-gray-900 dark:text-white truncate">{usuarioNome}</p>
-            <p className="text-[10px] text-gray-500 dark:text-gray-400 capitalize truncate">{usuarioRole || 'Painel'}</p>
-          </div>
-        </div>
-      </Link>
-    </Tooltip>
-  </ItemFull>
-</div>
       </div>
     )
   }
@@ -338,7 +338,7 @@ export default function Sidebar({
       />
 
       <div
-        className={`md:hidden fixed left-0 top-0 h-full w-72 bg-white dark:bg-slate-900 border-r border-gray-200 dark:border-slate-800 z-[60] overflow-hidden shadow-2xl transition-transform duration-300 ease-in-out pt-16 ${
+        className={`md:hidden fixed left-0 top-16 h-[calc(100vh-4rem)] w-72 bg-white dark:bg-slate-900 border-r border-gray-200 dark:border-slate-800 z-[60] overflow-hidden shadow-2xl transition-transform duration-300 ease-in-out ${
           drawerAberto ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
@@ -346,21 +346,21 @@ export default function Sidebar({
       </div>
 
       <aside
-  ref={asideRef}
-  onClick={(e) => {
-    if (!expandido) {
-      const target = e.target as HTMLElement
-      if (target.closest('button, a')) {
-        setExpandido(true)
-      }
-    }
-  }}
-  className={`fixed top-0 left-0 bottom-0 z-50 hidden md:flex flex-col h-full overflow-hidden transition-all duration-300 border-r border-gray-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xl ${
-    expandido ? 'w-64' : 'w-20'
-  }`}
->
-  {criarConteudo(expandido, false)}
-</aside>
+        ref={asideRef}
+        onClick={(e) => {
+          if (!expandido) {
+            const target = e.target as HTMLElement
+            if (target.closest('button, a')) {
+              setExpandido(true)
+            }
+          }
+        }}
+        className={`fixed top-16 left-0 bottom-0 z-30 hidden md:flex flex-col h-[calc(100vh-4rem)] overflow-hidden transition-all duration-300 border-r border-gray-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xl ${
+          expandido ? 'w-64' : 'w-20'
+        }`}
+      >
+        {criarConteudo(expandido, false)}
+      </aside>
 
       {/* Modal de Confirmação de Saída */}
       {confirmarSaidaAberto && (
