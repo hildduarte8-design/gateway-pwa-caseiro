@@ -84,3 +84,22 @@ export function converterValorParaBackend(valorFormatado: string): number {
   if (!valorFormatado) return 0;
   return parseFloat(valorFormatado.replace('.', '').replace(',', '.'));
 }
+
+/**
+ * Retorna a rota inicial padrão baseada no cargo do usuário
+ */
+export function getDestinoPorCargo(role: string): string {
+  switch (role) {
+    case 'admin':
+    case 'gestor':
+      return '/admin';
+    case 'financeiro':
+      return '/financeiro';
+    case 'atendente':
+      return '/atendente';
+    case 'cliente':
+      return '/cliente/inicio';
+    default:
+      return '/login';
+  }
+}
