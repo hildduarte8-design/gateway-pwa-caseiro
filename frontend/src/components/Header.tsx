@@ -14,7 +14,14 @@ interface HeaderProps {
 
 export default function Header({ token = '', BACKEND_URL = '' }: HeaderProps) {
   return (
-    <header className="sticky top-0 z-40 w-full flex-shrink-0 bg-white/60 dark:bg-slate-950/60 backdrop-blur-md border-b border-gray-200/50 dark:border-slate-800/60 transition-all">
+    <header 
+      className="sticky top-0 z-40 w-full flex-shrink-0 border-b border-gray-200/50 dark:border-slate-800/60 transition-all"
+      style={{ 
+        backgroundColor: 'rgba(11, 15, 25, 0.6)', 
+        backdropFilter: 'blur(12px)', 
+        WebkitBackdropFilter: 'blur(12px)' 
+      }}
+    >
       <div className="flex items-center justify-between w-full h-16 pl-14 pr-4 md:px-6 gap-2">
         
         {/* Lado Esquerdo: Marca Fixa */}
