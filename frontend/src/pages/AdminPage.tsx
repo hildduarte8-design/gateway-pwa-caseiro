@@ -32,8 +32,6 @@ export default function AdminPage() {
     ltvMedio: 1850
   })
   const [carregandoAnalytics, setCarregandoAnalytics] = useState(false)
-  const [expurgoCarregando, setExpurgoCarregando] = useState(false)
-  const [ultimoExpurgo, setUltimoExpurgo] = useState<string | null>(null)
 
   const token = localStorage.getItem('token')
 
@@ -64,29 +62,6 @@ export default function AdminPage() {
       console.error('Erro ao buscar analytics:', err)
     } finally {
       setCarregandoAnalytics(false)
-    }
-  }
-
-  const handleExpurgarLogsAgora = async () => {
-    if (!window.confirm('Tem certeza? Isso vai deletar TODOS os logs com mais de 60 dias (irreversível).')) return
-    setExpurgoCarregando(true)
-    try {
-      const response = await fetch(`${BACKEND_URL}/api/admin/logs/expurgar-agora`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token || ''}` },
-      })
-      if (!response.ok) {
-        const erro = await response.json()
-        mostrarToast(erro.message || 'Erro ao expurgar logs', 'erro')
-        return
-      }
-      const resultado = await response.json()
-      mostrarToast(resultado.message || `✅ Logs expurgados com sucesso!`, 'sucesso')
-      setUltimoExpurgo(new Date().toISOString())
-    } catch (erro: any) {
-      mostrarToast(erro.message || 'Erro ao expurgar logs', 'erro')
-    } finally {
-      setExpurgoCarregando(false)
     }
   }
 
@@ -269,21 +244,8 @@ export default function AdminPage() {
           <TabUsuarios token={token || ''} BACKEND_URL={BACKEND_URL} />
         } />
         
-        <Route path="auditoria" element={
-          <div className="space-y-6">
-            <div className="p-4 bg-white dark:bg-slate-800/80 border border-gray-200/60 dark:border-slate-700/50 rounded-2xl shadow-sm flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-              <div>
-                <h4 className="text-sm font-bold text-gray-700 dark:text-gray-300">🧹 Expurgo de Logs (LGPD C-03)</h4>
-                <p className="text-xs text-gray-500 dark:text-gray-400">Logs antigos são limpos automaticamente às 02:00.</p>
-                {ultimoExpurgo && <p className="text-xs text-green-600 mt-1">✅ Último expurgo manual: {new Date(ultimoExpurgo).toLocaleString('pt-BR')}</p>}
-              </div>
-              <button onClick={handleExpurgarLogsAgora} disabled={expurgoCarregando} className="px-4 py-2 bg-orange-600 text-white rounded-xl hover:bg-orange-700 font-medium text-sm disabled:opacity-50 cursor-pointer shadow-sm">
-                {expurgoCarregando ? '⏳ Expurgando...' : '🧹 Limpar Logs Agora'}
-              </button>
-            </div>
-            <TabAuditoria token={token || ''} />
-          </div>
-        } />
+        {/* Route limpa do TabAuditoria */}
+        <Route path="auditoria" element={<TabAuditoria token={token || ''} />} />
 
         <Route path="/" element={<Navigate to="dashboard" replace />} />
         <Route path="*" element={<Navigate to="dashboard" replace />} />
