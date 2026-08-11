@@ -22,7 +22,7 @@ const menuCliente = [
 
 export default function Sidebar({
   usuarioNome = 'Usuário',
-  _usuarioEmail = 'user@email.com',
+  usuarioEmail: _usuarioEmail,
   usuarioFotoUrl,
   isAdmin = false,
   usuarioRole,
