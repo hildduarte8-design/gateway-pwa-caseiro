@@ -82,7 +82,7 @@ export default function Sidebar({
     ativo?: boolean
     corAtiva?: string
   }) => (
-    <div className={`block w-full rounded-lg transition-all ${ativo ? corAtiva : ''}`}>
+    <div className={`block w-full rounded-xl transition-all ${ativo ? corAtiva : ''}`}>
       {children}
     </div>
   )
@@ -104,9 +104,10 @@ export default function Sidebar({
 
     return (
       <div className="flex flex-col h-full overflow-hidden">
-        <div className="flex-1 overflow-y-auto overflow-x-hidden pt-2">
+        {/* Links de Navegação Principal */}
+        <div className="flex-1 overflow-y-auto overflow-x-hidden pt-3 px-2 space-y-1">
           {isAdmin ? (
-            <div className="flex flex-col space-y-1 p-2">
+            <div className="flex flex-col space-y-1">
               <ItemFull
                 ativo={location.pathname === '/admin' || location.pathname === '/admin/' || location.pathname === '/admin/dashboard'}
                 corAtiva="bg-orange-100 dark:bg-orange-900/40"
@@ -115,7 +116,7 @@ export default function Sidebar({
                   <Link
                     to="/admin"
                     onClick={fecharDrawerSeMobile}
-                    className={`w-full flex flex-nowrap items-center justify-start px-4 py-2.5 md:py-3 rounded-lg transition-all ${
+                    className={`w-full flex flex-nowrap items-center justify-start px-3 py-2.5 rounded-xl transition-all ${
                       location.pathname === '/admin' || location.pathname === '/admin/' || location.pathname === '/admin/dashboard'
                         ? 'bg-orange-100 dark:bg-orange-900/40 text-orange-700 dark:text-orange-300 font-semibold'
                         : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
@@ -132,7 +133,7 @@ export default function Sidebar({
                   <Link
                     to="/admin/clientes"
                     onClick={fecharDrawerSeMobile}
-                    className={`w-full flex flex-nowrap items-center justify-start px-4 py-2.5 md:py-3 rounded-lg transition-all ${
+                    className={`w-full flex flex-nowrap items-center justify-start px-3 py-2.5 rounded-xl transition-all ${
                       isAtivo('/admin/clientes')
                         ? 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 font-semibold'
                         : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
@@ -149,7 +150,7 @@ export default function Sidebar({
                   <Link
                     to="/admin/servicos"
                     onClick={fecharDrawerSeMobile}
-                    className={`w-full flex flex-nowrap items-center justify-start px-4 py-2.5 md:py-3 rounded-lg transition-all ${
+                    className={`w-full flex flex-nowrap items-center justify-start px-3 py-2.5 rounded-xl transition-all ${
                       isAtivo('/admin/servicos')
                         ? 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 font-semibold'
                         : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
@@ -166,7 +167,7 @@ export default function Sidebar({
                   <Link
                     to="/admin/financeiro"
                     onClick={fecharDrawerSeMobile}
-                    className={`w-full flex flex-nowrap items-center justify-start px-4 py-2.5 md:py-3 rounded-lg transition-all ${
+                    className={`w-full flex flex-nowrap items-center justify-start px-3 py-2.5 rounded-xl transition-all ${
                       isAtivo('/admin/financeiro')
                         ? 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 font-semibold'
                         : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
@@ -183,7 +184,7 @@ export default function Sidebar({
                   <Link
                     to="/admin/analytics"
                     onClick={fecharDrawerSeMobile}
-                    className={`w-full flex flex-nowrap items-center justify-start px-4 py-2.5 md:py-3 rounded-lg transition-all ${
+                    className={`w-full flex flex-nowrap items-center justify-start px-3 py-2.5 rounded-xl transition-all ${
                       isAtivo('/admin/analytics')
                         ? 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 font-semibold'
                         : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
@@ -200,7 +201,7 @@ export default function Sidebar({
                   <Link
                     to="/admin/auditoria"
                     onClick={fecharDrawerSeMobile}
-                    className={`w-full flex flex-nowrap items-center justify-start px-4 py-2.5 md:py-3 rounded-lg transition-all ${
+                    className={`w-full flex flex-nowrap items-center justify-start px-3 py-2.5 rounded-xl transition-all ${
                       isAtivo('/admin/auditoria')
                         ? 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 font-semibold'
                         : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
@@ -218,7 +219,7 @@ export default function Sidebar({
                     <Link
                       to="/admin/usuarios"
                       onClick={fecharDrawerSeMobile}
-                      className={`w-full flex flex-nowrap items-center justify-start px-4 py-2.5 md:py-3 rounded-lg transition-all ${
+                      className={`w-full flex flex-nowrap items-center justify-start px-3 py-2.5 rounded-xl transition-all ${
                         isAtivo('/admin/usuarios')
                           ? 'bg-purple-100 dark:bg-purple-900/40 text-purple-700 dark:text-purple-300 font-semibold'
                           : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
@@ -232,14 +233,14 @@ export default function Sidebar({
               )}
             </div>
           ) : (
-            <nav className="flex flex-col p-2 space-y-1">
+            <nav className="flex flex-col space-y-1">
               {menuCliente.map((item) => (
                 <ItemFull key={item.rota} ativo={isAtivo(item.rota)}>
                   <Tooltip content={item.nome} disabled={estaExpandido || ehMobile}>
                     <Link
                       to={item.rota}
                       onClick={fecharDrawerSeMobile}
-                      className={`w-full flex flex-nowrap items-center justify-start px-4 py-2.5 md:py-3 rounded-lg text-sm font-medium transition-all ${
+                      className={`w-full flex flex-nowrap items-center justify-start px-3 py-2.5 rounded-xl text-sm font-medium transition-all ${
                         isAtivo(item.rota)
                           ? 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300'
                           : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
@@ -255,13 +256,14 @@ export default function Sidebar({
           )}
         </div>
 
+        {/* Utilitários no Rodapé (Tema e Sair) */}
         <div className="flex flex-col border-t border-gray-200 dark:border-slate-700 p-2 space-y-1 flex-shrink-0">
           <ItemFull>
             <Tooltip content={theme === 'dark' ? 'Modo Claro' : 'Modo Escuro'} disabled={estaExpandido || ehMobile}>
               <button
                 type="button"
                 onClick={toggleTheme}
-                className="w-full flex flex-nowrap items-center justify-start px-4 py-2.5 md:py-3 rounded-lg text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800 transition-all"
+                className="w-full flex flex-nowrap items-center justify-start px-3 py-2.5 rounded-xl text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800 transition-all cursor-pointer"
               >
                 <IconeBox>{theme === 'dark' ? '☀️' : '🌙'}</IconeBox>
                 <Label><span>{theme === 'dark' ? 'Modo Claro' : 'Modo Escuro'}</span></Label>
@@ -274,7 +276,7 @@ export default function Sidebar({
               <button
                 type="button"
                 onClick={() => setConfirmarSaidaAberto(true)}
-                className="w-full flex flex-nowrap items-center justify-start px-4 py-2.5 md:py-3 rounded-lg transition-all text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20"
+                className="w-full flex flex-nowrap items-center justify-start px-3 py-2.5 rounded-xl transition-all text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 cursor-pointer"
               >
                 <IconeBox>🚪</IconeBox>
                 <Label><span className="font-semibold text-sm">Sair</span></Label>
@@ -283,40 +285,47 @@ export default function Sidebar({
           </ItemFull>
         </div>
 
-        <ItemFull>
-          <Tooltip content="Meu Perfil" disabled={estaExpandido || ehMobile}>
-            <Link
-              to="/cliente/perfil"
-              onClick={fecharDrawerSeMobile}
-              className="w-full flex flex-nowrap items-center justify-start px-4 pt-3 pb-6 md:pb-3 border-t border-gray-200 dark:border-slate-700 hover:bg-gray-100 dark:hover:bg-slate-800 transition-all flex-shrink-0"
-            >
-              <div className="w-8 h-8 flex-shrink-0 flex items-center justify-center">
-                <AvatarCirculo tamanho={estaExpandido ? 'w-9 h-9' : 'w-8 h-8'} />
-              </div>
-              <div
-                className={`grid overflow-hidden transition-all duration-300 ease-in-out ${
-                  estaExpandido ? 'grid-cols-[1fr] opacity-100 ml-3' : 'grid-cols-[0fr] opacity-0 ml-0'
+        {/* Rodapé Absoluto: Perfil / Atalho para Configurações */}
+        <div className="border-t border-gray-200 dark:border-slate-700 p-2 flex-shrink-0 bg-gray-50/50 dark:bg-slate-900/50">
+          <ItemFull ativo={isAtivo('/configuracoes')}>
+            <Tooltip content="Configurações & Perfil" disabled={estaExpandido || ehMobile}>
+              <Link
+                to="/configuracoes"
+                onClick={fecharDrawerSeMobile}
+                className={`w-full flex flex-nowrap items-center justify-start p-2 rounded-xl transition-all ${
+                  isAtivo('/configuracoes')
+                    ? 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300'
+                    : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
                 }`}
               >
-                <div className="overflow-hidden whitespace-nowrap min-w-0">
-                  <p className="text-sm font-semibold text-gray-900 dark:text-white truncate">{usuarioNome}</p>
-                  <p className="text-xs text-gray-500 dark:text-gray-400 truncate">{usuarioEmail}</p>
+                <div className="w-8 h-8 flex-shrink-0 flex items-center justify-center">
+                  <AvatarCirculo tamanho="w-8 h-8" />
                 </div>
-              </div>
-            </Link>
-          </Tooltip>
-        </ItemFull>
+                <div
+                  className={`grid overflow-hidden transition-all duration-300 ease-in-out ${
+                    estaExpandido ? 'grid-cols-[1fr] opacity-100 ml-3' : 'grid-cols-[0fr] opacity-0 ml-0'
+                  }`}
+                >
+                  <div className="overflow-hidden whitespace-nowrap min-w-0">
+                    <p className="text-xs font-bold text-gray-900 dark:text-white truncate">{usuarioNome}</p>
+                    <p className="text-[10px] text-gray-500 dark:text-gray-400 capitalize truncate">{usuarioRole || 'Painel'}</p>
+                  </div>
+                </div>
+              </Link>
+            </Tooltip>
+          </ItemFull>
+        </div>
       </div>
     )
   }
 
   return (
     <>
-      {/* BOTÃO HAMBURGUER ATUALIZADO: Transparente e temático */}
+      {/* Botão Hambúrguer Mobile */}
       <button
         type="button"
         onClick={() => setDrawerAberto(!drawerAberto)}
-        className="md:hidden fixed top-3 left-3 z-[70] p-2 rounded-lg text-gray-800 dark:text-white hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors"
+        className="md:hidden fixed top-3 left-3 z-[70] p-2 rounded-xl text-gray-800 dark:text-white hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
       >
         <span className="text-xl">{drawerAberto ? '✕' : '☰'}</span>
       </button>
@@ -329,7 +338,7 @@ export default function Sidebar({
       />
 
       <div
-        className={`md:hidden fixed left-0 top-0 h-full w-64 bg-white dark:bg-slate-900 border-r border-gray-200 dark:border-slate-800 z-[60] overflow-hidden shadow-lg transition-transform duration-300 ease-in-out pt-16 ${
+        className={`md:hidden fixed left-0 top-0 h-full w-72 bg-white dark:bg-slate-900 border-r border-gray-200 dark:border-slate-800 z-[60] overflow-hidden shadow-2xl transition-transform duration-300 ease-in-out pt-16 ${
           drawerAberto ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
@@ -353,9 +362,10 @@ export default function Sidebar({
         {criarConteudo(expandido, false)}
       </aside>
 
+      {/* Modal de Confirmação de Saída */}
       {confirmarSaidaAberto && (
-        <div className="fixed inset-0 bg-black/50 z-[60] flex items-center justify-center px-4">
-          <div className="bg-white dark:bg-slate-900 rounded-xl shadow-2xl max-w-sm w-full p-6 space-y-4">
+        <div className="fixed inset-0 bg-black/50 z-[80] flex items-center justify-center px-4">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl max-w-sm w-full p-6 space-y-4 border border-gray-100 dark:border-slate-800">
             <h2 className="text-lg font-bold text-gray-900 dark:text-white">Sair da conta</h2>
             <p className="text-sm text-gray-600 dark:text-gray-400">
               Tem certeza que deseja sair? Você precisará fazer login novamente para continuar.
@@ -364,7 +374,7 @@ export default function Sidebar({
               <button
                 type="button"
                 onClick={() => setConfirmarSaidaAberto(false)}
-                className="px-4 py-2 rounded-lg text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800 transition-all"
+                className="px-4 py-2 rounded-xl text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800 transition-all cursor-pointer"
               >
                 Cancelar
               </button>
@@ -374,7 +384,7 @@ export default function Sidebar({
                   setConfirmarSaidaAberto(false)
                   onLogout()
                 }}
-                className="px-4 py-2 rounded-lg text-sm font-medium bg-red-600 text-white hover:bg-red-700 transition-all"
+                className="px-4 py-2 rounded-xl text-sm font-bold bg-red-600 text-white hover:bg-red-700 transition-all cursor-pointer shadow-sm shadow-red-600/20"
               >
                 Sair
               </button>
