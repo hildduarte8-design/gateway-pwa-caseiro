@@ -14,7 +14,7 @@ interface AppLayoutProps {
 export default function AppLayout({ usuario, onLogout, onAtualizarUsuario }: AppLayoutProps) {
   return (
     <div className="relative flex h-dvh w-full overflow-hidden bg-white dark:bg-slate-900 overscroll-none">
-      {/* ============ SIDEBAR (FLUTUANTE POR CIMA) ============ */}
+      {/* ============ SIDEBAR (FLUTUANTE) ============ */}
       <Sidebar
         usuarioNome={usuario?.nome || 'Usuário'}
         usuarioEmail={usuario?.email || 'user@email.com'}
@@ -24,8 +24,8 @@ export default function AppLayout({ usuario, onLogout, onAtualizarUsuario }: App
         onLogout={onLogout}
       />
 
-      {/* ============ CONTEÚDO PRINCIPAL (LARGURA TOTAL FIXA) ============ */}
-      <main className="flex-1 w-full h-full overflow-y-auto overscroll-y-contain">
+      {/* ============ CONTEÚDO PRINCIPAL (COM PADDING RESPEITANDO A SIDEBAR RECOLHIDA) ============ */}
+      <main className="flex-1 w-full h-full overflow-y-auto overscroll-y-contain md:pl-20 transition-all duration-300">
         <Routes>
           {/* Admin Panel */}
           <Route path="/admin/*" element={<AdminPage />} />
