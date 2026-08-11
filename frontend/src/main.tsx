@@ -27,22 +27,20 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
 )
 
 // ============================================
-// PWA: registro do Service Worker
-// A checagem periódica agora é feita de forma segura
-// dentro do ciclo de vida do React (no App.tsx)
+// PWA: Registro do Service Worker
+// Executa apenas no build de produção (Vercel/Host)
 // ============================================
-if ('serviceWorker' in navigator) {
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('/service-worker.js').then((registration) => {
       
-      // Dispara quando um Service Worker novo termina de instalar.
+      // Dispara quando um Service Worker novo termina de instalar
       registration.addEventListener('updatefound', () => {
         const workerNovo = registration.installing
         if (!workerNovo) return
         
         workerNovo.addEventListener('statechange', () => {
-          // "installed" + já existe um controller ativo = isto é uma
-          // ATUALIZAÇÃO de uma versão anterior.
+          // "installed" + já existe um controller ativo = ATUALIZAÇÃO de versão
           if (workerNovo.state === 'installed' && navigator.serviceWorker.controller) {
             window.dispatchEvent(new CustomEvent('sw-atualizacao-disponivel'))
           }
