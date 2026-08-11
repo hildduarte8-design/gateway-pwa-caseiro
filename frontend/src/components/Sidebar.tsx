@@ -346,21 +346,21 @@ export default function Sidebar({
       </div>
 
       <aside
-        ref={asideRef}
-        onClick={(e) => {
-          if (!expandido) {
-            const target = e.target as HTMLElement
-            if (target.closest('button, a')) {
-              setExpandido(true)
-            }
-          }
-        }}
-        className={`hidden md:flex flex-col h-full overflow-hidden transition-all duration-300 border-r border-gray-200 dark:border-slate-800 bg-white dark:bg-slate-900 ${
-          expandido ? 'w-64' : 'w-20'
-        }`}
-      >
-        {criarConteudo(expandido, false)}
-      </aside>
+  ref={asideRef}
+  onClick={(e) => {
+    if (!expandido) {
+      const target = e.target as HTMLElement
+      if (target.closest('button, a')) {
+        setExpandido(true)
+      }
+    }
+  }}
+  className={`fixed top-0 left-0 bottom-0 z-50 hidden md:flex flex-col h-full overflow-hidden transition-all duration-300 border-r border-gray-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xl ${
+    expandido ? 'w-64' : 'w-20'
+  }`}
+>
+  {criarConteudo(expandido, false)}
+</aside>
 
       {/* Modal de Confirmação de Saída */}
       {confirmarSaidaAberto && (
