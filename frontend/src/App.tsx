@@ -93,6 +93,23 @@ export default function App() {
     })
   }
 
+  // Função centralizada para definir a rota inicial de cada cargo
+const getDestinoPorCargo = (role: string) => {
+  switch (role) {
+    case 'admin':
+    case 'gestor':
+      return '/admin';
+    case 'financeiro':
+      return '/financeiro'; // Nova rota que você irá criar
+    case 'atendente':
+      return '/atendente';  // Nova rota que você irá criar
+    case 'cliente':
+      return '/cliente/inicio';
+    default:
+      return '/login'; // Fallback de segurança
+  }
+};
+
   // Tratamento seguro do cargo convertendo para string
   const userRole = String(usuario?.role || '')
   const destinoPosLogin = (userRole === 'gestor' || userRole === 'admin') ? '/admin' : '/cliente/inicio'
