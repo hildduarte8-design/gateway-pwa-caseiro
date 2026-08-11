@@ -2,6 +2,7 @@ import { CookieConsent } from './components/CookieConsent'
 import { Routes, Route, Navigate, useSearchParams } from 'react-router-dom'
 import { useState, useEffect } from 'react'
 import { Usuario } from './types/cobranca'
+import { getDestinoPorCargo } from './utils/formatters'
 import LoginPage from './pages/LoginPage'
 import ResetPasswordPage from './pages/ResetPasswordPage'
 import AceitarConvitePage from './pages/AceitarConvitePage'
@@ -52,9 +53,6 @@ export default function App() {
   })
 
   useEffect(() => {
-    // ❌ Removido o registro manual do Service Worker que causava o loop.
-    // Agora o <AtualizacaoApp /> gerencia isso sozinho e com inteligência.
-
     const linkManifest = document.querySelector('link[rel="manifest"]')
     if (!linkManifest) {
       const link = document.createElement('link')
@@ -93,26 +91,9 @@ export default function App() {
     })
   }
 
-  // Função centralizada para definir a rota inicial de cada cargo
-const getDestinoPorCargo = (role: string) => {
-  switch (role) {
-    case 'admin':
-    case 'gestor':
-      return '/admin';
-    case 'financeiro':
-      return '/financeiro'; // Nova rota que você irá criar
-    case 'atendente':
-      return '/atendente';  // Nova rota que você irá criar
-    case 'cliente':
-      return '/cliente/inicio';
-    default:
-      return '/login'; // Fallback de segurança
-  }
-};
-
   // Tratamento seguro do cargo convertendo para string
   const userRole = String(usuario?.role || '')
-  const destinoPosLogin = (userRole === 'gestor' || userRole === 'admin') ? '/admin' : '/cliente/inicio'
+  const destinoPosLogin = getDestinoPorCargo(userRole)
 
   return (
     <ThemeProvider>
@@ -153,6 +134,18 @@ const getDestinoPorCargo = (role: string) => {
               <Route
                 path="/aceitar-convite"
                 element={<AceitarConviteRoute onConcluido={() => (window.location.href = '/login')} />}
+              />
+
+              {/* 👑 Rota Raiz Inteligente: Direciona cada cargo para sua tela correta */}
+              <Route
+                path="/"
+                element={
+                  usuario ? (
+                    <Navigate to={destinoPosLogin} replace />
+                  ) : (
+                    <Navigate to="/login" replace />
+                  )
+                }
               />
 
               <Route
