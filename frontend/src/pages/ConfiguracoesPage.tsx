@@ -7,7 +7,7 @@ interface ConfiguracoesPageProps {
   onAtualizarUsuario: (dados: Partial<Usuario>) => void
 }
 
-export default function ConfiguracoesPage({ usuario, onAtualizarUsuario }: ConfiguracoesPageProps) {
+export default function ConfiguracoesPage({ usuario, onAtualizarUsuario: _onAtualizarUsuario }: ConfiguracoesPageProps) {
   const [abaAtiva, setAbaAtiva] = useState<'perfil' | 'personalizacao'>('perfil')
 
   return (
