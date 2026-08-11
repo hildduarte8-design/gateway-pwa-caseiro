@@ -14,14 +14,7 @@ interface HeaderProps {
 
 export default function Header({ token = '', BACKEND_URL = '' }: HeaderProps) {
   return (
-    <header 
-      className="sticky top-0 z-40 w-full flex-shrink-0 border-b border-gray-200/50 dark:border-slate-800/60 transition-all"
-      style={{ 
-        backgroundColor: 'rgba(11, 15, 25, 0.6)', 
-        backdropFilter: 'blur(12px)', 
-        WebkitBackdropFilter: 'blur(12px)' 
-      }}
-    >
+    <header className="sticky top-0 z-40 w-full flex-shrink-0 bg-white/80 dark:bg-[#0b0f19]/80 backdrop-blur-md border-b border-gray-200/80 dark:border-slate-800/80 transition-all">
       <div className="flex items-center justify-between w-full h-16 pl-14 pr-4 md:px-6 gap-2">
         
         {/* Lado Esquerdo: Marca Fixa */}
@@ -30,7 +23,7 @@ export default function Header({ token = '', BACKEND_URL = '' }: HeaderProps) {
             <h1 className="text-base md:text-lg font-extrabold text-gray-900 dark:text-white leading-tight truncate">
               👑 {THEME.appName}
             </h1>
-            <p className="text-gray-400 dark:text-gray-500 text-[9px] md:text-[10px] font-bold tracking-wider uppercase hidden sm:block truncate">
+            <p className="text-gray-500 dark:text-gray-400 text-[9px] md:text-[10px] font-bold tracking-wider uppercase hidden sm:block truncate">
               Sistema de Cobranças
             </p>
           </div>
@@ -44,7 +37,7 @@ export default function Header({ token = '', BACKEND_URL = '' }: HeaderProps) {
             <button
               type="button"
               onClick={() => {}}
-              className="relative p-2 rounded-lg hover:bg-gray-100/60 dark:hover:bg-slate-800/60 text-gray-700 dark:text-gray-200 transition-all flex items-center justify-center cursor-pointer"
+              className="relative p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-slate-800 text-gray-700 dark:text-gray-200 transition-all flex items-center justify-center cursor-pointer"
             >
               <span className="text-xl">🔔</span>
               <span className="absolute top-0 right-0 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-[9px] font-bold text-white shadow-sm animate-pulse">
