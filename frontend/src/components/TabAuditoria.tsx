@@ -92,7 +92,17 @@ export default function TabAuditoria({ token }: TabAuditoriaProps) {
 
   return (
     <div className="space-y-6">
-      {/* Cabeçalho */}
+      {/* 📋 Título Principal da Tela (Padrão Imperial) */}
+      <div className="space-y-1">
+        <h2 className="text-xl sm:text-2xl font-black text-gray-900 dark:text-white flex items-center gap-2">
+          📋 Auditoria
+        </h2>
+        <p className="text-sm text-gray-500 dark:text-gray-400">
+          Acompanhe os logs de segurança e a trilha de atividades do sistema.
+        </p>
+      </div>
+
+      {/* Subcabeçalho da Seção de Histórico */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h3 className="text-lg font-bold text-gray-900 dark:text-white flex items-center gap-2">
@@ -106,7 +116,7 @@ export default function TabAuditoria({ token }: TabAuditoriaProps) {
         <button 
           onClick={() => buscarLogsAuditoria(true)} 
           disabled={carregandoLogs} 
-          className="flex items-center gap-2 px-4 py-2 bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-lg text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-slate-700/50 transition-colors shadow-sm disabled:opacity-50"
+          className="flex items-center gap-2 px-3.5 py-2 bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-lg text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-slate-700/50 transition-colors shadow-sm disabled:opacity-50 cursor-pointer"
         >
           {carregandoLogs ? '⏳...' : '🔄 Atualizar'}
         </button>
