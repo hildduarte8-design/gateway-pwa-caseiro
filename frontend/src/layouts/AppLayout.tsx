@@ -3,7 +3,7 @@ import { Usuario } from '../types/cobranca'
 import Sidebar from '../components/Sidebar'
 import DashboardPage from '../pages/DashboardPage'
 import AdminPage from '../pages/AdminPage'
-import ConfiguracoesPage from '../pages/ConfiguracoesPage' // 👈 Importa a nova página de configurações
+import ConfiguracoesPage from '../pages/ConfiguracoesPage'
 
 interface AppLayoutProps {
   usuario: Usuario
@@ -19,7 +19,7 @@ export default function AppLayout({ usuario, onLogout, onAtualizarUsuario }: App
         usuarioNome={usuario?.nome || 'Usuário'}
         usuarioEmail={usuario?.email || 'user@email.com'}
         usuarioFotoUrl={usuario?.fotoUrl}
-        isAdmin={usuario?.role === 'gestor' || usuario?.role === 'admin'}
+        isAdmin={String(usuario?.role) === 'gestor' || String(usuario?.role) === 'admin'}
         usuarioRole={usuario?.role}
         onLogout={onLogout}
       />
@@ -38,7 +38,7 @@ export default function AppLayout({ usuario, onLogout, onAtualizarUsuario }: App
           {/* Cliente - Dashboard e subroutas */}
           <Route path="/cliente/*" element={<DashboardPage usuario={usuario} onAtualizarUsuario={onAtualizarUsuario} onLogout={onLogout} />} />
           
-          {/* Redireciona root pra cliente/inicio (ou ajustaremos depois se for admin na raiz) */}
+          {/* Redireciona root pra cliente/inicio */}
           <Route path="/" element={<Navigate to="/cliente/inicio" replace />} />
           
           {/* Catch-all: redireciona pra cliente se rota não existir */}
