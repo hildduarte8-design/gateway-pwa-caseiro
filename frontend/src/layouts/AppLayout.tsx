@@ -15,13 +15,10 @@ interface AppLayoutProps {
 export default function AppLayout({ usuario, onLogout, onAtualizarUsuario }: AppLayoutProps) {
   return (
     <div className="relative h-dvh w-full overflow-hidden bg-white dark:bg-slate-900 overscroll-none">
-      {/* 1. HEADER FIXO (z-40) */}
+      {/* HEADER FIXO SUPERIOR (z-40) */}
       <Header />
 
-      {/* 2. MÁSCARA DA BARRA DE ROLAGEM (z-35): Fica ATRÁS do Header */}
-      <div className="fixed top-0 right-0 w-6 h-16 z-35 bg-white dark:bg-slate-900 pointer-events-none transition-colors" />
-
-      {/* 3. ÁREA DE CONTEÚDO PRINCIPAL */}
+      {/* ÁREA DE CONTEÚDO PRINCIPAL */}
       <div className="relative flex h-full w-full overflow-hidden">
         {/* Sidebar */}
         <Sidebar
@@ -33,8 +30,8 @@ export default function AppLayout({ usuario, onLogout, onAtualizarUsuario }: App
           onLogout={onLogout}
         />
 
-        {/* Conteúdo Principal */}
-        <main className="flex-1 w-full h-full overflow-y-auto overscroll-y-contain pt-16 md:pl-20 transition-all duration-300">
+        {/* Conteúdo Principal com Scrollbar Fina e Transparente */}
+        <main className="flex-1 w-full h-full overflow-y-auto overscroll-y-contain pt-16 md:pl-20 transition-all duration-300 custom-scrollbar">
           <Routes>
             {/* Admin Panel */}
             <Route path="/admin/*" element={<AdminPage />} />
