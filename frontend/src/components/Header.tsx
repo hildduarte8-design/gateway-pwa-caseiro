@@ -41,25 +41,23 @@ export default function Header({ token = '', BACKEND_URL = '' }: HeaderProps) {
         tipo: 'update',
         acaoTexto: 'Atualizar Agora',
         onAcao: () => {
+          // 1. Remove da tela e avisa a sessão que estamos atualizando (evita o loop)
           removerNotificacao('pwa-update')
+          sessionStorage.setItem('atualizando-pwa', 'true')
 
           if ('serviceWorker' in navigator) {
-            let reloading = false
-
-            // Quando o novo Service Worker assumir o controle, recarrega a página uma única vez
-            navigator.serviceWorker.addEventListener('controllerchange', () => {
-              if (!reloading) {
-                reloading = true
-                window.location.reload()
-              }
-            })
-
             navigator.serviceWorker.getRegistration().then((reg) => {
               if (reg && reg.waiting) {
+                // Manda o Service Worker novo assumir o controle
                 reg.waiting.postMessage({ type: 'SKIP_WAITING' })
+                
+                // Dá 300ms pro navegador processar a troca antes do reload
+                setTimeout(() => window.location.reload(), 300)
               } else {
                 window.location.reload()
               }
+            }).catch(() => {
+              window.location.reload()
             })
           } else {
             window.location.reload()
@@ -77,7 +75,7 @@ export default function Header({ token = '', BACKEND_URL = '' }: HeaderProps) {
     return () => window.removeEventListener('sw-atualizacao-disponivel', handleAtualizacao)
   }, [])
 
-  // Fecha o menu de notificações ao clicar em qualquer lugar fora dele
+  // Fecha o menu de notificações ao clicar fora
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
