@@ -112,39 +112,36 @@ export default function Header({ token = '', BACKEND_URL = '' }: HeaderProps) {
               </button>
             </Tooltip>
 
-            {/* Menu Dropdown */}
+            {/* Menu Dropdown Alinhado à Direita */}
             {menuAberto && (
-              <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-2xl shadow-xl z-50 overflow-hidden transition-all text-left">
+              <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-2xl shadow-xl z-50 overflow-hidden transition-all text-right">
                 <div className="p-4 border-b border-gray-100 dark:border-slate-800 flex justify-between items-center">
-                  <h3 className="font-extrabold text-sm text-gray-900 dark:text-white flex items-center gap-2 text-left">
-                    🔔 Notificações
-                  </h3>
                   {notificacoes.length > 0 && (
                     <span className="text-[10px] bg-indigo-100 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 font-bold px-2 py-0.5 rounded-full">
                       {notificacoes.length} nova(s)
                     </span>
                   )}
+                  <h3 className="font-extrabold text-sm text-gray-900 dark:text-white flex items-center gap-2 text-right justify-end ml-auto">
+                    🔔 Notificações
+                  </h3>
                 </div>
 
                 <div className="max-h-80 overflow-y-auto divide-y divide-gray-100 dark:divide-slate-800/60 custom-scrollbar">
                   {notificacoes.length === 0 ? (
-                    <div className="p-6 text-left text-gray-400 dark:text-gray-500 text-xs">
+                    <div className="p-6 text-right text-gray-400 dark:text-gray-500 text-xs">
                       Nenhuma notificação por enquanto.
                     </div>
                   ) : (
                     notificacoes.map((item) => (
                       <div
                         key={item.id}
-                        className={`p-4 transition-colors text-left ${
+                        className={`p-4 transition-colors text-right ${
                           item.tipo === 'update'
                             ? 'bg-indigo-50/50 dark:bg-indigo-950/20'
                             : 'hover:bg-gray-50 dark:hover:bg-slate-800/40'
                         }`}
                       >
                         <div className="flex justify-between items-start gap-2">
-                          <h4 className="text-xs font-bold text-gray-900 dark:text-white text-left">
-                            {item.titulo}
-                          </h4>
                           <button
                             onClick={() => removerNotificacao(item.id)}
                             className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 text-xs cursor-pointer"
@@ -152,8 +149,11 @@ export default function Header({ token = '', BACKEND_URL = '' }: HeaderProps) {
                           >
                             ✕
                           </button>
+                          <h4 className="text-xs font-bold text-gray-900 dark:text-white text-right">
+                            {item.titulo}
+                          </h4>
                         </div>
-                        <p className="text-xs text-gray-600 dark:text-gray-300 mt-1 leading-relaxed text-left">
+                        <p className="text-xs text-gray-600 dark:text-gray-300 mt-1 leading-relaxed text-right">
                           {item.descricao}
                         </p>
 
