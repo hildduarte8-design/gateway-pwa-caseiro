@@ -13,7 +13,6 @@ import { ThemeProvider } from './contexts/ThemeContext'
 import { PermissionsProvider } from './contexts/PermissionsContext'
 import AppLayout from './layouts/AppLayout'
 import PrimeiroAcessoPage from './pages/PrimeiroAcessoPage'
-import { AtualizacaoApp } from './components/AtualizacaoApp'
 
 function ResetPasswordRoute({ onConcluido }: { onConcluido: () => void }) {
   const [searchParams] = useSearchParams()
@@ -52,6 +51,7 @@ export default function App() {
     return saved ? JSON.parse(saved) : null
   })
 
+  // 👑 Injeção de Meta Tags / Manifest
   useEffect(() => {
     const linkManifest = document.querySelector('link[rel="manifest"]')
     if (!linkManifest) {
@@ -67,6 +67,26 @@ export default function App() {
       meta.name = 'theme-color'
       meta.content = '#4f46e5'
       document.head.appendChild(meta)
+    }
+  }, [])
+
+  // 👑 Sentinela de Verificação de Atualizações (Alimenta o Sininho no Header)
+  useEffect(() => {
+    if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return
+
+    const checarAtualizacoes = () => {
+      navigator.serviceWorker.getRegistration().then((reg) => {
+        if (reg) reg.update()
+      })
+    }
+
+    // Checa atualizações a cada 15 minutos e sempre que o usuário retornar à aba
+    const interval = setInterval(checarAtualizacoes, 15 * 60 * 1000)
+    window.addEventListener('focus', checarAtualizacoes)
+
+    return () => {
+      clearInterval(interval)
+      window.removeEventListener('focus', checarAtualizacoes)
     }
   }, [])
 
@@ -136,7 +156,7 @@ export default function App() {
                 element={<AceitarConviteRoute onConcluido={() => (window.location.href = '/login')} />}
               />
 
-              {/* 👑 Rota Raiz Inteligente: Direciona cada cargo para sua tela correta */}
+              {/* 👑 Rota Raiz Inteligente */}
               <Route
                 path="/"
                 element={
@@ -165,9 +185,6 @@ export default function App() {
             </Routes>
 
             <CookieConsent />
-            
-            {/* 👑 Sentinela de Atualização PWA Global */}
-            <AtualizacaoApp />
           </div>
         </PermissionsProvider>
       </ToastProvider>
