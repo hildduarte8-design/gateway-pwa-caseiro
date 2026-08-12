@@ -41,7 +41,6 @@ export default function Header({ token = '', BACKEND_URL = '' }: HeaderProps) {
         tipo: 'update',
         acaoTexto: 'Atualizar Agora',
         onAcao: () => {
-          // 1. Remove da tela e avisa a sessão que estamos atualizando
           removerNotificacao('pwa-update')
           sessionStorage.setItem('atualizando-pwa', 'true')
 
@@ -50,7 +49,6 @@ export default function Header({ token = '', BACKEND_URL = '' }: HeaderProps) {
               if (reg && reg.waiting) {
                 let refreshing = false
 
-                // Quando o novo Service Worker assumir, recarregamos com segurança
                 navigator.serviceWorker.addEventListener('controllerchange', () => {
                   if (!refreshing) {
                     refreshing = true
@@ -58,25 +56,17 @@ export default function Header({ token = '', BACKEND_URL = '' }: HeaderProps) {
                   }
                 })
 
-                // Tenta acordar o Service Worker (Funciona perfeitamente nas versões novas)
                 reg.waiting.postMessage({ type: 'SKIP_WAITING' })
 
-                // 👑 O Pulo do Gato: Se ele for surdo e não responder em 1 segundo, nós o derrubamos.
                 setTimeout(() => {
                   if (!refreshing) {
-                    console.warn('Service Worker antigo não respondeu. Forçando atualização...')
-                    reg.unregister().then(() => {
-                      window.location.reload()
-                    })
+                    reg.unregister().then(() => window.location.reload())
                   }
                 }, 1000)
-
               } else {
                 window.location.reload()
               }
-            }).catch(() => {
-              window.location.reload()
-            })
+            }).catch(() => window.location.reload())
           } else {
             window.location.reload()
           }
@@ -93,7 +83,7 @@ export default function Header({ token = '', BACKEND_URL = '' }: HeaderProps) {
     return () => window.removeEventListener('sw-atualizacao-disponivel', handleAtualizacao)
   }, [])
 
-  // Fecha o menu de notificações ao clicar fora
+  // Fecha o menu ao clicar fora
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
@@ -114,7 +104,7 @@ export default function Header({ token = '', BACKEND_URL = '' }: HeaderProps) {
             <h1 className="text-base md:text-lg font-extrabold text-gray-900 dark:text-white leading-tight truncate">
               👑 {THEME.appName}
             </h1>
-            <p className="text-gray-500 dark:text-gray-400 text-[9px] md:text-[10px] font-bold tracking-wider uppercase hidden sm:block truncate">
+            <p className="text-gray-500 dark:text-gray-400 text-xs font-semibold tracking-wider uppercase hidden sm:block truncate">
               Sistema de Cobranças
             </p>
           </div>
@@ -130,11 +120,11 @@ export default function Header({ token = '', BACKEND_URL = '' }: HeaderProps) {
               <button
                 type="button"
                 onClick={() => setMenuAberto(!menuAberto)}
-                className="relative p-2 rounded-lg hover:bg-gray-100/60 dark:hover:bg-slate-800/60 text-gray-700 dark:text-gray-200 transition-all flex items-center justify-center cursor-pointer active:scale-95"
+                className="relative p-2 rounded-xl hover:bg-gray-100/60 dark:hover:bg-slate-800/60 text-gray-700 dark:text-gray-200 transition-all flex items-center justify-center cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
               >
                 <span className="text-xl">🔔</span>
                 {notificacoes.length > 0 && (
-                  <span className="absolute top-0 right-0 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-[9px] font-bold text-white shadow-sm animate-pulse">
+                  <span className="absolute top-0 right-0 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-[10px] font-bold text-white shadow-sm animate-pulse">
                     {notificacoes.length}
                   </span>
                 )}
@@ -146,7 +136,7 @@ export default function Header({ token = '', BACKEND_URL = '' }: HeaderProps) {
               <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-2xl shadow-2xl z-50 overflow-hidden transition-all text-right origin-top-right animate-dropdown-descendo">
                 <div className="p-4 border-b border-gray-100 dark:border-slate-800 flex justify-between items-center">
                   {notificacoes.length > 0 && (
-                    <span className="text-[10px] bg-indigo-100 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 font-bold px-2 py-0.5 rounded-full">
+                    <span className="text-xs bg-indigo-100 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 font-bold px-2.5 py-0.5 rounded-full">
                       {notificacoes.length} nova(s)
                     </span>
                   )}
@@ -173,7 +163,7 @@ export default function Header({ token = '', BACKEND_URL = '' }: HeaderProps) {
                         <div className="flex justify-between items-start gap-2">
                           <button
                             onClick={() => removerNotificacao(item.id)}
-                            className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 text-xs cursor-pointer"
+                            className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 text-xs cursor-pointer p-1 rounded-md focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-indigo-500"
                             title="Fechar"
                           >
                             ✕
@@ -189,7 +179,7 @@ export default function Header({ token = '', BACKEND_URL = '' }: HeaderProps) {
                         {item.acaoTexto && (
                           <button
                             onClick={item.onAcao}
-                            className="mt-3 w-full py-2 px-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl shadow-sm shadow-indigo-600/30 transition-all cursor-pointer flex items-center justify-center gap-2"
+                            className="mt-3 w-full py-2 px-3 bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white font-bold text-xs rounded-xl shadow-sm shadow-indigo-600/30 transition-all cursor-pointer flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
                           >
                             {item.acaoTexto} 🔄
                           </button>
