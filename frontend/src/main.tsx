@@ -35,18 +35,13 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
     navigator.serviceWorker
       .register('/service-worker.js')
       .then((registration) => {
-        // 1. Se já houver uma nova versão aguardando ativação no navegador
-        if (registration.waiting) {
-          window.dispatchEvent(new CustomEvent('sw-atualizacao-disponivel'))
-        }
-
-        // 2. Dispara quando um Service Worker novo termina de instalar em segundo plano
+        // Dispara apenas quando um NOVO Service Worker termina de instalar em segundo plano
         registration.addEventListener('updatefound', () => {
           const workerNovo = registration.installing
           if (!workerNovo) return
 
           workerNovo.addEventListener('statechange', () => {
-            // "installed" + já existe um controller ativo = ATUALIZAÇÃO de versão
+            // "installed" + já existe um controller ativo = NOVA VERSÃO BAIXADA
             if (workerNovo.state === 'installed' && navigator.serviceWorker.controller) {
               window.dispatchEvent(new CustomEvent('sw-atualizacao-disponivel'))
             }
