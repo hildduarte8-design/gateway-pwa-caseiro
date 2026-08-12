@@ -105,7 +105,7 @@ export default function Sidebar({
     return (
       <div className="flex flex-col h-full overflow-hidden">
         {/* Links de Navegação Principal */}
-        <div className="flex-1 overflow-y-auto overflow-x-hidden pt-3 px-2 space-y-1">
+        <div className="flex-1 overflow-y-auto overflow-x-hidden pt-3 px-2 space-y-1 custom-scrollbar">
           {isAdmin ? (
             <div className="flex flex-col space-y-1">
               <ItemFull
@@ -116,7 +116,7 @@ export default function Sidebar({
                   <Link
                     to="/admin"
                     onClick={fecharDrawerSeMobile}
-                    className={`w-full flex flex-nowrap items-center justify-start px-3 py-2.5 rounded-xl transition-all ${
+                    className={`w-full flex flex-nowrap items-center justify-start px-3 py-2.5 rounded-xl transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 ${
                       location.pathname === '/admin' || location.pathname === '/admin/' || location.pathname === '/admin/dashboard'
                         ? 'bg-orange-100 dark:bg-orange-900/40 text-orange-700 dark:text-orange-300 font-semibold'
                         : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
@@ -133,7 +133,7 @@ export default function Sidebar({
                   <Link
                     to="/admin/clientes"
                     onClick={fecharDrawerSeMobile}
-                    className={`w-full flex flex-nowrap items-center justify-start px-3 py-2.5 rounded-xl transition-all ${
+                    className={`w-full flex flex-nowrap items-center justify-start px-3 py-2.5 rounded-xl transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
                       isAtivo('/admin/clientes')
                         ? 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 font-semibold'
                         : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
@@ -150,7 +150,7 @@ export default function Sidebar({
                   <Link
                     to="/admin/servicos"
                     onClick={fecharDrawerSeMobile}
-                    className={`w-full flex flex-nowrap items-center justify-start px-3 py-2.5 rounded-xl transition-all ${
+                    className={`w-full flex flex-nowrap items-center justify-start px-3 py-2.5 rounded-xl transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
                       isAtivo('/admin/servicos')
                         ? 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 font-semibold'
                         : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
@@ -167,7 +167,7 @@ export default function Sidebar({
                   <Link
                     to="/admin/financeiro"
                     onClick={fecharDrawerSeMobile}
-                    className={`w-full flex flex-nowrap items-center justify-start px-3 py-2.5 rounded-xl transition-all ${
+                    className={`w-full flex flex-nowrap items-center justify-start px-3 py-2.5 rounded-xl transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
                       isAtivo('/admin/financeiro')
                         ? 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 font-semibold'
                         : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
@@ -184,7 +184,7 @@ export default function Sidebar({
                   <Link
                     to="/admin/analytics"
                     onClick={fecharDrawerSeMobile}
-                    className={`w-full flex flex-nowrap items-center justify-start px-3 py-2.5 rounded-xl transition-all ${
+                    className={`w-full flex flex-nowrap items-center justify-start px-3 py-2.5 rounded-xl transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
                       isAtivo('/admin/analytics')
                         ? 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 font-semibold'
                         : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
@@ -201,7 +201,7 @@ export default function Sidebar({
                   <Link
                     to="/admin/auditoria"
                     onClick={fecharDrawerSeMobile}
-                    className={`w-full flex flex-nowrap items-center justify-start px-3 py-2.5 rounded-xl transition-all ${
+                    className={`w-full flex flex-nowrap items-center justify-start px-3 py-2.5 rounded-xl transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
                       isAtivo('/admin/auditoria')
                         ? 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 font-semibold'
                         : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
@@ -219,7 +219,7 @@ export default function Sidebar({
                     <Link
                       to="/admin/usuarios"
                       onClick={fecharDrawerSeMobile}
-                      className={`w-full flex flex-nowrap items-center justify-start px-3 py-2.5 rounded-xl transition-all ${
+                      className={`w-full flex flex-nowrap items-center justify-start px-3 py-2.5 rounded-xl transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 ${
                         isAtivo('/admin/usuarios')
                           ? 'bg-purple-100 dark:bg-purple-900/40 text-purple-700 dark:text-purple-300 font-semibold'
                           : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
@@ -240,7 +240,7 @@ export default function Sidebar({
                     <Link
                       to={item.rota}
                       onClick={fecharDrawerSeMobile}
-                      className={`w-full flex flex-nowrap items-center justify-start px-3 py-2.5 rounded-xl text-sm font-medium transition-all ${
+                      className={`w-full flex flex-nowrap items-center justify-start px-3 py-2.5 rounded-xl text-sm font-medium transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
                         isAtivo(item.rota)
                           ? 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300'
                           : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
@@ -263,7 +263,7 @@ export default function Sidebar({
               <button
                 type="button"
                 onClick={toggleTheme}
-                className="w-full flex flex-nowrap items-center justify-start px-3 py-2.5 rounded-xl text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800 transition-all cursor-pointer"
+                className="w-full flex flex-nowrap items-center justify-start px-3 py-2.5 rounded-xl text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800 transition-all cursor-pointer active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
               >
                 <IconeBox>{theme === 'dark' ? '☀️' : '🌙'}</IconeBox>
                 <Label><span>{theme === 'dark' ? 'Modo Claro' : 'Modo Escuro'}</span></Label>
@@ -276,7 +276,7 @@ export default function Sidebar({
               <button
                 type="button"
                 onClick={() => setConfirmarSaidaAberto(true)}
-                className="w-full flex flex-nowrap items-center justify-start px-3 py-2.5 rounded-xl transition-all text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 cursor-pointer"
+                className="w-full flex flex-nowrap items-center justify-start px-3 py-2.5 rounded-xl transition-all text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 cursor-pointer active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
               >
                 <IconeBox>🚪</IconeBox>
                 <Label><span className="font-semibold text-sm">Sair</span></Label>
@@ -292,7 +292,7 @@ export default function Sidebar({
               <Link
                 to="/configuracoes"
                 onClick={fecharDrawerSeMobile}
-                className={`w-full flex flex-nowrap items-center justify-start p-2 rounded-xl transition-all ${
+                className={`w-full flex flex-nowrap items-center justify-start p-2 rounded-xl transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
                   isAtivo('/configuracoes')
                     ? 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300'
                     : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
@@ -308,7 +308,7 @@ export default function Sidebar({
                 >
                   <div className="overflow-hidden whitespace-nowrap min-w-0">
                     <p className="text-xs font-bold text-gray-900 dark:text-white truncate">{usuarioNome}</p>
-                    <p className="text-[10px] text-gray-500 dark:text-gray-400 capitalize truncate">{usuarioRole || 'Painel'}</p>
+                    <p className="text-xs text-gray-500 dark:text-gray-400 capitalize truncate">{usuarioRole || 'Painel'}</p>
                   </div>
                 </div>
               </Link>
@@ -325,7 +325,7 @@ export default function Sidebar({
       <button
         type="button"
         onClick={() => setDrawerAberto(!drawerAberto)}
-        className="md:hidden fixed top-3 left-3 z-[70] p-2 rounded-xl text-gray-800 dark:text-white hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+        className="md:hidden fixed top-3 left-3 z-[70] p-2 rounded-xl text-gray-800 dark:text-white hover:bg-gray-100 dark:hover:bg-slate-800 transition-all active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 cursor-pointer"
       >
         <span className="text-xl">{drawerAberto ? '✕' : '☰'}</span>
       </button>
@@ -374,7 +374,7 @@ export default function Sidebar({
               <button
                 type="button"
                 onClick={() => setConfirmarSaidaAberto(false)}
-                className="px-4 py-2 rounded-xl text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800 transition-all cursor-pointer"
+                className="px-4 py-2 rounded-xl text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800 transition-all cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
               >
                 Cancelar
               </button>
@@ -384,7 +384,7 @@ export default function Sidebar({
                   setConfirmarSaidaAberto(false)
                   onLogout()
                 }}
-                className="px-4 py-2 rounded-xl text-sm font-bold bg-red-600 text-white hover:bg-red-700 transition-all cursor-pointer shadow-sm shadow-red-600/20"
+                className="px-4 py-2 rounded-xl text-sm font-bold bg-red-600 text-white hover:bg-red-700 transition-all cursor-pointer shadow-sm shadow-red-600/20 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
               >
                 Sair
               </button>
