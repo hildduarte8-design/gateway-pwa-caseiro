@@ -3,6 +3,7 @@ interface NotificacaoStatusProps {
   appInstalado: boolean
   onAtivar: () => void
   onInstalar: () => void
+  onDisparar?: () => void
 }
 
 export default function NotificacaoStatus({
