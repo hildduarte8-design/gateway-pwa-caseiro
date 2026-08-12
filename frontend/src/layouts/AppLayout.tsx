@@ -14,13 +14,13 @@ interface AppLayoutProps {
 
 export default function AppLayout({ usuario, onLogout, onAtualizarUsuario }: AppLayoutProps) {
   return (
-    <div className="flex flex-col h-dvh w-full overflow-hidden bg-white dark:bg-slate-900 overscroll-none">
-      {/* ============ HEADER FIXO SUPERIOR (100% LARGURA) ============ */}
+    <div className="relative h-dvh w-full overflow-hidden bg-white dark:bg-slate-900 overscroll-none">
+      {/* ============ HEADER SOBREPOSTO NO TOPO ============ */}
       <Header />
 
-      {/* ============ ÁREA INFERIOR (SIDEBAR + CONTEÚDO) ============ */}
-      <div className="relative flex flex-1 h-full overflow-hidden">
-        {/* ============ SIDEBAR (ABAIXO DO HEADER) ============ */}
+      {/* ============ ÁREA PRINCIPAL (SIDEBAR + CONTEÚDO) ============ */}
+      <div className="relative flex h-full w-full overflow-hidden">
+        {/* Sidebar */}
         <Sidebar
           usuarioNome={usuario?.nome || 'Usuário'}
           usuarioEmail={usuario?.email || 'user@email.com'}
@@ -30,8 +30,8 @@ export default function AppLayout({ usuario, onLogout, onAtualizarUsuario }: App
           onLogout={onLogout}
         />
 
-        {/* ============ CONTEÚDO PRINCIPAL (COM PADDING DA SIDEBAR) ============ */}
-        <main className="flex-1 w-full h-full overflow-y-auto overscroll-y-contain md:pl-20 transition-all duration-300">
+        {/* Conteúdo Principal (pt-16 permite que o conteúdo deslize por trás do Header) */}
+        <main className="flex-1 w-full h-full overflow-y-auto overscroll-y-contain pt-16 md:pl-20 transition-all duration-300">
           <Routes>
             {/* Admin Panel */}
             <Route path="/admin/*" element={<AdminPage />} />
@@ -42,7 +42,7 @@ export default function AppLayout({ usuario, onLogout, onAtualizarUsuario }: App
               element={<ConfiguracoesPage usuario={usuario} onAtualizarUsuario={onAtualizarUsuario} />} 
             />
 
-            {/* Cliente - Dashboard e subroutas */}
+            {/* Cliente - Dashboard e subrotas */}
             <Route path="/cliente/*" element={<DashboardPage usuario={usuario} onAtualizarUsuario={onAtualizarUsuario} onLogout={onLogout} />} />
             
             {/* Redireciona root pra cliente/inicio */}
