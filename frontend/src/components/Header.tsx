@@ -27,6 +27,10 @@ export default function Header({ token = '', BACKEND_URL = '' }: HeaderProps) {
   const [menuAberto, setMenuAberto] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
 
+  const removerNotificacao = (id: string) => {
+    setNotificacoes((prev) => prev.filter((n) => n.id !== id))
+  }
+
   // Escuta o evento de atualizações do PWA
   useEffect(() => {
     const handleAtualizacao = () => {
@@ -37,20 +41,29 @@ export default function Header({ token = '', BACKEND_URL = '' }: HeaderProps) {
         tipo: 'update',
         acaoTexto: 'Atualizar Agora',
         onAcao: () => {
+          // 1. Limpa a notificação local na hora
+          removerNotificacao('pwa-update')
+
           if ('serviceWorker' in navigator) {
-            let refreshing = false
-
-            // Escuta a troca oficial do controlador antes de dar o reload
-            navigator.serviceWorker.addEventListener('controllerchange', () => {
-              if (!refreshing) {
-                refreshing = true
-                window.location.reload()
-              }
-            })
-
             navigator.serviceWorker.getRegistration().then((reg) => {
               if (reg && reg.waiting) {
+                let refreshing = false
+
+                const handleReload = () => {
+                  if (!refreshing) {
+                    refreshing = true
+                    window.location.reload()
+                  }
+                }
+
+                navigator.serviceWorker.addEventListener('controllerchange', handleReload)
+
+                // Envia ordem de ativação para o Service Worker
                 reg.waiting.postMessage({ type: 'SKIP_WAITING' })
+                reg.waiting.postMessage('SKIP_WAITING')
+
+                // Fallback: se em 800ms o controllerchange não responder, força o reload
+                setTimeout(handleReload, 800)
               } else {
                 window.location.reload()
               }
@@ -71,7 +84,7 @@ export default function Header({ token = '', BACKEND_URL = '' }: HeaderProps) {
     return () => window.removeEventListener('sw-atualizacao-disponivel', handleAtualizacao)
   }, [])
 
-  // Fecha o menu de notificações ao clicar fora
+  // Fecha o menu de notificações ao clicar fora dele
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
@@ -81,10 +94,6 @@ export default function Header({ token = '', BACKEND_URL = '' }: HeaderProps) {
     document.addEventListener('mousedown', handleClickOutside)
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [])
-
-  const removerNotificacao = (id: string) => {
-    setNotificacoes((prev) => prev.filter((n) => n.id !== id))
-  }
 
   return (
     <header className="fixed top-0 left-0 right-0 z-40 w-full h-16 bg-white/70 dark:bg-[#0b0f19]/70 backdrop-blur-md border-b border-gray-200/60 dark:border-slate-800/80 transition-all">
