@@ -15,10 +15,13 @@ interface AppLayoutProps {
 export default function AppLayout({ usuario, onLogout, onAtualizarUsuario }: AppLayoutProps) {
   return (
     <div className="relative h-dvh w-full overflow-hidden bg-white dark:bg-slate-900 overscroll-none">
-      {/* ============ HEADER SOBREPOSTO NO TOPO ============ */}
+      {/* HEADER FIXO SOBREPOSTO */}
       <Header />
 
-      {/* ============ ÁREA PRINCIPAL (SIDEBAR + CONTEÚDO) ============ */}
+      {/* MÁSCARA SÓLIDA: Oculta apenas o topo da barra de rolagem (z-50) */}
+      <div className="fixed top-0 right-0 w-3.5 h-16 z-50 bg-white dark:bg-slate-900 pointer-events-none" />
+
+      {/* ÁREA DE CONTEÚDO */}
       <div className="relative flex h-full w-full overflow-hidden">
         {/* Sidebar */}
         <Sidebar
@@ -30,7 +33,7 @@ export default function AppLayout({ usuario, onLogout, onAtualizarUsuario }: App
           onLogout={onLogout}
         />
 
-        {/* Conteúdo Principal (pt-16 permite que o conteúdo deslize por trás do Header) */}
+        {/* Conteúdo Principal */}
         <main className="flex-1 w-full h-full overflow-y-auto overscroll-y-contain pt-16 md:pl-20 transition-all duration-300">
           <Routes>
             {/* Admin Panel */}
