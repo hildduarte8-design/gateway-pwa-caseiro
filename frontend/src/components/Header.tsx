@@ -27,7 +27,7 @@ export default function Header({ token = '', BACKEND_URL = '' }: HeaderProps) {
   const [menuAberto, setMenuAberto] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
 
-  // Escuta o evento de atualizações do PWA baixadas no Service Worker
+  // Escuta o evento de atualizações do PWA
   useEffect(() => {
     const handleAtualizacao = () => {
       const novaNotificacao: NotificationItem = {
@@ -38,11 +38,22 @@ export default function Header({ token = '', BACKEND_URL = '' }: HeaderProps) {
         acaoTexto: 'Atualizar Agora',
         onAcao: () => {
           if ('serviceWorker' in navigator) {
+            let refreshing = false
+
+            // Escuta a troca oficial do controlador antes de dar o reload
+            navigator.serviceWorker.addEventListener('controllerchange', () => {
+              if (!refreshing) {
+                refreshing = true
+                window.location.reload()
+              }
+            })
+
             navigator.serviceWorker.getRegistration().then((reg) => {
               if (reg && reg.waiting) {
                 reg.waiting.postMessage({ type: 'SKIP_WAITING' })
+              } else {
+                window.location.reload()
               }
-              window.location.reload()
             })
           } else {
             window.location.reload()
@@ -60,7 +71,7 @@ export default function Header({ token = '', BACKEND_URL = '' }: HeaderProps) {
     return () => window.removeEventListener('sw-atualizacao-disponivel', handleAtualizacao)
   }, [])
 
-  // Fecha o menu de notificações ao clicar em qualquer lugar fora dele
+  // Fecha o menu de notificações ao clicar fora
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
@@ -112,9 +123,9 @@ export default function Header({ token = '', BACKEND_URL = '' }: HeaderProps) {
               </button>
             </Tooltip>
 
-            {/* Menu Dropdown com Animação de Entrada */}
+            {/* Menu Dropdown Alinhado à Direita com Animação */}
             {menuAberto && (
-              <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-2xl shadow-2xl z-50 overflow-hidden text-right origin-top-right animate-dropdown-descendo">
+              <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-2xl shadow-2xl z-50 overflow-hidden transition-all text-right origin-top-right animate-dropdown-descendo">
                 <div className="p-4 border-b border-gray-100 dark:border-slate-800 flex justify-between items-center">
                   {notificacoes.length > 0 && (
                     <span className="text-[10px] bg-indigo-100 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 font-bold px-2 py-0.5 rounded-full">
