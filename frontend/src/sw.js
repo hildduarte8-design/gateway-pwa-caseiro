@@ -13,6 +13,13 @@ self.addEventListener('message', (event) => {
 })
 
 // ============================================
+// activate
+// ============================================
+self.addEventListener('activate', (event) => {
+  event.waitUntil(self.clients.claim());
+});
+
+// ============================================
 // PUSH NOTIFICATIONS (Seu código original)
 // ============================================
 self.addEventListener('push', (event) => {
