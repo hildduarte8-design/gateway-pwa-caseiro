@@ -54,30 +54,33 @@ export default function ClientePaginaFaturas({
 
   return (
     <div>
+      {/* Cabeçalho da Página */}
       <div className="mb-6">
-        <h2 className="text-2xl font-bold text-gray-800 dark:text-white mb-1 transition-colors">
+        <h2 className="text-xl sm:text-2xl font-extrabold text-gray-900 dark:text-white tracking-tight transition-colors">
           Minhas Faturas
         </h2>
-        <p className="text-gray-500 dark:text-gray-400 text-sm transition-colors">
+        <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 font-medium mt-1 transition-colors">
           Histórico completo das suas cobranças, mais recentes primeiro.
         </p>
       </div>
 
+      {/* Filtros em Pílulas */}
       <div className="flex flex-wrap gap-2 mb-6">
         {filtros.map((f) => {
           const ativo = filtroFatura === f.chave
           return (
             <button
               key={f.chave}
+              type="button"
               onClick={() => onFiltroChange(f.chave)}
-              className={`px-4 py-2 rounded-full text-sm font-semibold border-2 transition-colors ${
+              className={`px-3.5 py-1.5 rounded-full text-xs font-bold border transition-all cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
                 ativo
-                  ? 'bg-indigo-600 border-indigo-600 text-white shadow-sm'
-                  : 'bg-white dark:bg-slate-900 border-gray-200 dark:border-slate-700 text-gray-600 dark:text-gray-300 hover:border-indigo-300 dark:hover:border-indigo-500'
+                  ? 'bg-indigo-600 border-indigo-600 text-white shadow-sm shadow-indigo-600/30'
+                  : 'bg-white/80 dark:bg-[#0b0f19]/80 border-gray-200/80 dark:border-slate-800 text-gray-600 dark:text-gray-300 hover:border-indigo-300 dark:hover:border-indigo-500/50'
               }`}
             >
               {f.label}
-              <span className={`ml-2 ${ativo ? 'text-indigo-100' : 'text-gray-400 dark:text-slate-500'}`}>
+              <span className={`ml-1.5 font-extrabold ${ativo ? 'text-indigo-100' : 'text-gray-400 dark:text-slate-500'}`}>
                 ({contagemPorStatus[f.chave]})
               </span>
             </button>
@@ -85,6 +88,7 @@ export default function ClientePaginaFaturas({
         })}
       </div>
 
+      {/* Conteúdo Principal: Skeletons, Estado Vazio ou Lista */}
       {carregando ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           <SkeletonCard />
