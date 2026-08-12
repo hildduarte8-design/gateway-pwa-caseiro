@@ -41,18 +41,36 @@ export default function Header({ token = '', BACKEND_URL = '' }: HeaderProps) {
         tipo: 'update',
         acaoTexto: 'Atualizar Agora',
         onAcao: () => {
-          // 1. Remove da tela e avisa a sessão que estamos atualizando (evita o loop)
+          // 1. Remove da tela e avisa a sessão que estamos atualizando
           removerNotificacao('pwa-update')
           sessionStorage.setItem('atualizando-pwa', 'true')
 
           if ('serviceWorker' in navigator) {
             navigator.serviceWorker.getRegistration().then((reg) => {
               if (reg && reg.waiting) {
-                // Manda o Service Worker novo assumir o controle
+                let refreshing = false
+
+                // Quando o novo Service Worker assumir, recarregamos com segurança
+                navigator.serviceWorker.addEventListener('controllerchange', () => {
+                  if (!refreshing) {
+                    refreshing = true
+                    window.location.reload()
+                  }
+                })
+
+                // Tenta acordar o Service Worker (Funciona perfeitamente nas versões novas)
                 reg.waiting.postMessage({ type: 'SKIP_WAITING' })
-                
-                // Dá 300ms pro navegador processar a troca antes do reload
-                setTimeout(() => window.location.reload(), 300)
+
+                // 👑 O Pulo do Gato: Se ele for surdo e não responder em 1 segundo, nós o derrubamos.
+                setTimeout(() => {
+                  if (!refreshing) {
+                    console.warn('Service Worker antigo não respondeu. Forçando atualização...')
+                    reg.unregister().then(() => {
+                      window.location.reload()
+                    })
+                  }
+                }, 1000)
+
               } else {
                 window.location.reload()
               }
