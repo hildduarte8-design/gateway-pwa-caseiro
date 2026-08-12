@@ -11,6 +11,7 @@ import {
   getVapidPublicKey,
   triggerTestNotification,
 } from '../lib/push'
+
 // Importa as páginas refatoradas
 import ClientePaginaInicio from './ClientePaginaInicio'
 import ClientePaginaFaturas from './ClientePaginaFaturas'
@@ -50,10 +51,6 @@ export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }:
   const [pullStartPoint, setPullStartPoint] = useState(0)
   const [pullDistance, setPullDistance] = useState(0)
   const [isRefreshing, setIsRefreshing] = useState(false)
-  // Referência pro elemento raiz deste componente — usada só pra achar,
-  // subindo na árvore, o <main> que É o elemento que realmente rola hoje
-  // (desde a reestruturação com Sidebar/AppLayout, a janela/document não
-  // rola mais — quem rola é o <main overflow-y-auto> do AppLayout).
   const containerRef = useRef<HTMLDivElement>(null)
 
   const getScrollContainer = () => containerRef.current?.closest('main') || null
@@ -71,11 +68,6 @@ export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }:
   }
 
   // ============ BUSCA DE COBRANÇAS ============
-  // 🔒 CORREÇÃO: envolvido em useCallback com dependência em usuario.clienteId.
-  // Antes, buscarCobrancas era recriada a cada render (nova referência de função),
-  // o que podia disparar loops de re-renderização e requisições de rede
-  // desnecessárias em componentes filhos/efeitos que dependessem dela.
-  // Agora a função só muda de referência quando usuario.clienteId muda de fato.
   const buscarCobrancas = useCallback(
     async (isAtualizacaoSilenciosa = false) => {
       if (!usuario.clienteId) {
@@ -141,9 +133,6 @@ export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }:
   }, [])
 
   // ============ LÓGICA: PULL-TO-REFRESH ============
-  // Agora verifica o scrollTop do <main> real (via getScrollContainer()),
-  // não mais window.scrollY — que sempre valia 0 e fazia o gesto disparar
-  // em qualquer arrasto pra baixo, em qualquer parte da tela.
   const onTouchStart = (e: React.TouchEvent) => {
     const scrollEl = getScrollContainer()
     if (scrollEl && scrollEl.scrollTop <= 0) {
@@ -157,7 +146,6 @@ export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }:
     if (!pullStartPoint) return
     const scrollEl = getScrollContainer()
     if (!scrollEl || scrollEl.scrollTop > 0) {
-      // Usuário já rolou a lista pra baixo no meio do gesto — cancela
       setPullStartPoint(0)
       setPullDistance(0)
       return
@@ -181,7 +169,7 @@ export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }:
     setPullDistance(0)
   }
 
-  //// ============ HANDLERS: NOTIFICAÇÕES ============
+  // ============ HANDLERS: NOTIFICAÇÕES ============
   const handleAtivarNotificacoes = async () => {
     if (!swRegistration) {
       mostrarToast('Aguarde o app carregar completamente', 'info')
@@ -191,7 +179,6 @@ export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }:
       const vapidPublicKey = await getVapidPublicKey()
       const subscription = await subscribeToPushNotifications(swRegistration, vapidPublicKey)
       if (subscription) {
-        // 🔑 Pegamos o token para validar a requisição
         const token = localStorage.getItem('token') || ''
         const success = await sendSubscriptionToBackend(subscription, token)
         if (success) {
@@ -207,7 +194,6 @@ export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }:
 
   const handleDispararNotificacao = async () => {
     try {
-      // 🔑 Pegamos o token para validar a requisição
       const token = localStorage.getItem('token') || ''
       await triggerTestNotification(token)
       mostrarToast('Teste de notificação disparado!', 'sucesso')
@@ -253,7 +239,7 @@ export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }:
           opacity: pullDistance > 0 ? 1 : 0,
         }}
       >
-        <div className="bg-white dark:bg-slate-800 shadow-lg rounded-full p-2 border border-gray-100 dark:border-slate-700">
+        <div className="bg-white/90 dark:bg-slate-800/90 backdrop-blur-md shadow-lg rounded-full p-2.5 border border-gray-100 dark:border-slate-700">
           <svg
             className={`w-6 h-6 text-indigo-600 dark:text-indigo-400 ${isRefreshing ? 'animate-spin' : ''}`}
             style={{ transform: `rotate(${pullDistance * 4}deg)` }}
@@ -271,7 +257,7 @@ export default function DashboardPage({ usuario, onLogout, onAtualizarUsuario }:
         </div>
       </div>
 
-      <div className="max-w-6xl mx-auto px-4 py-8">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-20 pb-12 transition-all">
         <Routes>
           <Route
             path="/inicio"
