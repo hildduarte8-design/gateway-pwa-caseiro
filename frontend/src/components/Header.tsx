@@ -1,7 +1,17 @@
+import { useState, useEffect, useRef } from 'react'
 import { THEME } from '../config/theme'
 import { Usuario } from '../types/cobranca'
 import { GatewayStatus } from './GatewayStatus'
 import { Tooltip } from './Tooltip'
+
+interface NotificationItem {
+  id: string
+  titulo: string
+  descricao: string
+  tipo?: 'update' | 'info'
+  acaoTexto?: string
+  onAcao?: () => void
+}
 
 interface HeaderProps {
   usuario?: Usuario
@@ -13,6 +23,58 @@ interface HeaderProps {
 }
 
 export default function Header({ token = '', BACKEND_URL = '' }: HeaderProps) {
+  const [notificacoes, setNotificacoes] = useState<NotificationItem[]>([])
+  const [menuAberto, setMenuAberto] = useState(false)
+  const menuRef = useRef<HTMLDivElement>(null)
+
+  // Escuta o evento de atualizações do PWA baixadas no Service Worker
+  useEffect(() => {
+    const handleAtualizacao = () => {
+      const novaNotificacao: NotificationItem = {
+        id: 'pwa-update',
+        titulo: '🚀 Nova Atualização Disponível',
+        descricao: 'Uma versão mais recente do sistema foi baixada e está pronta para uso.',
+        tipo: 'update',
+        acaoTexto: 'Atualizar Agora',
+        onAcao: () => {
+          if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.getRegistration().then((reg) => {
+              if (reg && reg.waiting) {
+                reg.waiting.postMessage({ type: 'SKIP_WAITING' })
+              }
+              window.location.reload()
+            })
+          } else {
+            window.location.reload()
+          }
+        }
+      }
+
+      setNotificacoes((prev) => {
+        if (prev.some((n) => n.id === 'pwa-update')) return prev
+        return [novaNotificacao, ...prev]
+      })
+    }
+
+    window.addEventListener('sw-atualizacao-disponivel', handleAtualizacao)
+    return () => window.removeEventListener('sw-atualizacao-disponivel', handleAtualizacao)
+  }, [])
+
+  // Fecha o menu de notificações ao clicar em qualquer lugar fora dele
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+        setMenuAberto(false)
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside)
+    return () => document.removeEventListener('mousedown', handleClickOutside)
+  }, [])
+
+  const removerNotificacao = (id: string) => {
+    setNotificacoes((prev) => prev.filter((n) => n.id !== id))
+  }
+
   return (
     <header className="fixed top-0 left-0 right-0 z-40 w-full h-16 bg-white/70 dark:bg-[#0b0f19]/70 backdrop-blur-md border-b border-gray-200/60 dark:border-slate-800/80 transition-all">
       <div className="flex items-center justify-between w-full h-full pl-14 pr-4 md:px-6 gap-2">
@@ -29,24 +91,89 @@ export default function Header({ token = '', BACKEND_URL = '' }: HeaderProps) {
           </div>
         </div>
 
-        {/* Lado Direito: Status e Notificações */}
+        {/* Lado Direito: Status e Central de Notificações */}
         <div className="flex items-center gap-1 md:gap-3 shrink-0 text-gray-900 dark:text-white">
           <GatewayStatus token={token} BACKEND_URL={BACKEND_URL} />
 
-          <Tooltip content="Notificações" side="left">
-            <button
-              type="button"
-              onClick={() => {}}
-              className="relative p-2 rounded-lg hover:bg-gray-100/60 dark:hover:bg-slate-800/60 text-gray-700 dark:text-gray-200 transition-all flex items-center justify-center cursor-pointer"
-            >
-              <span className="text-xl">🔔</span>
-              <span className="absolute top-0 right-0 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-[9px] font-bold text-white shadow-sm animate-pulse">
-                3
-              </span>
-            </button>
-          </Tooltip>
-        </div>
+          {/* Container Relativo do Dropdown */}
+          <div className="relative" ref={menuRef}>
+            <Tooltip content="Notificações" side="left">
+              <button
+                type="button"
+                onClick={() => setMenuAberto(!menuAberto)}
+                className="relative p-2 rounded-lg hover:bg-gray-100/60 dark:hover:bg-slate-800/60 text-gray-700 dark:text-gray-200 transition-all flex items-center justify-center cursor-pointer"
+              >
+                <span className="text-xl">🔔</span>
+                {notificacoes.length > 0 && (
+                  <span className="absolute top-0 right-0 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-[9px] font-bold text-white shadow-sm animate-pulse">
+                    {notificacoes.length}
+                  </span>
+                )}
+              </button>
+            </Tooltip>
 
+            {/* Menu Dropdown */}
+            {menuAberto && (
+              <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-2xl shadow-xl z-50 overflow-hidden transition-all">
+                <div className="p-4 border-b border-gray-100 dark:border-slate-800 flex justify-between items-center">
+                  <h3 className="font-extrabold text-sm text-gray-900 dark:text-white flex items-center gap-2">
+                    🔔 Notificações
+                  </h3>
+                  {notificacoes.length > 0 && (
+                    <span className="text-[10px] bg-indigo-100 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 font-bold px-2 py-0.5 rounded-full">
+                      {notificacoes.length} nova(s)
+                    </span>
+                  )}
+                </div>
+
+                <div className="max-h-80 overflow-y-auto divide-y divide-gray-100 dark:divide-slate-800/60 custom-scrollbar">
+                  {notificacoes.length === 0 ? (
+                    <div className="p-6 text-center text-gray-400 dark:text-gray-500 text-xs">
+                      Nenhuma notificação por enquanto.
+                    </div>
+                  ) : (
+                    notificacoes.map((item) => (
+                      <div
+                        key={item.id}
+                        className={`p-4 transition-colors ${
+                          item.tipo === 'update'
+                            ? 'bg-indigo-50/50 dark:bg-indigo-950/20'
+                            : 'hover:bg-gray-50 dark:hover:bg-slate-800/40'
+                        }`}
+                      >
+                        <div className="flex justify-between items-start gap-2">
+                          <h4 className="text-xs font-bold text-gray-900 dark:text-white">
+                            {item.titulo}
+                          </h4>
+                          <button
+                            onClick={() => removerNotificacao(item.id)}
+                            className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 text-xs cursor-pointer"
+                            title="Fechar"
+                          >
+                            ✕
+                          </button>
+                        </div>
+                        <p className="text-xs text-gray-600 dark:text-gray-300 mt-1 leading-relaxed">
+                          {item.descricao}
+                        </p>
+
+                        {item.acaoTexto && (
+                          <button
+                            onClick={item.onAcao}
+                            className="mt-3 w-full py-2 px-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl shadow-sm shadow-indigo-600/30 transition-all cursor-pointer flex items-center justify-center gap-2"
+                          >
+                            {item.acaoTexto} 🔄
+                          </button>
+                        )}
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+
+        </div>
       </div>
     </header>
   )
