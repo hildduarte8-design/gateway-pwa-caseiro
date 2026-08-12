@@ -101,7 +101,7 @@ export default function Header({ token = '', BACKEND_URL = '' }: HeaderProps) {
               <button
                 type="button"
                 onClick={() => setMenuAberto(!menuAberto)}
-                className="relative p-2 rounded-lg hover:bg-gray-100/60 dark:hover:bg-slate-800/60 text-gray-700 dark:text-gray-200 transition-all flex items-center justify-center cursor-pointer"
+                className="relative p-2 rounded-lg hover:bg-gray-100/60 dark:hover:bg-slate-800/60 text-gray-700 dark:text-gray-200 transition-all flex items-center justify-center cursor-pointer active:scale-95"
               >
                 <span className="text-xl">🔔</span>
                 {notificacoes.length > 0 && (
@@ -112,9 +112,9 @@ export default function Header({ token = '', BACKEND_URL = '' }: HeaderProps) {
               </button>
             </Tooltip>
 
-            {/* Menu Dropdown Alinhado à Direita */}
+            {/* Menu Dropdown com Animação de Entrada */}
             {menuAberto && (
-              <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-2xl shadow-xl z-50 overflow-hidden transition-all text-right">
+              <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-2xl shadow-2xl z-50 overflow-hidden text-right origin-top-right animate-dropdown-descendo">
                 <div className="p-4 border-b border-gray-100 dark:border-slate-800 flex justify-between items-center">
                   {notificacoes.length > 0 && (
                     <span className="text-[10px] bg-indigo-100 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 font-bold px-2 py-0.5 rounded-full">
