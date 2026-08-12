@@ -14,8 +14,8 @@ interface HeaderProps {
 
 export default function Header({ token = '', BACKEND_URL = '' }: HeaderProps) {
   return (
-    <header className="sticky top-0 z-40 w-full flex-shrink-0 bg-white/80 dark:bg-[#0b0f19]/80 backdrop-blur-md border-b border-gray-200/80 dark:border-slate-800/80 transition-all">
-      <div className="flex items-center justify-between w-full h-16 pl-14 pr-4 md:px-6 gap-2">
+    <header className="fixed top-0 left-0 right-0 z-40 w-full h-16 bg-white/70 dark:bg-[#0b0f19]/70 backdrop-blur-md border-b border-gray-200/60 dark:border-slate-800/80 transition-all">
+      <div className="flex items-center justify-between w-full h-full pl-14 pr-4 md:px-6 gap-2">
         
         {/* Lado Esquerdo: Marca Fixa */}
         <div className="flex items-center gap-3 min-w-0 flex-1">
@@ -37,7 +37,7 @@ export default function Header({ token = '', BACKEND_URL = '' }: HeaderProps) {
             <button
               type="button"
               onClick={() => {}}
-              className="relative p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-slate-800 text-gray-700 dark:text-gray-200 transition-all flex items-center justify-center cursor-pointer"
+              className="relative p-2 rounded-lg hover:bg-gray-100/60 dark:hover:bg-slate-800/60 text-gray-700 dark:text-gray-200 transition-all flex items-center justify-center cursor-pointer"
             >
               <span className="text-xl">🔔</span>
               <span className="absolute top-0 right-0 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-[9px] font-bold text-white shadow-sm animate-pulse">
