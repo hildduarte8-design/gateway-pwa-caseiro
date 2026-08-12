@@ -41,29 +41,22 @@ export default function Header({ token = '', BACKEND_URL = '' }: HeaderProps) {
         tipo: 'update',
         acaoTexto: 'Atualizar Agora',
         onAcao: () => {
-          // 1. Limpa a notificação local na hora
           removerNotificacao('pwa-update')
 
           if ('serviceWorker' in navigator) {
+            let reloading = false
+
+            // Quando o novo Service Worker assumir o controle, recarrega a página uma única vez
+            navigator.serviceWorker.addEventListener('controllerchange', () => {
+              if (!reloading) {
+                reloading = true
+                window.location.reload()
+              }
+            })
+
             navigator.serviceWorker.getRegistration().then((reg) => {
               if (reg && reg.waiting) {
-                let refreshing = false
-
-                const handleReload = () => {
-                  if (!refreshing) {
-                    refreshing = true
-                    window.location.reload()
-                  }
-                }
-
-                navigator.serviceWorker.addEventListener('controllerchange', handleReload)
-
-                // Envia ordem de ativação para o Service Worker
                 reg.waiting.postMessage({ type: 'SKIP_WAITING' })
-                reg.waiting.postMessage('SKIP_WAITING')
-
-                // Fallback: se em 800ms o controllerchange não responder, força o reload
-                setTimeout(handleReload, 800)
               } else {
                 window.location.reload()
               }
@@ -84,7 +77,7 @@ export default function Header({ token = '', BACKEND_URL = '' }: HeaderProps) {
     return () => window.removeEventListener('sw-atualizacao-disponivel', handleAtualizacao)
   }, [])
 
-  // Fecha o menu de notificações ao clicar fora dele
+  // Fecha o menu de notificações ao clicar em qualquer lugar fora dele
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
