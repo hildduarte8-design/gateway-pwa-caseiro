@@ -4,7 +4,7 @@ import Sidebar from '../components/Sidebar'
 import Header from '../components/Header'
 import DashboardPage from '../pages/DashboardPage'
 import AdminPage from '../pages/AdminPage'
-import ConfiguracoesPage Pavge from '../pages/ConfiguracoesPage'
+import ConfiguracoesPage from '../pages/ConfiguracoesPage'
 
 interface AppLayoutProps {
   usuario: Usuario
@@ -15,10 +15,10 @@ interface AppLayoutProps {
 export default function AppLayout({ usuario, onLogout, onAtualizarUsuario }: AppLayoutProps) {
   return (
     <div className="relative h-dvh w-full overflow-hidden bg-white dark:bg-slate-900 overscroll-none">
-      {/* 1. HEADER FIXO (z-40): Fica no topo de tudo, exibindo o sino e status sem cortes */}
+      {/* 1. HEADER FIXO (z-40) */}
       <Header />
 
-      {/* 2. MÁSCARA DA BARRA DE ROLAGEM (z-35): Fica ATRÁS do Header, mas FRENTE do conteúdo principal */}
+      {/* 2. MÁSCARA DA BARRA DE ROLAGEM (z-35): Fica ATRÁS do Header */}
       <div className="fixed top-0 right-0 w-6 h-16 z-35 bg-white dark:bg-slate-900 pointer-events-none transition-colors" />
 
       {/* 3. ÁREA DE CONTEÚDO PRINCIPAL */}
