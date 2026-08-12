@@ -18,8 +18,8 @@ export default function AppLayout({ usuario, onLogout, onAtualizarUsuario }: App
       {/* HEADER FIXO SOBREPOSTO */}
       <Header />
 
-      {/* MÁSCARA SÓLIDA: Oculta apenas o topo da barra de rolagem (z-50) */}
-      <div className="fixed top-0 right-0 w-3.5 h-16 z-50 bg-white dark:bg-slate-900 pointer-events-none" />
+      {/* MÁSCARA SÓLIDA (Cobre 40px no canto superior direito) */}
+      <div className="fixed top-0 right-0 w-10 h-16 z-50 bg-white dark:bg-slate-900 pointer-events-none transition-colors" />
 
       {/* ÁREA DE CONTEÚDO */}
       <div className="relative flex h-full w-full overflow-hidden">
