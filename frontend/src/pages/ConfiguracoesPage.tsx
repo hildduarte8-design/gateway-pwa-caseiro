@@ -12,19 +12,19 @@ export default function ConfiguracoesPage({ usuario, onAtualizarUsuario }: Confi
   const [abaAtiva, setAbaAtiva] = useState<'perfil' | 'personalizacao'>('perfil')
 
   return (
-    <div className="max-w-7xl mx-auto space-y-6 pb-12 w-full">
-      {/* Cabeçalho e Seletor de Abas */}
+    <div className="space-y-6">
+      {/* 1. TOPO DA PÁGINA (Idêntico ao TabAnalytics) */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h2 className="text-xl sm:text-2xl font-extrabold text-gray-900 dark:text-white tracking-tight flex items-center gap-2">
             ⚙️ Configurações e Preferências
           </h2>
-          <p className="text-xs sm:text-sm font-medium text-gray-500 dark:text-gray-400 mt-0.5">
+          <p className="text-xs sm:text-sm font-medium text-gray-500 dark:text-gray-400 mt-1">
             Gerencie suas informações de perfil e a identidade visual global da organização.
           </p>
         </div>
 
-        {/* Seletor de Abas (Segmented Control Premium) */}
+        {/* Seletor de Abas (Direita) */}
         <div className="flex bg-gray-200/70 dark:bg-slate-800/80 p-1 rounded-2xl gap-1 w-full sm:w-auto backdrop-blur-md border border-gray-200/60 dark:border-slate-700/60 shadow-xs shrink-0 overflow-x-auto">
           <button
             type="button"
@@ -52,7 +52,7 @@ export default function ConfiguracoesPage({ usuario, onAtualizarUsuario }: Confi
         </div>
       </div>
 
-      {/* Conteúdo Dinâmico das Abas */}
+      {/* 2. CONTEÚDO DAS ABAS */}
       <div className="transition-all duration-200">
         {abaAtiva === 'perfil' ? (
           <TabPerfil usuario={usuario} onAtualizarUsuario={onAtualizarUsuario} />
@@ -62,4 +62,5 @@ export default function ConfiguracoesPage({ usuario, onAtualizarUsuario }: Confi
       </div>
     </div>
   )
+}  )
 }
