@@ -12,36 +12,39 @@ export default function ConfiguracoesPage({ usuario, onAtualizarUsuario }: Confi
   const [abaAtiva, setAbaAtiva] = useState<'perfil' | 'personalizacao'>('perfil')
 
   return (
-    <div className="p-4 md:p-8 max-w-7xl mx-auto w-full space-y-6 pb-20">
-      {/* Cabeçalho com Título na esquerda e Seletor de Abas na direita */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-gray-200/80 dark:border-slate-800 pb-4">
-        <div className="space-y-1">
-          <h2 className="text-xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
+    <div className="flex flex-col gap-6">
+      {/* Cabeçalho e Seletor de Abas */}
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div>
+          <h2 className="text-xl sm:text-2xl font-extrabold text-gray-900 dark:text-white tracking-tight flex items-center gap-2">
             ⚙️ Configurações e Preferências
           </h2>
-          <p className="text-sm text-gray-500 dark:text-gray-400">
+          <p className="text-xs sm:text-sm font-medium text-gray-500 dark:text-gray-400 mt-0.5">
             Gerencie suas informações de perfil e a identidade visual global da organização.
           </p>
         </div>
 
-        {/* Toolbar / Seletor de Abas (Alinhado à direita) */}
-        <div className="flex bg-gray-100 dark:bg-slate-800 p-1 rounded-xl border border-gray-200 dark:border-slate-700 w-full sm:w-fit overflow-x-auto shrink-0">
+        {/* Seletor de Abas (Segmented Control Premium) */}
+        <div className="flex bg-gray-200/70 dark:bg-slate-800/80 p-1 rounded-2xl gap-1 w-full sm:w-auto backdrop-blur-md border border-gray-200/60 dark:border-slate-700/60 shadow-xs shrink-0 overflow-x-auto">
           <button
+            type="button"
             onClick={() => setAbaAtiva('perfil')}
-            className={`flex-1 sm:flex-none px-5 py-2 rounded-lg text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
+            className={`flex-1 sm:flex-none px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition-all duration-200 cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 whitespace-nowrap ${
               abaAtiva === 'perfil'
-                ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-400 shadow-sm border border-gray-200 dark:border-slate-600'
-                : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 border border-transparent'
+                ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-400 shadow-xs'
+                : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'
             }`}
           >
             👤 Meu Perfil
           </button>
+
           <button
+            type="button"
             onClick={() => setAbaAtiva('personalizacao')}
-            className={`flex-1 sm:flex-none px-5 py-2 rounded-lg text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
+            className={`flex-1 sm:flex-none px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition-all duration-200 cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 whitespace-nowrap ${
               abaAtiva === 'personalizacao'
-                ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-400 shadow-sm border border-gray-200 dark:border-slate-600'
-                : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 border border-transparent'
+                ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-400 shadow-xs'
+                : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'
             }`}
           >
             🎨 Personalização da Marca
@@ -49,12 +52,14 @@ export default function ConfiguracoesPage({ usuario, onAtualizarUsuario }: Confi
         </div>
       </div>
 
-      {/* Renderização Condicional da Aba Ativa */}
-      {abaAtiva === 'perfil' ? (
-        <TabPerfil usuario={usuario} onAtualizarUsuario={onAtualizarUsuario} />
-      ) : (
-        <TabPersonalizacao />
-      )}
+      {/* Conteúdo Dinâmico das Abas */}
+      <div className="transition-all duration-200">
+        {abaAtiva === 'perfil' ? (
+          <TabPerfil usuario={usuario} onAtualizarUsuario={onAtualizarUsuario} />
+        ) : (
+          <TabPersonalizacao />
+        )}
+      </div>
     </div>
   )
 }
