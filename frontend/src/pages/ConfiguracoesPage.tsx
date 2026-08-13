@@ -13,7 +13,7 @@ export default function ConfiguracoesPage({ usuario, onAtualizarUsuario }: Confi
 
   return (
     <div className="space-y-6">
-      {/* 1. TOPO DA PÁGINA (Alinhamento idêntico ao TabAnalytics) */}
+      {/* 1. TOPO DA PÁGINA */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h2 className="text-xl sm:text-2xl font-extrabold text-gray-900 dark:text-white tracking-tight flex items-center gap-2">
@@ -24,7 +24,7 @@ export default function ConfiguracoesPage({ usuario, onAtualizarUsuario }: Confi
           </p>
         </div>
 
-        {/* Seletor de Abas (Alinhado à direita como os botões do Analytics) */}
+        {/* Seletor de Abas */}
         <div className="flex bg-gray-200/70 dark:bg-slate-800/80 p-1 rounded-2xl gap-1 w-full sm:w-auto backdrop-blur-md border border-gray-200/60 dark:border-slate-700/60 shadow-xs shrink-0 overflow-x-auto">
           <button
             type="button"
@@ -62,4 +62,4 @@ export default function ConfiguracoesPage({ usuario, onAtualizarUsuario }: Confi
       </div>
     </div>
   )
-}}
+}
