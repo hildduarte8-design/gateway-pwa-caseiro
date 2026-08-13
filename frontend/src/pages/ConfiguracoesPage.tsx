@@ -12,7 +12,7 @@ export default function ConfiguracoesPage({ usuario, onAtualizarUsuario }: Confi
   const [abaAtiva, setAbaAtiva] = useState<'perfil' | 'personalizacao'>('perfil')
 
   return (
-    <div className="max-w-7xl mx-auto space-y-6 pb-12">
+    <div className="max-w-7xl mx-auto space-y-6 pb-12 w-full">
       {/* Cabeçalho e Seletor de Abas */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
