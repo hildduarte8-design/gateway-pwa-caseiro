@@ -15,22 +15,23 @@ export default function ClientePaginaSuporte({ usuario }: ClientePaginaSuportePr
   }
 
   return (
-    <div className="bg-white dark:bg-slate-900 rounded-lg p-8 shadow-sm border border-gray-100 dark:border-slate-800 text-center max-w-lg mx-auto transition-colors">
-      <div className="text-6xl mb-4">🎧</div>
-      
-      <h2 className="text-2xl font-bold text-gray-800 dark:text-white mb-4 transition-colors">
+    <div className="bg-white/80 dark:bg-[#0b0f19]/80 backdrop-blur-md rounded-2xl p-6 sm:p-10 border border-gray-200/60 dark:border-slate-800/80 shadow-xs text-center max-w-lg mx-auto transition-all">
+      <div className="text-5xl sm:text-6xl mb-4 leading-none">🎧</div>
+
+      <h2 className="text-xl sm:text-2xl font-extrabold text-gray-900 dark:text-white tracking-tight mb-3 transition-colors">
         Precisa de Ajuda?
       </h2>
-      
-      <p className="text-gray-600 dark:text-gray-400 mb-8 transition-colors">
+
+      <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 font-medium mb-8 leading-relaxed transition-colors">
         Nossa equipe está pronta para te atender. Clique no botão abaixo para falar diretamente com o suporte financeiro via WhatsApp.
       </p>
-      
+
       <button
+        type="button"
         onClick={handleAbrirSuporte}
-        className="w-full bg-green-500 hover:bg-green-600 text-white font-bold py-3 px-4 rounded-lg flex items-center justify-center gap-2 transition shadow-md"
+        className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm py-3.5 px-4 rounded-xl flex items-center justify-center gap-2 transition-all shadow-sm shadow-emerald-600/30 cursor-pointer active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
       >
-        <span className="text-xl">📱</span> Chamar no WhatsApp
+        <span className="text-lg leading-none">💬</span> Chamar no WhatsApp
       </button>
     </div>
   )
