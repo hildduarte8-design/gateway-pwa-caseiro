@@ -12,6 +12,7 @@ interface MenuAcoesClienteProps {
   onRemover: () => void
   onReativarAssinatura: () => void
   onReenviarAcesso: () => void
+  onVerHistorico?: () => void // 🟢 Nova prop para chamar o modal
 }
 
 const BACKEND_URL = import.meta.env.VITE_API_URL || 'http://localhost:3333'
@@ -28,6 +29,7 @@ export default function MenuAcoesCliente({
   onRemover,
   onReativarAssinatura,
   onReenviarAcesso,
+  onVerHistorico,
 }: MenuAcoesClienteProps) {
   const [menuAberto, setMenuAberto] = useState(false)
   const [abrirPraCima, setAbrirPraCima] = useState(false)
@@ -112,6 +114,13 @@ export default function MenuAcoesCliente({
     onRemover()
   }
 
+  const abrirHistorico = (e: React.MouseEvent) => {
+    e.preventDefault()
+    e.stopPropagation()
+    setMenuAberto(false)
+    if (onVerHistorico) onVerHistorico()
+  }
+
   return (
     <div className="relative inline-block text-left">
       {/* Botão Gatilho (Trigger) */}
@@ -138,6 +147,17 @@ export default function MenuAcoesCliente({
           }`}
         >
           <div className="p-1.5 space-y-1">
+            {/* HISTÓRICO DE COBRANÇAS */}
+            {onVerHistorico && (
+              <button
+                type="button"
+                onClick={abrirHistorico}
+                className="w-full text-left px-3 py-2 text-xs sm:text-sm font-bold text-gray-700 dark:text-gray-200 hover:bg-gray-100/80 dark:hover:bg-slate-800/80 rounded-xl transition-all active:scale-95 cursor-pointer flex items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+              >
+                📜 Histórico de cobranças
+              </button>
+            )}
+
             {/* NOTIFICAR */}
             {statusCliente === 'ativo' && (
               <button
