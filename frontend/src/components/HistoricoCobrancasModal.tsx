@@ -1,18 +1,3 @@
-/**
- * ============================================
- * COMPONENTE: HistoricoCobrancasModal
- * ============================================
- * Modal que mostra o histórico de cobranças de um cliente
- * (pago, pendente, atrasado) dentro do painel admin.
- *
- * USO:
- * <HistoricoCobrancasModal
- *   clienteId={cliente.id}
- *   clienteNome={cliente.nome}
- *   token={token}
- *   onClose={() => setHistoricoCliente(null)}
- * />
- */
 import { useState, useEffect } from 'react'
 
 interface Cobranca {
@@ -34,20 +19,29 @@ interface HistoricoCobrancasModalProps {
 
 const BACKEND_URL = import.meta.env.VITE_API_URL || 'http://localhost:3333'
 
+// Estilização unificada de Badges de Status
 function corDoStatus(status: string) {
-  switch (status) {
+  switch (status?.toUpperCase()) {
     case 'PAGA':
-      return 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300'
+    case 'RECEIVED':
+    case 'CONFIRMED':
+      return 'bg-emerald-100/80 text-emerald-800 border-emerald-200/80 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800/60'
     case 'ATRASADA':
-      return 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300'
+    case 'OVERDUE':
+      return 'bg-rose-100/80 text-rose-800 border-rose-200/80 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800/60'
     case 'CANCELADA':
-      return 'bg-gray-100 text-gray-600 dark:bg-slate-800 dark:text-gray-400'
+      return 'bg-gray-100/80 text-gray-700 border-gray-200/80 dark:bg-slate-800 dark:text-gray-300 dark:border-slate-700'
     default: // PENDENTE
-      return 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300'
+      return 'bg-amber-100/80 text-amber-800 border-amber-200/80 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800/60'
   }
 }
 
-export default function HistoricoCobrancasModal({ clienteId, clienteNome, token, onClose }: HistoricoCobrancasModalProps) {
+export default function HistoricoCobrancasModal({
+  clienteId,
+  clienteNome,
+  token,
+  onClose,
+}: HistoricoCobrancasModalProps) {
   const [cobrancas, setCobrancas] = useState<Cobranca[]>([])
   const [carregando, setCarregando] = useState(true)
   const [erro, setErro] = useState('')
@@ -73,86 +67,112 @@ export default function HistoricoCobrancasModal({ clienteId, clienteNome, token,
     buscar()
   }, [clienteId, token])
 
-  const totalPago = cobrancas.filter(c => c.status === 'PAGA').reduce((soma, c) => soma + Number(c.valor), 0)
-  const totalEmAberto = cobrancas.filter(c => c.status === 'PENDENTE' || c.status === 'ATRASADA').reduce((soma, c) => soma + Number(c.valor), 0)
+  const totalPago = cobrancas
+    .filter((c) => c.status === 'PAGA' || c.status === 'RECEIVED' || c.status === 'CONFIRMED')
+    .reduce((soma, c) => soma + Number(c.valor), 0)
+
+  const totalEmAberto = cobrancas
+    .filter((c) => c.status === 'PENDENTE' || c.status === 'ATRASADA' || c.status === 'OVERDUE')
+    .reduce((soma, c) => soma + Number(c.valor), 0)
 
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-      <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-xl w-full max-w-2xl max-h-[85vh] flex flex-col border border-gray-100 dark:border-slate-800">
+    <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-[70] flex items-center justify-center p-4">
+      <div className="bg-white/95 dark:bg-[#0b0f19]/95 backdrop-blur-md rounded-2xl shadow-2xl border border-gray-200/80 dark:border-slate-800 w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden">
+        
         {/* Cabeçalho */}
-        <div className="flex items-center justify-between p-5 border-b border-gray-100 dark:border-slate-800">
+        <div className="flex items-center justify-between p-5 sm:p-6 border-b border-gray-100 dark:border-slate-800/80">
           <div>
-            <h3 className="text-lg font-bold text-gray-800 dark:text-white">Histórico de Cobranças</h3>
-            <p className="text-sm text-gray-500 dark:text-gray-400">{clienteNome}</p>
+            <h3 className="text-base sm:text-lg font-extrabold text-gray-900 dark:text-white tracking-tight flex items-center gap-2">
+              📜 Histórico de Cobranças
+            </h3>
+            <p className="text-xs sm:text-sm font-medium text-gray-500 dark:text-gray-400 mt-0.5">
+              Cliente: <strong className="text-gray-800 dark:text-gray-200">{clienteNome}</strong>
+            </p>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="text-gray-400 hover:text-gray-700 dark:hover:text-white text-2xl leading-none transition-colors"
+            className="text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 font-bold text-sm p-1 rounded-lg transition-colors cursor-pointer"
             aria-label="Fechar"
+            title="Fechar"
           >
-            ×
+            ✕
           </button>
         </div>
 
-        {/* Resumo rápido */}
+        {/* Resumo Rápido */}
         {!carregando && !erro && cobrancas.length > 0 && (
-          <div className="grid grid-cols-2 gap-3 p-5 pb-0">
-            <div className="bg-green-50 dark:bg-green-900/20 rounded-xl p-3">
-              <p className="text-xs text-green-700 dark:text-green-400 font-semibold">Total Pago</p>
-              <p className="text-lg font-black text-green-700 dark:text-green-400">
-                R$ {totalPago.toFixed(2).replace('.', ',')}
+          <div className="grid grid-cols-2 gap-3.5 p-5 sm:p-6 pb-0">
+            <div className="bg-emerald-50/80 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-900/50 rounded-2xl p-4 shadow-xs">
+              <p className="text-[11px] font-extrabold text-emerald-800 dark:text-emerald-300 uppercase tracking-wider mb-1">
+                Total Pago
+              </p>
+              <p className="text-lg sm:text-2xl font-black text-emerald-600 dark:text-emerald-400 tracking-tight">
+                R$ {totalPago.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
               </p>
             </div>
-            <div className="bg-orange-50 dark:bg-orange-900/20 rounded-xl p-3">
-              <p className="text-xs text-orange-700 dark:text-orange-400 font-semibold">Em Aberto</p>
-              <p className="text-lg font-black text-orange-700 dark:text-orange-400">
-                R$ {totalEmAberto.toFixed(2).replace('.', ',')}
+
+            <div className="bg-amber-50/80 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-900/50 rounded-2xl p-4 shadow-xs">
+              <p className="text-[11px] font-extrabold text-amber-800 dark:text-amber-300 uppercase tracking-wider mb-1">
+                Em Aberto
+              </p>
+              <p className="text-lg sm:text-2xl font-black text-amber-600 dark:text-amber-400 tracking-tight">
+                R$ {totalEmAberto.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
               </p>
             </div>
           </div>
         )}
 
-        {/* Lista */}
-        <div className="p-5 overflow-y-auto flex-1">
+        {/* Lista de Faturas */}
+        <div className="p-5 sm:p-6 overflow-y-auto flex-1 space-y-3">
           {carregando ? (
-            <p className="text-gray-500 text-sm">Carregando...</p>
+            <div className="py-12 text-center text-xs sm:text-sm font-bold text-gray-500 dark:text-gray-400">
+              ⏳ Carregando histórico...
+            </div>
           ) : erro ? (
-            <p className="text-red-600 text-sm">{erro}</p>
+            <div className="p-4 bg-rose-50/80 dark:bg-rose-950/40 border border-rose-200/80 dark:border-rose-900/50 rounded-2xl text-rose-800 dark:text-rose-300 text-xs sm:text-sm font-bold">
+              ⚠️ {erro}
+            </div>
           ) : cobrancas.length === 0 ? (
-            <div className="text-center py-8">
-              <div className="text-4xl mb-2">📭</div>
-              <p className="text-gray-500 dark:text-gray-400 text-sm">Nenhuma cobrança encontrada para este cliente ainda.</p>
+            <div className="text-center py-10 space-y-2">
+              <div className="text-3xl sm:text-4xl">📭</div>
+              <p className="text-gray-500 dark:text-gray-400 text-xs sm:text-sm font-medium">
+                Nenhuma cobrança encontrada para este cliente ainda.
+              </p>
             </div>
           ) : (
-            <div className="space-y-2">
+            <div className="space-y-2.5">
               {cobrancas.map((c) => (
                 <div
                   key={c.id}
-                  className="flex items-center justify-between border border-gray-100 dark:border-slate-800 rounded-lg p-3"
+                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-gray-50/60 dark:bg-slate-900/60 border border-gray-200/80 dark:border-slate-800 rounded-xl p-3.5 hover:bg-gray-100/50 dark:hover:bg-slate-800/40 transition-all"
                 >
                   <div>
-                    <p className="text-sm font-semibold text-gray-800 dark:text-white">
+                    <p className="text-xs sm:text-sm font-extrabold text-gray-900 dark:text-white">
                       {c.descricao || 'Mensalidade'}
                     </p>
-                    <p className="text-xs text-gray-500 dark:text-gray-400">
-                      Vencimento: {new Date(c.vencimento).toLocaleDateString('pt-BR')}
+                    <p className="text-[11px] font-medium text-gray-500 dark:text-gray-400 mt-0.5">
+                      Vencimento: {new Date(c.vencimento).toLocaleDateString('pt-BR', { timeZone: 'UTC' })}
                     </p>
                   </div>
-                  <div className="flex items-center gap-3">
-                    <span className="text-sm font-bold text-gray-700 dark:text-gray-200">
-                      R$ {Number(c.valor).toFixed(2).replace('.', ',')}
+
+                  <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
+                    <span className="text-xs sm:text-sm font-black text-gray-900 dark:text-white">
+                      R$ {Number(c.valor).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                     </span>
-                    <span className={`px-2 py-0.5 rounded text-xs font-bold ${corDoStatus(c.status)}`}>
+
+                    <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase border ${corDoStatus(c.status)}`}>
                       {c.status}
                     </span>
+
                     {c.checkoutUrl && (
                       <a
                         href={c.checkoutUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline"
+                        className="text-xs font-extrabold text-indigo-600 dark:text-indigo-400 hover:underline active:scale-95 transition-all"
                       >
-                        Ver link
+                        Ver link 🔗
                       </a>
                     )}
                   </div>
@@ -161,6 +181,18 @@ export default function HistoricoCobrancasModal({ clienteId, clienteNome, token,
             </div>
           )}
         </div>
+
+        {/* Rodapé */}
+        <div className="p-4 bg-slate-50/50 dark:bg-slate-900/50 border-t border-gray-100 dark:border-slate-800/80 flex justify-end">
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold text-gray-700 dark:text-gray-300 bg-gray-100 hover:bg-gray-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition-all active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-400"
+          >
+            Fechar
+          </button>
+        </div>
+
       </div>
     </div>
   )
