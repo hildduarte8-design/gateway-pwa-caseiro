@@ -191,7 +191,21 @@ export const TabServicos: React.FC<TabServicosProps> = ({ token, onMensagem, BAC
     setPaginaAtual(1)
   }, [filtroBusca, itensPorPagina])
 
-  const precisaPaginacao = servicos.length > 10
+  const precisaPaginacao = servicosFiltrados.length > 10
+
+  // Helper para preparar o campo de texto do preço na edição
+  const iniciarEdicao = (servico: Servico) => {
+    setEditando(servico.id)
+    const precoFormatado = Number(servico.preco || 0).toLocaleString('pt-BR', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    })
+    setFormServico({
+      nome: servico.nome,
+      preco: precoFormatado,
+      descricao: servico.descricao || '',
+    })
+  }
 
   return (
     <div className="space-y-6">
@@ -331,9 +345,7 @@ export const TabServicos: React.FC<TabServicosProps> = ({ token, onMensagem, BAC
         </div>
       )}
 
-      {/* ========================================================= */}
-      {/* 📱 TABELA MUTANTE: CARDS NO MOBILE / TABELA NO DESKTOP    */}
-      {/* ========================================================= */}
+      {/* 📱 TABELA MUTANTE: CARDS NO MOBILE / TABELA NO DESKTOP */}
       {!mostrarFormNovoServico && (
         <div>
           {carregando ? (
@@ -352,7 +364,7 @@ export const TabServicos: React.FC<TabServicosProps> = ({ token, onMensagem, BAC
             </div>
           ) : (
             <>
-              {/* 📱 VISÃO MOBILE: Cards Empilhados Padronizados */}
+              {/* VISÃO MOBILE: Cards Empilhados Padronizados */}
               <div className="grid grid-cols-1 gap-3 md:hidden">
                 {servicosPaginados.map((servico) => (
                   <div
@@ -435,14 +447,7 @@ export const TabServicos: React.FC<TabServicosProps> = ({ token, onMensagem, BAC
                           </button>
                           <button
                             type="button"
-                            onClick={() => {
-                              setEditando(servico.id)
-                              setFormServico({
-                                nome: servico.nome,
-                                preco: formatarValor(servico.preco.toString()),
-                                descricao: servico.descricao || '',
-                              })
-                            }}
+                            onClick={() => iniciarEdicao(servico)}
                             className="py-2 px-2 bg-amber-50/80 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 rounded-xl text-xs font-bold hover:bg-amber-100 transition-all active:scale-95 cursor-pointer flex items-center justify-center gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
                           >
                             ✏️ Editar
@@ -474,7 +479,7 @@ export const TabServicos: React.FC<TabServicosProps> = ({ token, onMensagem, BAC
                 ))}
               </div>
 
-              {/* 💻 VISÃO DESKTOP: Tabela Clássica Limpa */}
+              {/* VISÃO DESKTOP: Tabela Clássica Limpa */}
               <div className="hidden md:block bg-white/80 dark:bg-[#0b0f19]/80 backdrop-blur-md border border-gray-200/60 dark:border-slate-800/80 rounded-2xl overflow-hidden shadow-xs">
                 <table className="w-full text-left border-collapse">
                   <thead>
@@ -579,14 +584,7 @@ export const TabServicos: React.FC<TabServicosProps> = ({ token, onMensagem, BAC
                                   </button>
                                   <button
                                     type="button"
-                                    onClick={() => {
-                                      setEditando(servico.id)
-                                      setFormServico({
-                                        nome: servico.nome,
-                                        preco: formatarValor(servico.preco.toString()),
-                                        descricao: servico.descricao || '',
-                                      })
-                                    }}
+                                    onClick={() => iniciarEdicao(servico)}
                                     className="px-3 py-1.5 text-xs font-extrabold bg-amber-50/80 text-amber-800 rounded-xl hover:bg-amber-100 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200/80 dark:border-amber-900/50 transition-all active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
                                   >
                                     ✏️ Editar
