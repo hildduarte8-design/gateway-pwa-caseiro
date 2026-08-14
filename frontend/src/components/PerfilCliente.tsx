@@ -1,91 +1,94 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react'
 
 interface Cliente {
-  id: number;
-  nome: string;
-  email: string | null;
-  telefone: string;
-  cpfCnpj?: string | null;
-  cpf_cnpj?: string | null;
-  diaVencimento?: number | null;
-  dia_vencimento?: number | null;
-  servicoContratado?: string | null;
-  servico_contratado?: string | null;
-  valorMensalidade?: number | string | null;
-  valor_mensalidade?: number | string | null;
-  criado_em?: string;
-  deletado_em?: string | null;
-  asaasCustomerId?: string | null;
+  id: number
+  nome: string
+  email: string | null
+  telefone: string
+  cpfCnpj?: string | null
+  cpf_cnpj?: string | null
+  diaVencimento?: number | null
+  dia_vencimento?: number | null
+  servicoContratado?: string | null
+  servico_contratado?: string | null
+  valorMensalidade?: number | string | null
+  valor_mensalidade?: number | string | null
+  criado_em?: string
+  deletado_em?: string | null
+  asaasCustomerId?: string | null
 }
 
 interface PerfilClienteProps {
-  cliente: Cliente;
-  onVoltar: () => void;
-  token: string;
-  BACKEND_URL: string;
+  cliente: Cliente
+  onVoltar: () => void
+  token: string
+  BACKEND_URL: string
 }
 
-// ✅ 1. NOVA FUNÇÃO DE MÁSCARA (PADRÃO BANCÁRIO)
+// Máscara de segurança para CPF / CNPJ
 const mascararCPFouCNPJ = (valor: string): string => {
-  if (!valor) return '';
-  const limpo = valor.replace(/\D/g, '');
-  
-  // Padrão CPF (11 dígitos): ***.456.789-**
-  if (limpo.length === 11) {
-    return `***.${limpo.substring(3, 6)}.${limpo.substring(6, 9)}-**`;
-  }
-  
-  // Padrão CNPJ (14 dígitos): **.***.789/0001-**
-  if (limpo.length === 14) {
-    return `**.***.${limpo.substring(5, 8)}/${limpo.substring(8, 12)}-**`;
-  }
-  
-  return '***.***.***-**'; // Fallback genérico de segurança
-};
+  if (!valor) return ''
+  const limpo = valor.replace(/\D/g, '')
 
-export const PerfilCliente: React.FC<PerfilClienteProps> = ({ cliente, onVoltar, token, BACKEND_URL }) => {
-  const [faturas, setFaturas] = useState<any[]>([]);
-  const [carregandoFaturas, setCarregandoFaturas] = useState(true);
-  const [revelarCPF, setRevelarCPF] = useState(false);
-  const [timeoutRevelarCPF, setTimeoutRevelarCPF] = useState<number | null>(null);
+  if (limpo.length === 11) {
+    return `***.${limpo.substring(3, 6)}.${limpo.substring(6, 9)}-**`
+  }
+
+  if (limpo.length === 14) {
+    return `**.***.${limpo.substring(5, 8)}/${limpo.substring(8, 12)}-**`
+  }
+
+  return '***.***.***-**'
+}
+
+export const PerfilCliente: React.FC<PerfilClienteProps> = ({
+  cliente,
+  onVoltar,
+  token,
+  BACKEND_URL,
+}) => {
+  const [faturas, setFaturas] = useState<any[]>([])
+  const [carregandoFaturas, setCarregandoFaturas] = useState(true)
+  const [revelarCPF, setRevelarCPF] = useState(false)
+  const [timeoutRevelarCPF, setTimeoutRevelarCPF] = useState<number | null>(null)
 
   useEffect(() => {
     const buscarFaturasAsaas = async () => {
       if (!cliente.asaasCustomerId) {
-        setCarregandoFaturas(false);
-        return;
+        setCarregandoFaturas(false)
+        return
       }
       try {
         const res = await fetch(`${BACKEND_URL}/api/admin/clientes/${cliente.id}/faturas`, {
-          headers: { Authorization: `Bearer ${token}` }
-        });
+          headers: { Authorization: `Bearer ${token}` },
+        })
         if (res.ok) {
-          const data = await res.json();
-          setFaturas(data.data || []);
+          const data = await res.json()
+          setFaturas(data.data || [])
         }
       } catch (err) {
-        console.error('Erro ao buscar faturas:', err);
+        console.error('Erro ao buscar faturas:', err)
       } finally {
-        setCarregandoFaturas(false);
+        setCarregandoFaturas(false)
       }
-    };
-    buscarFaturasAsaas();
-  }, [cliente.id, cliente.asaasCustomerId, token, BACKEND_URL]);
+    }
+    buscarFaturasAsaas()
+  }, [cliente.id, cliente.asaasCustomerId, token, BACKEND_URL])
 
   useEffect(() => {
     return () => {
       if (timeoutRevelarCPF) {
-        clearTimeout(timeoutRevelarCPF);
+        clearTimeout(timeoutRevelarCPF)
       }
-    };
-  }, [timeoutRevelarCPF]);
+    }
+  }, [timeoutRevelarCPF])
 
   const revelarDadosSensiveis = async () => {
     const confirmado = window.confirm(
       '⚠️ Mostrar CPF/CNPJ completo?\n\nEsta ação será registrada em auditoria. O dado será ocultado automaticamente em 30 segundos.'
-    );
+    )
 
-    if (!confirmado) return;
+    if (!confirmado) return
 
     try {
       await fetch(`${BACKEND_URL}/api/admin/clientes/${cliente.id}/registrar-visualizacao-cpf`, {
@@ -95,119 +98,150 @@ export const PerfilCliente: React.FC<PerfilClienteProps> = ({ cliente, onVoltar,
           Authorization: `Bearer ${token}`,
         },
       }).catch(() => {
-        console.error('Aviso: Não foi possível registrar em auditoria');
-      });
+        console.error('Aviso: Não foi possível registrar em auditoria')
+      })
     } catch (err) {
-      console.error('Erro ao registrar auditoria:', err);
+      console.error('Erro ao registrar auditoria:', err)
     }
 
-    setRevelarCPF(true);
+    setRevelarCPF(true)
 
     if (timeoutRevelarCPF) {
-      clearTimeout(timeoutRevelarCPF);
+      clearTimeout(timeoutRevelarCPF)
     }
     const novoTimeout = window.setTimeout(() => {
-      setRevelarCPF(false);
-    }, 30000);
-    setTimeoutRevelarCPF(novoTimeout);
-  };
+      setRevelarCPF(false)
+    }, 30000)
+    setTimeoutRevelarCPF(novoTimeout)
+  }
 
   const ocultarManualmente = () => {
-    setRevelarCPF(false);
-    if (timeoutRevelarCPF) clearTimeout(timeoutRevelarCPF);
-  };
+    setRevelarCPF(false)
+    if (timeoutRevelarCPF) clearTimeout(timeoutRevelarCPF)
+  }
 
-  const dataEntrada = cliente.criado_em ? new Date(cliente.criado_em).toLocaleDateString('pt-BR') : '—';
-  const servicoNome = cliente.servicoContratado || cliente.servico_contratado || 'Personalizado';
-  const vencimento = cliente.diaVencimento || cliente.dia_vencimento || '—';
-  const valor = Number(cliente.valorMensalidade || cliente.valor_mensalidade || 0);
-  const estaAtivo = !cliente.deletado_em;
-  const cpfCnpjValor = cliente.cpfCnpj || cliente.cpf_cnpj;
+  const dataEntrada = cliente.criado_em ? new Date(cliente.criado_em).toLocaleDateString('pt-BR') : '—'
+  const servicoNome = cliente.servicoContratado || cliente.servico_contratado || 'Personalizado'
+  const vencimento = cliente.diaVencimento || cliente.dia_vencimento || '—'
+  const valor = Number(cliente.valorMensalidade || cliente.valor_mensalidade || 0)
+  const estaAtivo = !cliente.deletado_em
+  const cpfCnpjValor = cliente.cpfCnpj || cliente.cpf_cnpj
 
-  const faturasPagas = faturas.filter(f => f.status === 'RECEIVED' || f.status === 'CONFIRMED');
-  const totalPagoLTV = faturasPagas.reduce((acc, f) => acc + (f.value || valor), 0);
+  const faturasPagas = faturas.filter((f) => f.status === 'RECEIVED' || f.status === 'CONFIRMED')
+  const totalPagoLTV = faturasPagas.reduce((acc, f) => acc + (f.value || valor), 0)
 
   return (
-    <div className="space-y-6 pb-12 animate-fade-in">
-      <div className="flex items-center justify-between bg-white dark:bg-slate-800 p-4 rounded-xl shadow-sm border border-gray-200 dark:border-slate-700">
-        <button 
+    <div className="space-y-6 pb-12">
+      {/* 1. Barra de Ações Superior / Voltar */}
+      <div className="flex items-center justify-between bg-white/80 dark:bg-[#0b0f19]/80 backdrop-blur-md p-4 rounded-2xl border border-gray-200/60 dark:border-slate-800/80 shadow-xs">
+        <button
+          type="button"
           onClick={onVoltar}
-          className="flex items-center gap-2 text-indigo-600 dark:text-indigo-400 font-bold hover:text-indigo-800 transition"
+          className="flex items-center gap-2 text-indigo-600 dark:text-indigo-400 font-extrabold text-xs sm:text-sm hover:underline cursor-pointer transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 rounded-lg px-1"
         >
           ⬅️ Voltar para a lista de clientes
         </button>
-        <span className="text-xs font-semibold px-3 py-1 bg-indigo-50 dark:bg-indigo-900/40 text-indigo-600 dark:text-indigo-300 rounded-full">
+        <span className="text-xs font-extrabold px-3 py-1 bg-indigo-50/80 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-800/60 rounded-full">
           Painel de Gestão do Cliente
         </span>
       </div>
 
-      <div className="bg-gradient-to-r from-indigo-900 to-slate-900 text-white rounded-2xl p-6 shadow-lg flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+      {/* 2. Banner de Destaque do Cliente */}
+      <div className="bg-gradient-to-r from-indigo-900 via-slate-900 to-indigo-950 text-white rounded-2xl p-6 shadow-xs border border-indigo-900/50 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-          <h2 className="text-3xl font-extrabold tracking-tight">{cliente.nome}</h2>
-          <p className="text-indigo-200 mt-1 text-sm md:text-base">
-            📧 {cliente.email || 'Sem e-mail cadastrado'} | 📞 {cliente.telefone || 'Não informado'}
+          <h2 className="text-2xl sm:text-3xl font-black tracking-tight">{cliente.nome}</h2>
+          <p className="text-indigo-200/90 font-medium mt-1 text-xs sm:text-sm flex flex-wrap items-center gap-3">
+            <span>📧 {cliente.email || 'Sem e-mail cadastrado'}</span>
+            <span className="hidden sm:inline">•</span>
+            <span>📞 {cliente.telefone || 'Não informado'}</span>
           </p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 shrink-0">
           {estaAtivo ? (
-            <span className="bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 px-4 py-2 rounded-xl font-bold text-sm flex items-center gap-2 shadow-sm">
+            <span className="bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 px-3.5 py-1.5 rounded-xl font-extrabold text-xs sm:text-sm flex items-center gap-2 shadow-xs">
               🟢 Cliente Ativo
             </span>
           ) : (
-            <span className="bg-red-500/20 border border-red-400/30 text-red-300 px-4 py-2 rounded-xl font-bold text-sm flex items-center gap-2 shadow-sm">
+            <span className="bg-rose-500/20 border border-rose-400/30 text-rose-300 px-3.5 py-1.5 rounded-xl font-extrabold text-xs sm:text-sm flex items-center gap-2 shadow-xs">
               🔴 Cliente Inativo
             </span>
           )}
         </div>
       </div>
 
+      {/* 3. Grid de KPIs / Métricas Rápidas */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white dark:bg-slate-800 p-5 rounded-xl shadow-sm border border-gray-200 dark:border-slate-700">
-          <p className="text-xs font-bold uppercase tracking-wider text-gray-400 mb-1">🗓️ Cliente Desde</p>
-          <p className="text-2xl font-bold text-gray-900 dark:text-white">{dataEntrada}</p>
+        <div className="bg-white/80 dark:bg-[#0b0f19]/80 backdrop-blur-md p-5 rounded-2xl shadow-xs border border-gray-200/60 dark:border-slate-800/80 transition-all hover:border-indigo-500/30">
+          <p className="text-[11px] font-extrabold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1">
+            🗓️ Cliente Desde
+          </p>
+          <p className="text-xl sm:text-2xl font-black text-gray-900 dark:text-white tracking-tight">
+            {dataEntrada}
+          </p>
         </div>
-        <div className="bg-white dark:bg-slate-800 p-5 rounded-xl shadow-sm border border-gray-200 dark:border-slate-700">
-          <p className="text-xs font-bold uppercase tracking-wider text-gray-400 mb-1">📦 Serviço Ativo</p>
-          <p className="text-2xl font-bold text-gray-900 dark:text-white truncate">{servicoNome}</p>
-          <p className="text-xs text-indigo-600 dark:text-indigo-400 font-semibold mt-1">R$ {valor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })} / mês</p>
+
+        <div className="bg-white/80 dark:bg-[#0b0f19]/80 backdrop-blur-md p-5 rounded-2xl shadow-xs border border-gray-200/60 dark:border-slate-800/80 transition-all hover:border-indigo-500/30">
+          <p className="text-[11px] font-extrabold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1">
+            📦 Serviço Ativo
+          </p>
+          <p className="text-xl sm:text-2xl font-black text-gray-900 dark:text-white tracking-tight truncate">
+            {servicoNome}
+          </p>
+          <p className="text-xs text-indigo-600 dark:text-indigo-400 font-extrabold mt-1">
+            R$ {valor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })} / mês
+          </p>
         </div>
-        <div className="bg-white dark:bg-slate-800 p-5 rounded-xl shadow-sm border border-gray-200 dark:border-slate-700">
-          <p className="text-xs font-bold uppercase tracking-wider text-gray-400 mb-1">✅ Faturas Pagas</p>
-          <p className="text-2xl font-bold text-emerald-600 dark:text-emerald-400">{faturasPagas.length} mensalidade(s)</p>
+
+        <div className="bg-white/80 dark:bg-[#0b0f19]/80 backdrop-blur-md p-5 rounded-2xl shadow-xs border border-gray-200/60 dark:border-slate-800/80 transition-all hover:border-emerald-500/30">
+          <p className="text-[11px] font-extrabold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1">
+            ✅ Faturas Pagas
+          </p>
+          <p className="text-xl sm:text-2xl font-black text-emerald-600 dark:text-emerald-400 tracking-tight">
+            {faturasPagas.length} mensalidade(s)
+          </p>
         </div>
-        <div className="bg-white dark:bg-slate-800 p-5 rounded-xl shadow-sm border border-gray-200 dark:border-slate-700">
-          <p className="text-xs font-bold uppercase tracking-wider text-gray-400 mb-1">💰 LTV (Total Gerado)</p>
-          <p className="text-2xl font-bold text-indigo-600 dark:text-indigo-400">
+
+        <div className="bg-white/80 dark:bg-[#0b0f19]/80 backdrop-blur-md p-5 rounded-2xl shadow-xs border border-gray-200/60 dark:border-slate-800/80 transition-all hover:border-indigo-500/30">
+          <p className="text-[11px] font-extrabold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1">
+            💰 LTV (Total Gerado)
+          </p>
+          <p className="text-xl sm:text-2xl font-black text-indigo-600 dark:text-indigo-400 tracking-tight">
             R$ {totalPagoLTV.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
           </p>
         </div>
       </div>
 
+      {/* 4. Detalhes Cadastrais e Histórico de Faturas */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="bg-white dark:bg-slate-800 p-6 rounded-xl shadow-sm border border-gray-200 dark:border-slate-700 space-y-4 lg:col-span-1">
-          <h3 className="text-lg font-bold text-gray-900 dark:text-white border-b border-gray-100 dark:border-slate-700 pb-3">
+        {/* Dados Cadastrais */}
+        <div className="bg-white/80 dark:bg-[#0b0f19]/80 backdrop-blur-md p-6 rounded-2xl shadow-xs border border-gray-200/60 dark:border-slate-800/80 space-y-5 lg:col-span-1">
+          <h3 className="text-base sm:text-lg font-extrabold text-gray-900 dark:text-white border-b border-gray-100 dark:border-slate-800/80 pb-3 tracking-tight">
             📋 Dados Cadastrais
           </h3>
-          
-          <div className="space-y-4 text-sm">
-            {/* ✅ 2. A NOVA UI DO CPF/CNPJ COM BOTÃO DE OCULTAR */}
+
+          <div className="space-y-4 text-xs sm:text-sm">
+            {/* CPF/CNPJ com revelador e auditoria */}
             <div>
-              <span className="block text-gray-400 text-xs font-semibold mb-1">CPF / CNPJ</span>
-              <div className="flex items-center gap-3">
-                <span className="font-mono font-medium text-gray-800 dark:text-gray-200 text-base">
-                  {revelarCPF 
-                    ? (cpfCnpjValor || 'Não informado')
-                    : (cpfCnpjValor ? mascararCPFouCNPJ(cpfCnpjValor) : 'Não informado')
-                  }
+              <span className="block text-gray-400 dark:text-gray-500 text-[11px] font-extrabold uppercase tracking-wider mb-1">
+                CPF / CNPJ
+              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-mono font-bold text-gray-800 dark:text-gray-200 text-sm sm:text-base">
+                  {revelarCPF
+                    ? cpfCnpjValor || 'Não informado'
+                    : cpfCnpjValor
+                    ? mascararCPFouCNPJ(cpfCnpjValor)
+                    : 'Não informado'}
                 </span>
-                
+
                 {cpfCnpjValor && (
                   <button
+                    type="button"
                     onClick={revelarCPF ? ocultarManualmente : revelarDadosSensiveis}
-                    className={`text-xs px-3 py-1.5 rounded-lg flex items-center gap-1.5 font-semibold transition-colors ${
+                    className={`text-xs px-3 py-1.5 rounded-xl flex items-center gap-1.5 font-extrabold transition-all active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
                       revelarCPF
-                        ? 'bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400 hover:bg-amber-200'
-                        : 'bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-100'
+                        ? 'bg-amber-100/80 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/60'
+                        : 'bg-indigo-50/80 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-800/60'
                     }`}
                   >
                     {revelarCPF ? '🔒 Ocultar (auto 30s)' : '👁️ Revelar'}
@@ -217,40 +251,75 @@ export const PerfilCliente: React.FC<PerfilClienteProps> = ({ cliente, onVoltar,
             </div>
 
             <div>
-              <span className="block text-gray-400 text-xs font-semibold">Dia de Vencimento</span>
-              <span className="font-medium text-gray-800 dark:text-gray-200">Todo dia {vencimento}</span>
+              <span className="block text-gray-400 dark:text-gray-500 text-[11px] font-extrabold uppercase tracking-wider mb-0.5">
+                Dia de Vencimento
+              </span>
+              <span className="font-bold text-gray-800 dark:text-gray-200">
+                Todo dia {vencimento}
+              </span>
             </div>
+
             <div>
-              <span className="block text-gray-400 text-xs font-semibold">ID Asaas Customer</span>
-              <span className="font-mono text-xs text-gray-500 truncate block">{cliente.asaasCustomerId || 'Não integrado'}</span>
+              <span className="block text-gray-400 dark:text-gray-500 text-[11px] font-extrabold uppercase tracking-wider mb-0.5">
+                ID Asaas Customer
+              </span>
+              <span className="font-mono text-xs text-gray-500 dark:text-gray-400 truncate block">
+                {cliente.asaasCustomerId || 'Não integrado'}
+              </span>
             </div>
           </div>
         </div>
 
-        <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-gray-200 dark:border-slate-700 overflow-hidden lg:col-span-2 flex flex-col">
-          <div className="p-6 border-b border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-900/50 flex justify-between items-center">
+        {/* Histórico de Faturas Asaas */}
+        <div className="bg-white/80 dark:bg-[#0b0f19]/80 backdrop-blur-md rounded-2xl shadow-xs border border-gray-200/60 dark:border-slate-800/80 overflow-hidden lg:col-span-2 flex flex-col">
+          <div className="p-5 border-b border-gray-100 dark:border-slate-800/80 bg-slate-50/50 dark:bg-slate-900/40 flex justify-between items-center">
             <div>
-              <h3 className="text-lg font-bold text-gray-900 dark:text-white">📄 Histórico de Faturas (Asaas)</h3>
-              <p className="text-xs text-gray-500 mt-0.5">Acompanhe os pagamentos e gere links de cobrança manual.</p>
+              <h3 className="text-base sm:text-lg font-extrabold text-gray-900 dark:text-white tracking-tight">
+                📄 Histórico de Faturas (Asaas)
+              </h3>
+              <p className="text-xs text-gray-500 dark:text-gray-400 font-medium mt-0.5">
+                Acompanhe os pagamentos e status das cobranças geradas.
+              </p>
             </div>
           </div>
 
-          <div className="p-6 flex-1 flex flex-col justify-center items-center">
+          <div className="p-5 flex-1 flex flex-col justify-center items-center">
             {carregandoFaturas ? (
-              <p className="text-sm text-gray-500">⏳ Consultando Asaas...</p>
+              <p className="text-xs sm:text-sm font-bold text-gray-500 dark:text-gray-400">
+                ⏳ Consultando Asaas...
+              </p>
             ) : faturas.length === 0 ? (
               <div className="text-center py-6">
-                <p className="text-gray-500 italic text-sm mb-1">Nenhuma fatura encontrada para este cliente no momento.</p>
-                <p className="text-xs text-gray-400">As cobranças recorrentes geradas no Asaas aparecerão listadas aqui.</p>
+                <p className="text-gray-500 dark:text-gray-400 italic text-xs sm:text-sm font-medium mb-1">
+                  Nenhuma fatura encontrada para este cliente no momento.
+                </p>
+                <p className="text-xs text-gray-400 dark:text-gray-500 font-medium">
+                  As cobranças recorrentes geradas no Asaas aparecerão listadas aqui.
+                </p>
               </div>
             ) : (
               <div className="w-full space-y-2">
                 {faturas.map((fatura, idx) => (
-                  <div key={idx} className="flex justify-between text-sm p-3 bg-gray-50 dark:bg-slate-900/30 rounded-lg border border-gray-100 dark:border-slate-700">
-                    <span className="font-medium text-gray-700 dark:text-gray-300">{fatura.description || 'Cobrança'}</span>
-                    <span className="text-gray-600 dark:text-gray-400">R$ {Number(fatura.value || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>
-                    <span className={`text-xs font-bold ${fatura.status === 'RECEIVED' || fatura.status === 'CONFIRMED' ? 'text-emerald-600 dark:text-emerald-400' : 'text-orange-600 dark:text-orange-400'}`}>
-                      {fatura.status === 'RECEIVED' || fatura.status === 'CONFIRMED' ? '✅ Pago' : '⏳ Pendente'}
+                  <div
+                    key={idx}
+                    className="flex justify-between items-center text-xs sm:text-sm p-3.5 bg-gray-50/60 dark:bg-slate-900/60 rounded-xl border border-gray-200/80 dark:border-slate-800"
+                  >
+                    <span className="font-bold text-gray-800 dark:text-gray-200">
+                      {fatura.description || 'Cobrança'}
+                    </span>
+                    <span className="font-extrabold text-gray-900 dark:text-white">
+                      R$ {Number(fatura.value || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                    </span>
+                    <span
+                      className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-extrabold uppercase border ${
+                        fatura.status === 'RECEIVED' || fatura.status === 'CONFIRMED'
+                          ? 'bg-emerald-100/80 text-emerald-800 border-emerald-200/80 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800/60'
+                          : 'bg-amber-100/80 text-amber-800 border-amber-200/80 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800/60'
+                      }`}
+                    >
+                      {fatura.status === 'RECEIVED' || fatura.status === 'CONFIRMED'
+                        ? '✅ Pago'
+                        : '⏳ Pendente'}
                     </span>
                   </div>
                 ))}
@@ -258,13 +327,17 @@ export const PerfilCliente: React.FC<PerfilClienteProps> = ({ cliente, onVoltar,
             )}
           </div>
         </div>
-
       </div>
 
-      <div className="bg-white dark:bg-slate-800 p-6 rounded-xl shadow-sm border border-gray-200 dark:border-slate-700">
-        <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-2">📝 Anotações e Histórico Interno</h3>
-        <p className="text-sm text-gray-400 italic">Espaço reservado para futuras anotações sobre o cliente (ex: recados, combinações de pagamento, etc).</p>
+      {/* 5. Seção de Anotações Internas */}
+      <div className="bg-white/80 dark:bg-[#0b0f19]/80 backdrop-blur-md p-6 rounded-2xl shadow-xs border border-gray-200/60 dark:border-slate-800/80">
+        <h3 className="text-base sm:text-lg font-extrabold text-gray-900 dark:text-white mb-1 tracking-tight">
+          📝 Anotações e Histórico Interno
+        </h3>
+        <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 font-medium italic">
+          Espaço reservado para futuras anotações sobre o cliente (ex: recados, combinações de pagamento, etc).
+        </p>
       </div>
     </div>
-  );
-};
+  )
+}
