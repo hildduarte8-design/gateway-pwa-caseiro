@@ -12,7 +12,11 @@ export default function ConfiguracoesPage({ usuario, onAtualizarUsuario }: Confi
   const [abaAtiva, setAbaAtiva] = useState<'perfil' | 'personalizacao'>('perfil')
 
   return (
-    <div className="space-y-6">
+    // ✅ FIX: wrapper de padding/max-width que faltava — é isso que dá o
+    // "respiro" nas laterais igual ao TabFinanceiro/AdminPage. Sem isso,
+    // o conteúdo cola direto nas bordas do <main> do AppLayout (que não
+    // tem padding próprio, só pt-16 md:pl-20).
+    <div className="max-w-7xl mx-auto p-4 sm:p-6 lg:p-8 space-y-6">
       {/* 1. TOPO DA PÁGINA (Alinhamento idêntico ao TabFinanceiro) */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
@@ -37,7 +41,6 @@ export default function ConfiguracoesPage({ usuario, onAtualizarUsuario }: Confi
           >
             👤 Meu Perfil
           </button>
-
           <button
             type="button"
             onClick={() => setAbaAtiva('personalizacao')}
