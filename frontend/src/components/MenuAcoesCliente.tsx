@@ -34,7 +34,7 @@ export default function MenuAcoesCliente({
   const botaoRef = useRef<HTMLButtonElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
 
-  // 🔧 QUICK WIN: Detectar posição na tela e abrir menu pra cima se necessário
+  // Detectar posição na tela e abrir menu para cima se estiver perto do rodapé
   useEffect(() => {
     if (!menuAberto || !botaoRef.current) return
 
@@ -43,10 +43,10 @@ export default function MenuAcoesCliente({
 
       const botaoRect = botaoRef.current.getBoundingClientRect()
       const menuAltura = menuRef.current.offsetHeight
-      const espaceAoFundo = window.innerHeight - botaoRect.bottom
-      const espacoNecessario = menuAltura + 20 
+      const espacoAoFundo = window.innerHeight - botaoRect.bottom
+      const espacoNecessario = menuAltura + 20
 
-      const deveAbrirPraCima = espaceAoFundo < espacoNecessario
+      const deveAbrirPraCima = espacoAoFundo < espacoNecessario
       setAbrirPraCima(deveAbrirPraCima)
     })
   }, [menuAberto])
@@ -70,10 +70,10 @@ export default function MenuAcoesCliente({
     return () => document.removeEventListener('click', handleClickFora, true)
   }, [menuAberto])
 
-  // Funções de clique com bloqueio de propagação para não bugar a tela
+  // Reativar cliente via API
   const reativarCliente = async (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
+    e.preventDefault()
+    e.stopPropagation()
     const confirmado = window.confirm(`Tem certeza que deseja reativar "${clienteNome}"?`)
     if (!confirmado) return
     try {
@@ -92,104 +92,105 @@ export default function MenuAcoesCliente({
   }
 
   const abrirModalReenviarAcesso = (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setMenuAberto(false);
-    onReenviarAcesso();
+    e.preventDefault()
+    e.stopPropagation()
+    setMenuAberto(false)
+    onReenviarAcesso()
   }
 
   const ativarModoEdicao = (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setMenuAberto(false);
-    onEditar();
+    e.preventDefault()
+    e.stopPropagation()
+    setMenuAberto(false)
+    onEditar()
   }
 
   const removerClienteConfirmado = (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setMenuAberto(false);
-    onRemover();
+    e.preventDefault()
+    e.stopPropagation()
+    setMenuAberto(false)
+    onRemover()
   }
 
   return (
-    <div className="relative">
+    <div className="relative inline-block text-left">
+      {/* Botão Gatilho (Trigger) */}
       <button
         type="button"
         ref={botaoRef}
         onClick={(e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          setMenuAberto(!menuAberto);
+          e.preventDefault()
+          e.stopPropagation()
+          setMenuAberto(!menuAberto)
         }}
-        className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 text-xl transition-colors"
+        className="p-2 rounded-xl text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white hover:bg-gray-100/80 dark:hover:bg-slate-800/80 transition-all active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
         title="Ações do cliente"
       >
-        ⋮
+        <span className="text-lg leading-none font-bold">⋮</span>
       </button>
 
+      {/* Menu Dropdown Modal com Glassmorphism */}
       {menuAberto && (
         <div
           ref={menuRef}
-          className={`absolute right-0 mt-1 w-56 bg-white dark:bg-slate-800 border-2 border-gray-200 dark:border-slate-700 rounded-lg shadow-lg z-50 overflow-hidden ${
-            abrirPraCima ? 'bottom-full mb-1' : 'top-full mt-1'
+          className={`absolute right-0 w-52 sm:w-56 bg-white/95 dark:bg-[#0b0f19]/95 backdrop-blur-md border border-gray-200/80 dark:border-slate-800 rounded-2xl shadow-xl z-50 overflow-hidden transition-all ${
+            abrirPraCima ? 'bottom-full mb-2' : 'top-full mt-2'
           }`}
         >
-          <div className="p-2 space-y-1">
-            {/* ============ NOTIFICAR ============ */}
+          <div className="p-1.5 space-y-1">
+            {/* NOTIFICAR */}
             {statusCliente === 'ativo' && (
               <button
                 type="button"
                 onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  setMenuAberto(false);
-                  onNotificar();
+                  e.preventDefault()
+                  e.stopPropagation()
+                  setMenuAberto(false)
+                  onNotificar()
                 }}
                 disabled={notificando}
-                className="w-full text-left px-3 py-2 text-sm hover:bg-gray-100 dark:hover:bg-slate-700 rounded transition-colors disabled:opacity-50 text-gray-700 dark:text-gray-300"
+                className="w-full text-left px-3 py-2 text-xs sm:text-sm font-bold text-gray-700 dark:text-gray-200 hover:bg-gray-100/80 dark:hover:bg-slate-800/80 rounded-xl transition-all active:scale-95 disabled:opacity-50 cursor-pointer flex items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
               >
                 {notificando ? '⏳ Enviando...' : '📢 Notificar cliente'}
               </button>
             )}
 
-            {/* ============ EDITAR ============ */}
+            {/* EDITAR */}
             <button
               type="button"
               onClick={ativarModoEdicao}
-              className="w-full text-left px-3 py-2 text-sm hover:bg-gray-100 dark:hover:bg-slate-700 rounded transition-colors text-gray-700 dark:text-gray-300"
+              className="w-full text-left px-3 py-2 text-xs sm:text-sm font-bold text-gray-700 dark:text-gray-200 hover:bg-gray-100/80 dark:hover:bg-slate-800/80 rounded-xl transition-all active:scale-95 cursor-pointer flex items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
             >
               ✏️ Editar cliente
             </button>
 
-           {/* ============ REENVIAR ACESSO ============ */}
-            {/* 🐛 CORRIGIDO: Se não for ativo (null ou pendente), ele mostra */}
+            {/* REENVIAR ACESSO */}
             {statusCliente !== 'ativo' && (
               <button
                 type="button"
                 onClick={abrirModalReenviarAcesso}
-                className="w-full text-left px-3 py-2 text-sm hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded transition-colors text-blue-600 dark:text-blue-400"
+                className="w-full text-left px-3 py-2 text-xs sm:text-sm font-bold text-blue-600 dark:text-blue-400 hover:bg-blue-50/80 dark:hover:bg-blue-950/50 rounded-xl transition-all active:scale-95 cursor-pointer flex items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
               >
                 🔗 Reenviar acesso
               </button>
             )}
 
-            {/* ============ REATIVAR ASSINATURA ============ */}
+            {/* REATIVAR ASSINATURA */}
             {subscription === 'inativa' && (
               <button
                 type="button"
                 onClick={reativarCliente}
-                className="w-full text-left px-3 py-2 text-sm hover:bg-emerald-50 dark:hover:bg-emerald-900/20 rounded transition-colors text-emerald-600 dark:text-emerald-400"
+                className="w-full text-left px-3 py-2 text-xs sm:text-sm font-bold text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50/80 dark:hover:bg-emerald-950/50 rounded-xl transition-all active:scale-95 cursor-pointer flex items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
               >
                 ♻️ Reativar assinatura
               </button>
             )}
 
-            {/* ============ REMOVER ============ */}
+            {/* REMOVER */}
             <button
               type="button"
               onClick={removerClienteConfirmado}
-              className="w-full text-left px-3 py-2 text-sm hover:bg-red-50 dark:hover:bg-red-900/20 rounded transition-colors text-red-600 dark:text-red-400"
+              className="w-full text-left px-3 py-2 text-xs sm:text-sm font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-50/80 dark:hover:bg-rose-950/50 rounded-xl transition-all active:scale-95 cursor-pointer flex items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
             >
               🗑️ Remover cliente
             </button>
