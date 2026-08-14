@@ -685,6 +685,7 @@ export default function TabClientes({ token, onUpdateAnalytics }: TabClientesPro
                                     onRemover={() => removerCliente(cliente.id, cliente.nome)}
                                     onReativarAssinatura={() => buscarDadosIniciais(true)}
                                     onReenviarAcesso={() => handleReenviarAcesso(cliente.id)}
+                                    onVerHistorico={() => setClienteParaHistorico(cliente)}
                                   />
                                 </div>
                               </td>
@@ -732,6 +733,15 @@ export default function TabClientes({ token, onUpdateAnalytics }: TabClientesPro
             </div>
           )}
 
+          {clienteParaHistorico && (
+           <HistoricoCobrancasModal 
+             clienteId="{clienteParaHistorico.id}" 
+             clienteNome="{clienteParaHistorico.nome}" 
+             onClose="{()" 
+             token="{token}"> setClienteParaHistorico(null)}
+            />
+          )}
+             
           {historicoCliente && (
             <HistoricoCobrancasModal
               clienteId={historicoCliente.id}
@@ -740,6 +750,7 @@ export default function TabClientes({ token, onUpdateAnalytics }: TabClientesPro
               onClose={() => setHistoricoCliente(null)}
             />
           )}
+             
           {conviteAberto && (
             <ConviteWhatsAppModal
               nome={conviteAberto.nome}
