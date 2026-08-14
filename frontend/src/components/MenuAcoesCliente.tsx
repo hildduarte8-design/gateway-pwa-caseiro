@@ -1,4 +1,14 @@
 import { useState, useRef, useEffect } from 'react'
+import {
+  MoreVertical,
+  Receipt,
+  Megaphone,
+  Pencil,
+  Link,
+  RotateCcw,
+  Trash2,
+  Loader2,
+} from 'lucide-react'
 
 interface MenuAcoesClienteProps {
   clienteId: number
@@ -12,7 +22,7 @@ interface MenuAcoesClienteProps {
   onRemover: () => void
   onReativarAssinatura: () => void
   onReenviarAcesso: () => void
-  onVerHistorico?: () => void // 🟢 Nova prop para chamar o modal
+  onVerHistorico?: () => void
 }
 
 const BACKEND_URL = import.meta.env.VITE_API_URL || 'http://localhost:3333'
@@ -132,10 +142,10 @@ export default function MenuAcoesCliente({
           e.stopPropagation()
           setMenuAberto(!menuAberto)
         }}
-        className="p-2 rounded-xl text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white hover:bg-gray-100/80 dark:hover:bg-slate-800/80 transition-all active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+        className="p-2 rounded-xl text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white hover:bg-gray-100/80 dark:hover:bg-slate-800/80 transition-all active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 flex items-center justify-center"
         title="Ações do cliente"
       >
-        <span className="text-lg leading-none font-bold">⋮</span>
+        <MoreVertical className="w-5 h-5" />
       </button>
 
       {/* Menu Dropdown Modal com Glassmorphism */}
@@ -152,9 +162,10 @@ export default function MenuAcoesCliente({
               <button
                 type="button"
                 onClick={abrirHistorico}
-                className="w-full text-left px-3 py-2 text-xs sm:text-sm font-bold text-gray-700 dark:text-gray-200 hover:bg-gray-100/80 dark:hover:bg-slate-800/80 rounded-xl transition-all active:scale-95 cursor-pointer flex items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                className="w-full text-left px-3 py-2 text-xs sm:text-sm font-bold text-gray-700 dark:text-gray-200 hover:bg-gray-100/80 dark:hover:bg-slate-800/80 rounded-xl transition-all active:scale-95 cursor-pointer flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
               >
-                📜 Histórico de cobranças
+                <Receipt className="w-4 h-4 text-indigo-500 shrink-0" />
+                Histórico de cobranças
               </button>
             )}
 
@@ -169,9 +180,14 @@ export default function MenuAcoesCliente({
                   onNotificar()
                 }}
                 disabled={notificando}
-                className="w-full text-left px-3 py-2 text-xs sm:text-sm font-bold text-gray-700 dark:text-gray-200 hover:bg-gray-100/80 dark:hover:bg-slate-800/80 rounded-xl transition-all active:scale-95 disabled:opacity-50 cursor-pointer flex items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                className="w-full text-left px-3 py-2 text-xs sm:text-sm font-bold text-gray-700 dark:text-gray-200 hover:bg-gray-100/80 dark:hover:bg-slate-800/80 rounded-xl transition-all active:scale-95 disabled:opacity-50 cursor-pointer flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
               >
-                {notificando ? '⏳ Enviando...' : '📢 Notificar cliente'}
+                {notificando ? (
+                  <Loader2 className="w-4 h-4 text-indigo-500 animate-spin shrink-0" />
+                ) : (
+                  <Megaphone className="w-4 h-4 text-indigo-500 shrink-0" />
+                )}
+                {notificando ? 'Enviando...' : 'Notificar cliente'}
               </button>
             )}
 
@@ -179,9 +195,10 @@ export default function MenuAcoesCliente({
             <button
               type="button"
               onClick={ativarModoEdicao}
-              className="w-full text-left px-3 py-2 text-xs sm:text-sm font-bold text-gray-700 dark:text-gray-200 hover:bg-gray-100/80 dark:hover:bg-slate-800/80 rounded-xl transition-all active:scale-95 cursor-pointer flex items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+              className="w-full text-left px-3 py-2 text-xs sm:text-sm font-bold text-gray-700 dark:text-gray-200 hover:bg-gray-100/80 dark:hover:bg-slate-800/80 rounded-xl transition-all active:scale-95 cursor-pointer flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
             >
-              ✏️ Editar cliente
+              <Pencil className="w-4 h-4 text-amber-500 shrink-0" />
+              Editar cliente
             </button>
 
             {/* REENVIAR ACESSO */}
@@ -189,9 +206,10 @@ export default function MenuAcoesCliente({
               <button
                 type="button"
                 onClick={abrirModalReenviarAcesso}
-                className="w-full text-left px-3 py-2 text-xs sm:text-sm font-bold text-blue-600 dark:text-blue-400 hover:bg-blue-50/80 dark:hover:bg-blue-950/50 rounded-xl transition-all active:scale-95 cursor-pointer flex items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                className="w-full text-left px-3 py-2 text-xs sm:text-sm font-bold text-blue-600 dark:text-blue-400 hover:bg-blue-50/80 dark:hover:bg-blue-950/50 rounded-xl transition-all active:scale-95 cursor-pointer flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
               >
-                🔗 Reenviar acesso
+                <Link className="w-4 h-4 shrink-0" />
+                Reenviar acesso
               </button>
             )}
 
@@ -200,9 +218,10 @@ export default function MenuAcoesCliente({
               <button
                 type="button"
                 onClick={reativarCliente}
-                className="w-full text-left px-3 py-2 text-xs sm:text-sm font-bold text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50/80 dark:hover:bg-emerald-950/50 rounded-xl transition-all active:scale-95 cursor-pointer flex items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                className="w-full text-left px-3 py-2 text-xs sm:text-sm font-bold text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50/80 dark:hover:bg-emerald-950/50 rounded-xl transition-all active:scale-95 cursor-pointer flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
               >
-                ♻️ Reativar assinatura
+                <RotateCcw className="w-4 h-4 shrink-0" />
+                Reativar assinatura
               </button>
             )}
 
@@ -210,9 +229,10 @@ export default function MenuAcoesCliente({
             <button
               type="button"
               onClick={removerClienteConfirmado}
-              className="w-full text-left px-3 py-2 text-xs sm:text-sm font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-50/80 dark:hover:bg-rose-950/50 rounded-xl transition-all active:scale-95 cursor-pointer flex items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
+              className="w-full text-left px-3 py-2 text-xs sm:text-sm font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-50/80 dark:hover:bg-rose-950/50 rounded-xl transition-all active:scale-95 cursor-pointer flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
             >
-              🗑️ Remover cliente
+              <Trash2 className="w-4 h-4 shrink-0" />
+              Remover cliente
             </button>
           </div>
         </div>
