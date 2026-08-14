@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import React, { useState, useRef } from 'react'
 import { useToast } from '../contexts/ToastContext'
 import { Usuario } from '../types/cobranca'
 
@@ -12,16 +12,38 @@ export function TabPerfil({ usuario, onAtualizarUsuario }: TabPerfilProps) {
   const [salvando, setSalvando] = useState(false)
   const [nome, setNome] = useState(usuario.nome || '')
   const [email] = useState(usuario.email || '')
+  const [fotoUrl, setFotoUrl] = useState<string>(usuario.fotoUrl || '')
   
+  const fileInputRef = useRef<HTMLInputElement>(null)
+
   // Senhas
   const [senhaAtual, setSenhaAtual] = useState('')
   const [novaSenha, setNovaSenha] = useState('')
+
+  // Handler para Upload da Foto de Perfil
+  const handleFotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (file) {
+      if (file.size > 3 * 1024 * 1024) {
+        mostrarToast('A foto de perfil deve ter no máximo 3MB.', 'erro')
+        return
+      }
+
+      const reader = new FileReader()
+      reader.onloadend = () => {
+        const result = reader.result as string
+        setFotoUrl(result)
+        mostrarToast('Foto selecionada! Clique em Salvar para confirmar.', 'sucesso')
+      }
+      reader.readAsDataURL(file)
+    }
+  }
 
   const handleSalvarPerfil = (e: React.FormEvent) => {
     e.preventDefault()
     setSalvando(true)
     setTimeout(() => {
-      onAtualizarUsuario({ nome })
+      onAtualizarUsuario({ nome, fotoUrl })
       setSalvando(false)
       mostrarToast('Perfil atualizado com sucesso!', 'sucesso')
     }, 800)
@@ -39,10 +61,55 @@ export function TabPerfil({ usuario, onAtualizarUsuario }: TabPerfilProps) {
             <span className="text-indigo-600 dark:text-indigo-400">👤</span> Suas Informações Pessoais
           </h3>
           <p className="text-xs sm:text-sm font-medium text-gray-500 dark:text-gray-400 mt-1">
-            Atualize seu nome de exibição e visualize suas credenciais de acesso.
+            Atualize sua foto de perfil, nome de exibição e credenciais.
           </p>
         </div>
 
+        {/* 📸 Seção da Foto de Perfil */}
+        <div className="flex flex-col sm:flex-row sm:items-center gap-4 pb-4 border-b border-gray-100 dark:border-slate-800/60">
+          <div className="w-20 h-20 rounded-full bg-indigo-50/80 dark:bg-indigo-950/40 border-2 border-indigo-200/80 dark:border-indigo-800/60 flex items-center justify-center text-indigo-600 dark:text-indigo-400 font-extrabold text-2xl shrink-0 overflow-hidden shadow-xs">
+            {fotoUrl ? (
+              <img src={fotoUrl} alt={nome} className="w-full h-full object-cover" />
+            ) : (
+              nome.charAt(0).toUpperCase() || '👤'
+            )}
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <input
+              type="file"
+              ref={fileInputRef}
+              onChange={handleFotoUpload}
+              accept="image/*"
+              className="hidden"
+            />
+            
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="px-4 py-2 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-100 dark:hover:bg-indigo-900/80 border border-indigo-200/80 dark:border-indigo-800/60 rounded-xl text-xs font-bold transition-all active:scale-95 cursor-pointer"
+              >
+                📷 Alterar Foto
+              </button>
+
+              {fotoUrl && (
+                <button
+                  type="button"
+                  onClick={() => setFotoUrl('')}
+                  className="px-3 py-2 bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-900/80 border border-rose-200/80 dark:border-rose-800/60 rounded-xl text-xs font-bold transition-all active:scale-95 cursor-pointer"
+                >
+                  🗑️ Remover
+                </button>
+              )}
+            </div>
+            <p className="text-xs text-gray-400 dark:text-gray-500 font-medium">
+              Formatos aceitos: JPG, PNG ou WEBP (Máx 3MB).
+            </p>
+          </div>
+        </div>
+
+        {/* Campos de Texto */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6">
           <div>
             <label className="block text-[11px] font-extrabold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-1.5">
