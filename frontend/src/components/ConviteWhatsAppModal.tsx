@@ -16,18 +16,24 @@ function montarLinkWhatsApp(telefone: string, mensagem: string) {
   return `https://wa.me/${comDDI}?text=${encodeURIComponent(mensagem)}`
 }
 
-export default function ConviteWhatsAppModal({ nome, telefone, matricula, tokenAcesso, onClose }: ConviteWhatsAppModalProps) {
+export default function ConviteWhatsAppModal({
+  nome,
+  telefone,
+  matricula,
+  tokenAcesso,
+  onClose,
+}: ConviteWhatsAppModalProps) {
   const [copiado, setCopiado] = useState(false)
 
   const linkAcesso = `${BASE_URL}/primeiro-acesso?token=${tokenAcesso}`
-  
+
   const mensagem = `Olá ${nome}!
 Sua conta no Gateway Imperial foi criada.
 Matrícula: \`${matricula}\`
 Toque no link abaixo para criar sua senha de acesso:
 ${linkAcesso}
 Dica: abra pelo celular e toque em "Adicionar à tela inicial" pra instalar como app, e permita as notificações quando o navegador perguntar.`
-  
+
   const temTelefone = telefone && telefone.replace(/\D/g, '').length >= 10
   const linkWhatsApp = montarLinkWhatsApp(telefone, mensagem)
 
@@ -47,58 +53,75 @@ Dica: abra pelo celular e toque em "Adicionar à tela inicial" pra instalar como
   }
 
   return (
-    <div className="fixed inset-0 bg-black/50 z-[70] flex items-center justify-center px-4">
-      <div className="bg-white dark:bg-slate-900 rounded-xl shadow-2xl max-w-sm w-full p-6 space-y-4">
-        <h2 className="text-lg font-bold text-gray-900 dark:text-white">Conta criada! 🎉</h2>
-        
-        <p className="text-sm text-gray-600 dark:text-gray-400">
-          Envie o link de acesso para {nome} pelo WhatsApp.
+    <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-[70] flex items-center justify-center p-4">
+      <div className="bg-white/95 dark:bg-[#0b0f19]/95 backdrop-blur-md rounded-2xl shadow-2xl border border-gray-200/80 dark:border-slate-800 max-w-sm w-full p-5 sm:p-6 space-y-4">
+        {/* Cabeçalho do Modal */}
+        <div className="flex items-center justify-between border-b border-gray-100 dark:border-slate-800/80 pb-3">
+          <h2 className="text-base sm:text-lg font-extrabold text-gray-900 dark:text-white tracking-tight flex items-center gap-2">
+            🎉 Conta Criada com Sucesso!
+          </h2>
+          <button
+            type="button"
+            onClick={onClose}
+            className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 font-bold text-sm p-1 rounded-lg transition-colors cursor-pointer"
+            title="Fechar"
+          >
+            ✕
+          </button>
+        </div>
+
+        <p className="text-xs sm:text-sm font-medium text-gray-600 dark:text-gray-400">
+          Envie o link de acesso para <strong className="text-gray-900 dark:text-white">{nome}</strong> via WhatsApp ou copie diretamente.
         </p>
 
         {!temTelefone && (
-          <p className="text-xs text-amber-600 dark:text-amber-400">
-            Este cliente não tem um telefone válido cadastrado — o link abrirá o WhatsApp sem número selecionado.
-          </p>
+          <div className="p-3 bg-amber-50/80 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-900/50 rounded-xl">
+            <p className="text-xs font-bold text-amber-800 dark:text-amber-300 leading-relaxed">
+              ⚠️ Este cliente não possui um telefone válido cadastrado — o link abrirá o WhatsApp sem um destinatário pré-selecionado.
+            </p>
+          </div>
         )}
 
-        {/* ============ TELINHA DO LINK ============ */}
-        <div className="bg-gray-100 dark:bg-slate-800 border-2 border-gray-300 dark:border-slate-700 rounded-lg p-3">
-          <p className="text-xs font-semibold text-gray-600 dark:text-gray-400 mb-2">Link de Acesso:</p>
-          <div className="bg-white dark:bg-slate-900 rounded px-3 py-2 overflow-auto max-h-20">
-            <code className="text-xs text-gray-700 dark:text-gray-300 break-all font-mono">
+        {/* Caixinha do Link */}
+        <div className="bg-gray-50/60 dark:bg-slate-900/60 border border-gray-200/80 dark:border-slate-800 rounded-xl p-3 space-y-1.5">
+          <p className="text-[11px] font-extrabold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+            Link de Acesso:
+          </p>
+          <div className="bg-white dark:bg-slate-950/80 border border-gray-200/60 dark:border-slate-800 rounded-lg p-2.5 max-h-24 overflow-auto">
+            <code className="text-xs text-gray-800 dark:text-gray-200 break-all font-mono select-all">
               {linkAcesso}
             </code>
           </div>
         </div>
 
-        {/* ============ BOTÕES (Ordem: WhatsApp | Copiar | Fechar) ============ */}
-        <div className="flex gap-2 justify-end pt-2">
-          {/* Botão WhatsApp */}
+        {/* Botões de Ação */}
+        <div className="flex flex-wrap sm:flex-nowrap gap-2 justify-end pt-2 border-t border-gray-100 dark:border-slate-800/80">
           <button
+            type="button"
             onClick={handleAbrirWhatsApp}
-            className="px-4 py-2 rounded-lg text-sm font-medium bg-green-600 text-white hover:bg-green-700 transition-all"
+            className="flex-1 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-emerald-600 hover:bg-emerald-700 text-white transition-all active:scale-95 shadow-sm shadow-emerald-600/30 cursor-pointer flex items-center justify-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
           >
             📱 WhatsApp
           </button>
 
-          {/* Botão Copiar Link */}
           <button
+            type="button"
             onClick={handleCopiarLink}
-            className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${
+            className={`flex-1 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition-all active:scale-95 cursor-pointer flex items-center justify-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 shadow-sm ${
               copiado
-                ? 'bg-emerald-600 text-white'
-                : 'bg-indigo-600 text-white hover:bg-indigo-700'
+                ? 'bg-emerald-600 text-white shadow-emerald-600/30'
+                : 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-indigo-600/30'
             }`}
           >
             {copiado ? '✅ Copiado!' : '📋 Copiar'}
           </button>
 
-          {/* Botão Fechar */}
           <button
+            type="button"
             onClick={onClose}
-            className="px-4 py-2 rounded-lg text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800 transition-all"
+            className="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold text-gray-700 dark:text-gray-300 bg-gray-100 hover:bg-gray-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition-all active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-400"
           >
-            ✕ Fechar
+            Fechar
           </button>
         </div>
       </div>
