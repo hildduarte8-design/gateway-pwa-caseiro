@@ -1,4 +1,16 @@
 import React, { useState, useEffect, useMemo } from 'react'
+import {
+  Package,
+  Plus,
+  RefreshCw,
+  Loader2,
+  Sparkles,
+  Search,
+  Users,
+  Pencil,
+  Trash2,
+  ChevronUp,
+} from 'lucide-react'
 import { formatarValor, converterValorParaBackend } from '../utils/formatters'
 import { ListaClientesServico } from './ListaClientesServico'
 import EmptyState from './EmptyState'
@@ -213,7 +225,8 @@ export const TabServicos: React.FC<TabServicosProps> = ({ token, onMensagem, BAC
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h3 className="text-xl sm:text-2xl font-extrabold text-gray-900 dark:text-white tracking-tight flex items-center gap-2">
-            📦 Planos e Serviços
+            <Package className="w-6 h-6 text-indigo-600 dark:text-indigo-400 shrink-0" />
+            <span>Planos e Serviços</span>
           </h3>
           <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 font-medium mt-1">
             Cadastre os pacotes que serão vendidos e vinculados às assinaturas.
@@ -225,18 +238,24 @@ export const TabServicos: React.FC<TabServicosProps> = ({ token, onMensagem, BAC
             <button
               type="button"
               onClick={() => setMostrarFormNovoServico(true)}
-              className="flex-1 sm:flex-none px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white rounded-xl text-xs sm:text-sm font-bold transition-all shadow-sm shadow-indigo-600/30 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+              className="flex-1 sm:flex-none px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white rounded-xl text-xs sm:text-sm font-bold transition-all shadow-sm shadow-indigo-600/30 cursor-pointer flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
             >
-              ➕ Novo Serviço
+              <Plus className="w-4 h-4 shrink-0" />
+              <span>Novo Serviço</span>
             </button>
           )}
           <button
             type="button"
             onClick={() => buscarServicos(true)}
             disabled={carregando}
-            className="px-3.5 py-2.5 bg-white/80 dark:bg-[#0b0f19]/80 backdrop-blur-md border border-gray-200/60 dark:border-slate-800/80 rounded-xl text-xs sm:text-sm font-bold text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-slate-800 transition-all active:scale-95 cursor-pointer shadow-xs disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+            className="px-3.5 py-2.5 bg-white/80 dark:bg-[#0b0f19]/80 backdrop-blur-md border border-gray-200/60 dark:border-slate-800/80 rounded-xl text-xs sm:text-sm font-bold text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-slate-800 transition-all active:scale-95 cursor-pointer shadow-xs disabled:opacity-50 flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+            title="Atualizar lista"
           >
-            {carregando ? '⏳' : '🔄'}
+            {carregando ? (
+              <Loader2 className="w-4 h-4 animate-spin text-indigo-500 shrink-0" />
+            ) : (
+              <RefreshCw className="w-4 h-4 shrink-0" />
+            )}
           </button>
         </div>
       </div>
@@ -246,7 +265,8 @@ export const TabServicos: React.FC<TabServicosProps> = ({ token, onMensagem, BAC
         <div className="bg-white/80 dark:bg-[#0b0f19]/80 backdrop-blur-md border border-indigo-200/70 dark:border-indigo-900/50 rounded-2xl p-5 sm:p-6 shadow-xs transition-all">
           <form onSubmit={handleCriarServico} className="space-y-4">
             <h4 className="text-base font-extrabold text-gray-900 dark:text-white flex items-center gap-2 tracking-tight">
-              ✨ Criar Novo Serviço
+              <Sparkles className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
+              <span>Criar Novo Serviço</span>
             </h4>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
@@ -303,9 +323,16 @@ export const TabServicos: React.FC<TabServicosProps> = ({ token, onMensagem, BAC
               <button
                 type="submit"
                 disabled={salvando}
-                className="px-4 py-2.5 rounded-xl font-bold text-xs text-white bg-indigo-600 hover:bg-indigo-700 transition-all active:scale-95 shadow-sm shadow-indigo-600/30 cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                className="px-4 py-2.5 rounded-xl font-bold text-xs text-white bg-indigo-600 hover:bg-indigo-700 transition-all active:scale-95 shadow-sm shadow-indigo-600/30 cursor-pointer disabled:opacity-50 flex items-center justify-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
               >
-                {salvando ? 'Salvando...' : 'Confirmar Criação'}
+                {salvando ? (
+                  <>
+                    <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                    <span>Salvando...</span>
+                  </>
+                ) : (
+                  <span>Confirmar Criação</span>
+                )}
               </button>
             </div>
           </form>
@@ -316,8 +343,8 @@ export const TabServicos: React.FC<TabServicosProps> = ({ token, onMensagem, BAC
       {!mostrarFormNovoServico && (
         <div className="flex flex-col sm:flex-row justify-between items-center gap-4 bg-white/80 dark:bg-[#0b0f19]/80 backdrop-blur-md p-4 border border-gray-200/60 dark:border-slate-800/80 rounded-2xl shadow-xs">
           <div className="w-full sm:w-96 relative">
-            <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400 text-xs">
-              🔍
+            <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
+              <Search className="w-4 h-4" />
             </div>
             <input
               type="text"
@@ -405,9 +432,9 @@ export const TabServicos: React.FC<TabServicosProps> = ({ token, onMensagem, BAC
                           <button
                             type="submit"
                             disabled={salvando}
-                            className="flex-1 bg-amber-500 hover:bg-amber-600 active:scale-95 text-white text-xs font-bold px-3 py-2 rounded-xl transition-all shadow-xs cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
+                            className="flex-1 bg-amber-500 hover:bg-amber-600 active:scale-95 text-white text-xs font-bold px-3 py-2 rounded-xl transition-all shadow-xs cursor-pointer flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
                           >
-                            {salvando ? '⏳' : 'Salvar'}
+                            {salvando ? <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" /> : 'Salvar'}
                           </button>
                           <button
                             type="button"
@@ -441,23 +468,26 @@ export const TabServicos: React.FC<TabServicosProps> = ({ token, onMensagem, BAC
                           <button
                             type="button"
                             onClick={() => setServicoExpandido(servicoExpandido === servico.id ? null : servico.id)}
-                            className="py-2 px-2 bg-indigo-50/80 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 rounded-xl text-xs font-bold hover:bg-indigo-100 transition-all active:scale-95 cursor-pointer flex items-center justify-center gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                            className="py-2 px-2 bg-indigo-50/80 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 rounded-xl text-xs font-bold hover:bg-indigo-100 transition-all active:scale-95 cursor-pointer flex items-center justify-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
                           >
-                            👥 Clientes
+                            <Users className="w-3.5 h-3.5 shrink-0" />
+                            <span>Clientes</span>
                           </button>
                           <button
                             type="button"
                             onClick={() => iniciarEdicao(servico)}
-                            className="py-2 px-2 bg-amber-50/80 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 rounded-xl text-xs font-bold hover:bg-amber-100 transition-all active:scale-95 cursor-pointer flex items-center justify-center gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
+                            className="py-2 px-2 bg-amber-50/80 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 rounded-xl text-xs font-bold hover:bg-amber-100 transition-all active:scale-95 cursor-pointer flex items-center justify-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
                           >
-                            ✏️ Editar
+                            <Pencil className="w-3.5 h-3.5 shrink-0" />
+                            <span>Editar</span>
                           </button>
                           <button
                             type="button"
                             onClick={() => handleDeletarServico(servico.id, servico.nome)}
-                            className="py-2 px-2 bg-rose-50/80 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300 rounded-xl text-xs font-bold hover:bg-rose-100 transition-all active:scale-95 cursor-pointer flex items-center justify-center gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
+                            className="py-2 px-2 bg-rose-50/80 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300 rounded-xl text-xs font-bold hover:bg-rose-100 transition-all active:scale-95 cursor-pointer flex items-center justify-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
                           >
-                            🗑️ Excluir
+                            <Trash2 className="w-3.5 h-3.5 shrink-0" />
+                            <span>Excluir</span>
                           </button>
                         </div>
 
@@ -535,9 +565,9 @@ export const TabServicos: React.FC<TabServicosProps> = ({ token, onMensagem, BAC
                                     <button
                                       type="submit"
                                       disabled={salvando}
-                                      className="bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold px-4 py-2 rounded-xl shadow-xs active:scale-95 transition-all cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
+                                      className="bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold px-4 py-2 rounded-xl shadow-xs active:scale-95 transition-all cursor-pointer disabled:opacity-50 flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
                                     >
-                                      {salvando ? '⏳' : 'Salvar'}
+                                      {salvando ? <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" /> : 'Salvar'}
                                     </button>
                                     <button
                                       type="button"
@@ -574,27 +604,39 @@ export const TabServicos: React.FC<TabServicosProps> = ({ token, onMensagem, BAC
                                   <button
                                     type="button"
                                     onClick={() => setServicoExpandido(servicoExpandido === servico.id ? null : servico.id)}
-                                    className={`px-3 py-1.5 text-xs font-extrabold rounded-xl transition-all active:scale-95 cursor-pointer border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
+                                    className={`px-3 py-1.5 text-xs font-extrabold rounded-xl transition-all active:scale-95 cursor-pointer border flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
                                       servicoExpandido === servico.id
                                         ? 'bg-indigo-100 text-indigo-800 border-indigo-200 dark:bg-indigo-950 dark:text-indigo-300'
                                         : 'bg-indigo-50/80 text-indigo-700 border-indigo-100 dark:bg-indigo-950/60 dark:text-indigo-300 hover:bg-indigo-100'
                                     }`}
                                   >
-                                    {servicoExpandido === servico.id ? '⬆️ Ocultar Clientes' : '👥 Ver Clientes'}
+                                    {servicoExpandido === servico.id ? (
+                                      <>
+                                        <ChevronUp className="w-3.5 h-3.5 shrink-0" />
+                                        <span>Ocultar Clientes</span>
+                                      </>
+                                    ) : (
+                                      <>
+                                        <Users className="w-3.5 h-3.5 shrink-0" />
+                                        <span>Ver Clientes</span>
+                                      </>
+                                    )}
                                   </button>
                                   <button
                                     type="button"
                                     onClick={() => iniciarEdicao(servico)}
-                                    className="px-3 py-1.5 text-xs font-extrabold bg-amber-50/80 text-amber-800 rounded-xl hover:bg-amber-100 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200/80 dark:border-amber-900/50 transition-all active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
+                                    className="px-3 py-1.5 text-xs font-extrabold bg-amber-50/80 text-amber-800 rounded-xl hover:bg-amber-100 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200/80 dark:border-amber-900/50 transition-all active:scale-95 cursor-pointer flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
                                   >
-                                    ✏️ Editar
+                                    <Pencil className="w-3.5 h-3.5 shrink-0" />
+                                    <span>Editar</span>
                                   </button>
                                   <button
                                     type="button"
                                     onClick={() => handleDeletarServico(servico.id, servico.nome)}
-                                    className="px-3 py-1.5 text-xs font-extrabold bg-rose-50/80 text-rose-800 rounded-xl hover:bg-rose-100 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-200/80 dark:border-rose-900/50 transition-all active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
+                                    className="px-3 py-1.5 text-xs font-extrabold bg-rose-50/80 text-rose-800 rounded-xl hover:bg-rose-100 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-200/80 dark:border-rose-900/50 transition-all active:scale-95 cursor-pointer flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
+                                    title="Excluir serviço"
                                   >
-                                    🗑️
+                                    <Trash2 className="w-3.5 h-3.5 shrink-0" />
                                   </button>
                                 </div>
                               </td>
