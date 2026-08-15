@@ -1,5 +1,24 @@
 import { useState, useRef, useEffect } from 'react'
 import { Link, useLocation } from 'react-router-dom'
+import {
+  Home,
+  FileText,
+  ClipboardList,
+  User,
+  MessageSquare,
+  LayoutDashboard,
+  Users,
+  Settings,
+  DollarSign,
+  TrendingUp,
+  ClipboardCheck,
+  Shield,
+  Sun,
+  Moon,
+  LogOut,
+  Menu,
+  X,
+} from 'lucide-react'
 import { useTheme } from '../contexts/ThemeContext'
 import { Tooltip } from './Tooltip'
 
@@ -13,11 +32,11 @@ interface SidebarProps {
 }
 
 const menuCliente = [
-  { nome: 'Início', rota: '/cliente/inicio', icone: '🏠' },
-  { nome: 'Minhas Faturas', rota: '/cliente/faturas', icone: '📄' },
-  { nome: 'Meu Plano', rota: '/cliente/plano', icone: '📋' },
-  { nome: 'Meu Perfil', rota: '/cliente/perfil', icone: '👤' },
-  { nome: 'Falar com Agência', rota: '/cliente/suporte', icone: '💬' },
+  { nome: 'Início', rota: '/cliente/inicio', icone: Home },
+  { nome: 'Minhas Faturas', rota: '/cliente/faturas', icone: FileText },
+  { nome: 'Meu Plano', rota: '/cliente/plano', icone: ClipboardList },
+  { nome: 'Meu Perfil', rota: '/cliente/perfil', icone: User },
+  { nome: 'Falar com Agência', rota: '/cliente/suporte', icone: MessageSquare },
 ]
 
 export default function Sidebar({
@@ -68,7 +87,7 @@ export default function Sidebar({
     )
 
   const IconeBox = ({ children }: { children: React.ReactNode }) => (
-    <span className="w-8 h-8 flex items-center justify-center text-xl flex-shrink-0">
+    <span className="w-8 h-8 flex items-center justify-center flex-shrink-0">
       {children}
     </span>
   )
@@ -122,7 +141,7 @@ export default function Sidebar({
                         : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
                     }`}
                   >
-                    <IconeBox>🎛️</IconeBox>
+                    <IconeBox><LayoutDashboard className="w-5 h-5 shrink-0" /></IconeBox>
                     <Label><span className="font-semibold text-sm">Painel Admin</span></Label>
                   </Link>
                 </Tooltip>
@@ -139,7 +158,7 @@ export default function Sidebar({
                         : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
                     }`}
                   >
-                    <IconeBox>👥</IconeBox>
+                    <IconeBox><Users className="w-5 h-5 shrink-0" /></IconeBox>
                     <Label><span className="font-semibold text-sm">Clientes</span></Label>
                   </Link>
                 </Tooltip>
@@ -156,7 +175,7 @@ export default function Sidebar({
                         : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
                     }`}
                   >
-                    <IconeBox>⚙️</IconeBox>
+                    <IconeBox><Settings className="w-5 h-5 shrink-0" /></IconeBox>
                     <Label><span className="font-semibold text-sm">Serviços</span></Label>
                   </Link>
                 </Tooltip>
@@ -173,7 +192,7 @@ export default function Sidebar({
                         : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
                     }`}
                   >
-                    <IconeBox>💰</IconeBox>
+                    <IconeBox><DollarSign className="w-5 h-5 shrink-0" /></IconeBox>
                     <Label><span className="font-semibold text-sm">Financeiro / Fiscal</span></Label>
                   </Link>
                 </Tooltip>
@@ -190,7 +209,7 @@ export default function Sidebar({
                         : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
                     }`}
                   >
-                    <IconeBox>📈</IconeBox>
+                    <IconeBox><TrendingUp className="w-5 h-5 shrink-0" /></IconeBox>
                     <Label><span className="font-semibold text-sm">Analytics</span></Label>
                   </Link>
                 </Tooltip>
@@ -207,7 +226,7 @@ export default function Sidebar({
                         : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
                     }`}
                   >
-                    <IconeBox>📋</IconeBox>
+                    <IconeBox><ClipboardCheck className="w-5 h-5 shrink-0" /></IconeBox>
                     <Label><span className="font-semibold text-sm">Auditoria</span></Label>
                   </Link>
                 </Tooltip>
@@ -225,7 +244,7 @@ export default function Sidebar({
                           : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
                       }`}
                     >
-                      <IconeBox>🛡️</IconeBox>
+                      <IconeBox><Shield className="w-5 h-5 shrink-0" /></IconeBox>
                       <Label><span className="font-semibold text-sm">Equipe & Permissões</span></Label>
                     </Link>
                   </Tooltip>
@@ -234,24 +253,27 @@ export default function Sidebar({
             </div>
           ) : (
             <nav className="flex flex-col space-y-1">
-              {menuCliente.map((item) => (
-                <ItemFull key={item.rota} ativo={isAtivo(item.rota)}>
-                  <Tooltip content={item.nome} disabled={estaExpandido || ehMobile}>
-                    <Link
-                      to={item.rota}
-                      onClick={fecharDrawerSeMobile}
-                      className={`w-full flex flex-nowrap items-center justify-start px-3 py-2.5 rounded-xl text-sm font-medium transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
-                        isAtivo(item.rota)
-                          ? 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300'
-                          : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
-                      }`}
-                    >
-                      <IconeBox>{item.icone}</IconeBox>
-                      <Label><span className="text-sm font-medium">{item.nome}</span></Label>
-                    </Link>
-                  </Tooltip>
-                </ItemFull>
-              ))}
+              {menuCliente.map((item) => {
+                const IconeComponente = item.icone
+                return (
+                  <ItemFull key={item.rota} ativo={isAtivo(item.rota)}>
+                    <Tooltip content={item.nome} disabled={estaExpandido || ehMobile}>
+                      <Link
+                        to={item.rota}
+                        onClick={fecharDrawerSeMobile}
+                        className={`w-full flex flex-nowrap items-center justify-start px-3 py-2.5 rounded-xl text-sm font-medium transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
+                          isAtivo(item.rota)
+                            ? 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300'
+                            : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
+                        }`}
+                      >
+                        <IconeBox><IconeComponente className="w-5 h-5 shrink-0" /></IconeBox>
+                        <Label><span className="text-sm font-medium">{item.nome}</span></Label>
+                      </Link>
+                    </Tooltip>
+                  </ItemFull>
+                )
+              })}
             </nav>
           )}
         </div>
@@ -265,7 +287,13 @@ export default function Sidebar({
                 onClick={toggleTheme}
                 className="w-full flex flex-nowrap items-center justify-start px-3 py-2.5 rounded-xl text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800 transition-all cursor-pointer active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
               >
-                <IconeBox>{theme === 'dark' ? '☀️' : '🌙'}</IconeBox>
+                <IconeBox>
+                  {theme === 'dark' ? (
+                    <Sun className="w-5 h-5 shrink-0 text-amber-500" />
+                  ) : (
+                    <Moon className="w-5 h-5 shrink-0 text-slate-700" />
+                  )}
+                </IconeBox>
                 <Label><span>{theme === 'dark' ? 'Modo Claro' : 'Modo Escuro'}</span></Label>
               </button>
             </Tooltip>
@@ -278,7 +306,7 @@ export default function Sidebar({
                 onClick={() => setConfirmarSaidaAberto(true)}
                 className="w-full flex flex-nowrap items-center justify-start px-3 py-2.5 rounded-xl transition-all text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 cursor-pointer active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
               >
-                <IconeBox>🚪</IconeBox>
+                <IconeBox><LogOut className="w-5 h-5 shrink-0" /></IconeBox>
                 <Label><span className="font-semibold text-sm">Sair</span></Label>
               </button>
             </Tooltip>
@@ -325,9 +353,9 @@ export default function Sidebar({
       <button
         type="button"
         onClick={() => setDrawerAberto(!drawerAberto)}
-        className="md:hidden fixed top-3 left-3 z-[70] p-2 rounded-xl text-gray-800 dark:text-white hover:bg-gray-100 dark:hover:bg-slate-800 transition-all active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 cursor-pointer"
+        className="md:hidden fixed top-3 left-3 z-[70] p-2 rounded-xl text-gray-800 dark:text-white hover:bg-gray-100 dark:hover:bg-slate-800 transition-all active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 cursor-pointer flex items-center justify-center"
       >
-        <span className="text-xl">{drawerAberto ? '✕' : '☰'}</span>
+        {drawerAberto ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
       </button>
 
       <div
