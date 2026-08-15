@@ -1,4 +1,12 @@
 import { useState, useEffect, useMemo } from 'react'
+import {
+  ShieldCheck,
+  UserPlus,
+  RefreshCw,
+  Loader2,
+  X,
+  Search,
+} from 'lucide-react'
 import { useToast } from '../contexts/ToastContext'
 
 // ============================================================
@@ -171,7 +179,8 @@ export default function TabUsuarios({ token, BACKEND_URL }: TabUsuariosProps) {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h3 className="text-xl sm:text-2xl font-extrabold text-gray-900 dark:text-white tracking-tight flex items-center gap-2">
-            🛡️ Equipe & Permissões
+            <ShieldCheck className="w-6 h-6 text-indigo-600 dark:text-indigo-400 shrink-0" />
+            <span>Equipe & Permissões</span>
           </h3>
           <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 font-medium mt-1">
             Gerencie os colaboradores que possuem acesso administrativo ao painel.
@@ -183,9 +192,10 @@ export default function TabUsuarios({ token, BACKEND_URL }: TabUsuariosProps) {
             <button
               type="button"
               onClick={() => setMostrarFormNovo(true)}
-              className="flex-1 sm:flex-none px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white rounded-xl text-xs sm:text-sm font-bold transition-all shadow-sm shadow-indigo-600/30 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+              className="flex-1 sm:flex-none px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white rounded-xl text-xs sm:text-sm font-bold transition-all shadow-sm shadow-indigo-600/30 cursor-pointer flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
             >
-              ➕ Novo Colaborador
+              <UserPlus className="w-4 h-4 shrink-0" />
+              <span>Novo Colaborador</span>
             </button>
           )}
 
@@ -193,9 +203,14 @@ export default function TabUsuarios({ token, BACKEND_URL }: TabUsuariosProps) {
             type="button"
             onClick={() => carregarUsuarios(true)}
             disabled={carregando}
-            className="px-3.5 py-2.5 bg-white/80 dark:bg-[#0b0f19]/80 backdrop-blur-md border border-gray-200/60 dark:border-slate-800/80 rounded-xl text-xs sm:text-sm font-bold text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-slate-800 transition-all active:scale-95 cursor-pointer shadow-xs disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+            className="px-3.5 py-2.5 bg-white/80 dark:bg-[#0b0f19]/80 backdrop-blur-md border border-gray-200/60 dark:border-slate-800/80 rounded-xl text-xs sm:text-sm font-bold text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-slate-800 transition-all active:scale-95 cursor-pointer shadow-xs disabled:opacity-50 flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+            title="Atualizar lista"
           >
-            {carregando ? '⏳' : '🔄'}
+            {carregando ? (
+              <Loader2 className="w-4 h-4 animate-spin text-indigo-500 shrink-0" />
+            ) : (
+              <RefreshCw className="w-4 h-4 shrink-0" />
+            )}
           </button>
         </div>
       </div>
@@ -204,15 +219,17 @@ export default function TabUsuarios({ token, BACKEND_URL }: TabUsuariosProps) {
       {mostrarFormNovo && (
         <div className="bg-white/80 dark:bg-[#0b0f19]/80 backdrop-blur-md border border-indigo-200/70 dark:border-indigo-900/50 rounded-2xl p-5 sm:p-6 shadow-xs transition-all space-y-4">
           <div className="flex justify-between items-center border-b border-gray-100 dark:border-slate-800 pb-3">
-            <h4 className="font-extrabold text-sm sm:text-base text-gray-900 dark:text-white tracking-tight">
-              ➕ Cadastrar Novo Colaborador
+            <h4 className="font-extrabold text-sm sm:text-base text-gray-900 dark:text-white tracking-tight flex items-center gap-2">
+              <UserPlus className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
+              <span>Cadastrar Novo Colaborador</span>
             </h4>
             <button
               type="button"
               onClick={() => setMostrarFormNovo(false)}
-              className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 text-xs font-bold cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 rounded-md px-1"
+              className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 p-1 rounded-lg transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+              title="Fechar"
             >
-              ✕ Fechar
+              <X className="w-4 h-4" />
             </button>
           </div>
 
@@ -288,9 +305,16 @@ export default function TabUsuarios({ token, BACKEND_URL }: TabUsuariosProps) {
               <button
                 type="submit"
                 disabled={salvando}
-                className="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition-all active:scale-95 shadow-sm shadow-indigo-600/30 disabled:opacity-50 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                className="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition-all active:scale-95 shadow-sm shadow-indigo-600/30 disabled:opacity-50 cursor-pointer flex items-center justify-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
               >
-                {salvando ? 'Salvando...' : 'Salvar Colaborador'}
+                {salvando ? (
+                  <>
+                    <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                    <span>Salvando...</span>
+                  </>
+                ) : (
+                  <span>Salvar Colaborador</span>
+                )}
               </button>
             </div>
           </form>
@@ -300,8 +324,8 @@ export default function TabUsuarios({ token, BACKEND_URL }: TabUsuariosProps) {
       {/* Barra de Ferramentas */}
       <div className="flex flex-col sm:flex-row justify-between items-center gap-4 bg-white/80 dark:bg-[#0b0f19]/80 backdrop-blur-md p-4 border border-gray-200/60 dark:border-slate-800/80 rounded-2xl shadow-xs">
         <div className="w-full sm:w-96 relative">
-          <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400 text-xs">
-            🔍
+          <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
+            <Search className="w-4 h-4" />
           </div>
           <input
             type="text"
@@ -312,7 +336,7 @@ export default function TabUsuarios({ token, BACKEND_URL }: TabUsuariosProps) {
           />
         </div>
 
-        <div className="flex items-center gap-2 text-xs font-bold text-gray-600 dark:text-gray-400 w-full sm:w-auto">
+        <div className="flex items-center gap-2 text-xs font-bold text-gray-600 dark:text-gray-400 w-full sm:w-auto justify-end">
           <label htmlFor="itensPorPagina" className="whitespace-nowrap">
             Mostrar:
           </label>
