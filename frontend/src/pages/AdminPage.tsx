@@ -1,5 +1,12 @@
 import { Link, Routes, Route, Navigate } from 'react-router-dom'
 import { useState, useEffect } from 'react'
+import {
+  BarChart3,
+  Users,
+  Package,
+  CircleDollarSign,
+  ShieldCheck,
+} from 'lucide-react'
 import ClientesPage from './ClientesPage'
 import TabAuditoria from '../components/TabAuditoria'
 import { TabServicos } from '../components/TabServicos'
@@ -64,7 +71,7 @@ export default function AdminPage() {
     <div className="p-4 sm:p-6 md:p-8 max-w-7xl mx-auto w-full space-y-6">
       <Routes>
         {/* ========================================== */}
-        {/* 📊 VISÃO GERAL (DASHBOARD) */}
+        {/* VISÃO GERAL (DASHBOARD) */}
         {/* ========================================== */}
         <Route path="dashboard" element={
           <div className="space-y-8">
@@ -73,7 +80,8 @@ export default function AdminPage() {
             <div className="flex flex-col gap-1 border-b border-gray-200/80 dark:border-slate-800/80 pb-4">
               <div className="flex items-center justify-between">
                 <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-gray-900 dark:text-white flex items-center gap-2">
-                  <span>📊</span> Visão Geral
+                  <BarChart3 className="w-6 h-6 text-indigo-600 dark:text-indigo-400 shrink-0" />
+                  <span>Visão Geral</span>
                 </h2>
                 <span className="text-xs font-extrabold px-3 py-1 bg-indigo-100 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 rounded-full shadow-2xs">
                   Mês Atual
@@ -155,8 +163,8 @@ export default function AdminPage() {
                   to="/admin/clientes"
                   className="flex flex-col items-center justify-center gap-2 p-5 bg-white/80 dark:bg-[#0b0f19]/80 backdrop-blur-md border border-gray-200/60 dark:border-slate-800/80 rounded-2xl hover:border-indigo-500/40 hover:-translate-y-0.5 active:scale-[0.98] shadow-xs transition-all group cursor-pointer text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
                 >
-                  <div className="w-12 h-12 rounded-2xl bg-indigo-50 dark:bg-indigo-950/60 flex items-center justify-center text-indigo-600 dark:text-indigo-400 group-hover:scale-110 transition-transform text-2xl">
-                    👥
+                  <div className="w-12 h-12 rounded-2xl bg-indigo-50 dark:bg-indigo-950/60 flex items-center justify-center text-indigo-600 dark:text-indigo-400 group-hover:scale-110 transition-transform">
+                    <Users className="w-6 h-6" />
                   </div>
                   <p className="text-xs font-extrabold text-gray-800 dark:text-gray-200 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
                     Clientes
@@ -167,8 +175,8 @@ export default function AdminPage() {
                   to="/admin/servicos"
                   className="flex flex-col items-center justify-center gap-2 p-5 bg-white/80 dark:bg-[#0b0f19]/80 backdrop-blur-md border border-gray-200/60 dark:border-slate-800/80 rounded-2xl hover:border-emerald-500/40 hover:-translate-y-0.5 active:scale-[0.98] shadow-xs transition-all group cursor-pointer text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
                 >
-                  <div className="w-12 h-12 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 flex items-center justify-center text-emerald-600 dark:text-emerald-400 group-hover:scale-110 transition-transform text-2xl">
-                    ⚙️
+                  <div className="w-12 h-12 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 flex items-center justify-center text-emerald-600 dark:text-emerald-400 group-hover:scale-110 transition-transform">
+                    <Package className="w-6 h-6" />
                   </div>
                   <p className="text-xs font-extrabold text-gray-800 dark:text-gray-200 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
                     Serviços
@@ -179,8 +187,8 @@ export default function AdminPage() {
                   to="/admin/financeiro"
                   className="flex flex-col items-center justify-center gap-2 p-5 bg-white/80 dark:bg-[#0b0f19]/80 backdrop-blur-md border border-gray-200/60 dark:border-slate-800/80 rounded-2xl hover:border-amber-500/40 hover:-translate-y-0.5 active:scale-[0.98] shadow-xs transition-all group cursor-pointer text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
                 >
-                  <div className="w-12 h-12 rounded-2xl bg-amber-50 dark:bg-amber-950/60 flex items-center justify-center text-amber-600 dark:text-amber-400 group-hover:scale-110 transition-transform text-2xl">
-                    💰
+                  <div className="w-12 h-12 rounded-2xl bg-amber-50 dark:bg-amber-950/60 flex items-center justify-center text-amber-600 dark:text-amber-400 group-hover:scale-110 transition-transform">
+                    <CircleDollarSign className="w-6 h-6" />
                   </div>
                   <p className="text-xs font-extrabold text-gray-800 dark:text-gray-200 group-hover:text-amber-600 dark:group-hover:text-amber-400 transition-colors">
                     Financeiro
@@ -191,8 +199,8 @@ export default function AdminPage() {
                   to="/admin/usuarios"
                   className="flex flex-col items-center justify-center gap-2 p-5 bg-white/80 dark:bg-[#0b0f19]/80 backdrop-blur-md border border-gray-200/60 dark:border-slate-800/80 rounded-2xl hover:border-purple-500/40 hover:-translate-y-0.5 active:scale-[0.98] shadow-xs transition-all group cursor-pointer text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
                 >
-                  <div className="w-12 h-12 rounded-2xl bg-purple-50 dark:bg-purple-950/60 flex items-center justify-center text-purple-600 dark:text-purple-400 group-hover:scale-110 transition-transform text-2xl">
-                    🛡️
+                  <div className="w-12 h-12 rounded-2xl bg-purple-50 dark:bg-purple-950/60 flex items-center justify-center text-purple-600 dark:text-purple-400 group-hover:scale-110 transition-transform">
+                    <ShieldCheck className="w-6 h-6" />
                   </div>
                   <p className="text-xs font-extrabold text-gray-800 dark:text-gray-200 group-hover:text-purple-600 dark:group-hover:text-purple-400 transition-colors">
                     Equipe
