@@ -1,6 +1,14 @@
 import { useState, useEffect, useRef } from 'react'
 import { AreaChart, Area, XAxis, YAxis, Tooltip as RechartsTooltip, CartesianGrid, ResponsiveContainer } from 'recharts'
 import { jsPDF } from 'jspdf'
+import {
+  LineChart,
+  FileSpreadsheet,
+  FileText,
+  AlertTriangle,
+  HelpCircle,
+  TrendingUp,
+} from 'lucide-react'
 import { Tooltip } from './Tooltip'
 
 interface TabAnalyticsProps {
@@ -113,7 +121,8 @@ export function TabAnalytics({ token, dadosGrafico = [], resumo = {}, transacoes
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h2 className="text-xl sm:text-2xl font-extrabold text-gray-900 dark:text-white tracking-tight flex items-center gap-2">
-            📈 Analytics & Desempenho
+            <LineChart className="w-6 h-6 text-indigo-600 dark:text-indigo-400 shrink-0" />
+            <span>Analytics & Desempenho</span>
           </h2>
           <p className="text-xs sm:text-sm font-medium text-gray-500 dark:text-gray-400 mt-1">
             Acompanhe as métricas de retenção, valor vitalício dos clientes e projeções de caixa.
@@ -125,24 +134,27 @@ export function TabAnalytics({ token, dadosGrafico = [], resumo = {}, transacoes
           <button
             type="button"
             onClick={exportarCSV}
-            className="flex-1 sm:flex-none px-3.5 py-2.5 text-xs sm:text-sm font-bold bg-white/80 dark:bg-[#0b0f19]/80 backdrop-blur-md border border-gray-200/60 dark:border-slate-800/80 rounded-xl hover:bg-gray-50 dark:hover:bg-slate-800 transition-all active:scale-95 cursor-pointer text-gray-700 dark:text-gray-200 shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+            className="flex-1 sm:flex-none px-3.5 py-2.5 text-xs sm:text-sm font-bold bg-white/80 dark:bg-[#0b0f19]/80 backdrop-blur-md border border-gray-200/60 dark:border-slate-800/80 rounded-xl hover:bg-gray-50 dark:hover:bg-slate-800 transition-all active:scale-95 cursor-pointer text-gray-700 dark:text-gray-200 shadow-xs flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
           >
-            📊 Exportar CSV
+            <FileSpreadsheet className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+            <span>Exportar CSV</span>
           </button>
           <button
             type="button"
             onClick={exportarPDF}
-            className="flex-1 sm:flex-none px-3.5 py-2.5 text-xs sm:text-sm font-bold bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl transition-all active:scale-95 cursor-pointer shadow-sm shadow-indigo-600/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+            className="flex-1 sm:flex-none px-3.5 py-2.5 text-xs sm:text-sm font-bold bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl transition-all active:scale-95 cursor-pointer shadow-sm shadow-indigo-600/30 flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
           >
-            📄 Exportar PDF
+            <FileText className="w-4 h-4 shrink-0" />
+            <span>Exportar PDF</span>
           </button>
         </div>
       </div>
 
       {/* Alerta de erro de conexão */}
       {erro && (
-        <div className="p-4 bg-amber-50/80 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-900/50 rounded-2xl text-amber-800 dark:text-amber-300 text-xs sm:text-sm font-bold shadow-xs">
-          ⚠️ {erro}
+        <div className="p-4 bg-amber-50/80 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-900/50 rounded-2xl text-amber-800 dark:text-amber-300 text-xs sm:text-sm font-bold shadow-xs flex items-center gap-2.5">
+          <AlertTriangle className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0" />
+          <span>{erro}</span>
         </div>
       )}
 
@@ -156,8 +168,8 @@ export function TabAnalytics({ token, dadosGrafico = [], resumo = {}, transacoes
                 Churn Rate
               </p>
               <Tooltip content="Porcentagem de clientes que cancelaram o serviço no período. Quanto menor, melhor.">
-                <span className="cursor-help text-xs bg-indigo-100/80 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 px-2 py-0.5 rounded-full font-extrabold">
-                  ?
+                <span className="cursor-help text-gray-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">
+                  <HelpCircle className="w-4 h-4 shrink-0" />
                 </span>
               </Tooltip>
             </div>
@@ -178,8 +190,8 @@ export function TabAnalytics({ token, dadosGrafico = [], resumo = {}, transacoes
                 LTV Médio
               </p>
               <Tooltip content="Valor total estimado que um cliente gera para o negócio durante todo o seu tempo de permanência.">
-                <span className="cursor-help text-xs bg-blue-100/80 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 px-2 py-0.5 rounded-full font-extrabold">
-                  ?
+                <span className="cursor-help text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors">
+                  <HelpCircle className="w-4 h-4 shrink-0" />
                 </span>
               </Tooltip>
             </div>
@@ -199,8 +211,9 @@ export function TabAnalytics({ token, dadosGrafico = [], resumo = {}, transacoes
           <h3 className="font-extrabold text-gray-900 dark:text-white text-sm sm:text-base tracking-tight">
             Projeção de Caixa
           </h3>
-          <span className="text-xs font-extrabold px-2.5 py-1 bg-emerald-100/80 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/60 rounded-full">
-            ● Real vs Projeção
+          <span className="text-xs font-extrabold px-2.5 py-1 bg-emerald-100/80 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/60 rounded-full flex items-center gap-1.5">
+            <TrendingUp className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+            <span>Real vs Projeção</span>
           </span>
         </div>
 
