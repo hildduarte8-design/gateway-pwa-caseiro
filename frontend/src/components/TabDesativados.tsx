@@ -1,4 +1,13 @@
 import { useState, useEffect, useMemo } from 'react'
+import {
+  UserX,
+  RefreshCw,
+  Loader2,
+  Search,
+  RotateCcw,
+  Trash2,
+  Ban,
+} from 'lucide-react'
 import EmptyState from './EmptyState'
 import ModalReativarAssinatura from './ModalReativarAssinatura'
 import { ModalConfirmaExpurgo } from './ModalConfirmaExpurgo'
@@ -102,7 +111,7 @@ export default function TabDesativados({ token, onMensagem, onUpdateAnalytics }:
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h3 className="text-xl sm:text-2xl font-extrabold text-gray-900 dark:text-white tracking-tight flex items-center gap-2">
-            🚫 Clientes Desativados
+            <UserX className="w-6 h-6 text-rose-500 shrink-0" /> Clientes Desativados
           </h3>
           <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 font-medium mt-1">
             Histórico de contas canceladas. Reative assinaturas ou aplique o expurgo LGPD.
@@ -115,15 +124,20 @@ export default function TabDesativados({ token, onMensagem, onUpdateAnalytics }:
           disabled={carregandoDesativados}
           className="px-3.5 py-2.5 bg-white/80 dark:bg-[#0b0f19]/80 backdrop-blur-md border border-gray-200/60 dark:border-slate-800/80 rounded-xl text-xs sm:text-sm font-bold text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-slate-800 transition-all active:scale-95 cursor-pointer shadow-xs disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 flex items-center gap-2"
         >
-          {carregandoDesativados ? '⏳...' : '🔄 Atualizar'}
+          {carregandoDesativados ? (
+            <Loader2 className="w-4 h-4 animate-spin text-indigo-500 shrink-0" />
+          ) : (
+            <RefreshCw className="w-4 h-4 shrink-0" />
+          )}
+          <span>Atualizar</span>
         </button>
       </div>
 
       {/* Barra de Ferramentas (Toolbar) */}
       <div className="flex flex-col sm:flex-row justify-between items-center gap-4 bg-white/80 dark:bg-[#0b0f19]/80 backdrop-blur-md p-4 border border-gray-200/60 dark:border-slate-800/80 rounded-2xl shadow-xs">
         <div className="w-full sm:w-96 relative">
-          <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400 text-xs">
-            🔍
+          <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
+            <Search className="w-4 h-4" />
           </div>
           <input
             type="text"
@@ -217,14 +231,16 @@ export default function TabDesativados({ token, onMensagem, onUpdateAnalytics }:
                       onClick={() => setClienteParaReativar(cliente)}
                       className="py-2.5 px-3 bg-emerald-50/80 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-900/50 rounded-xl text-xs font-extrabold hover:bg-emerald-100 transition-all active:scale-95 cursor-pointer flex items-center justify-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
                     >
-                      ↩️ Reativar
+                      <RotateCcw className="w-3.5 h-3.5 shrink-0" />
+                      <span>Reativar</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => setClienteParaExpurgar(cliente.id)}
                       className="py-2.5 px-3 bg-rose-50/80 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-200/80 dark:border-rose-900/50 rounded-xl text-xs font-extrabold hover:bg-rose-100 transition-all active:scale-95 cursor-pointer flex items-center justify-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
                     >
-                      🗑️ Excluir
+                      <Trash2 className="w-3.5 h-3.5 shrink-0" />
+                      <span>Excluir</span>
                     </button>
                   </div>
                 </div>
@@ -283,7 +299,8 @@ export default function TabDesativados({ token, onMensagem, onUpdateAnalytics }:
                         </span>
                         {cliente.deletadoEm && (
                           <p className="text-xs text-rose-600 dark:text-rose-400 mt-1.5 flex items-center gap-1 font-bold">
-                            🛑 Desativado em {new Date(cliente.deletadoEm).toLocaleDateString('pt-BR')}
+                            <Ban className="w-3.5 h-3.5 shrink-0" />
+                            <span>Desativado em {new Date(cliente.deletadoEm).toLocaleDateString('pt-BR')}</span>
                           </p>
                         )}
                       </td>
@@ -294,17 +311,19 @@ export default function TabDesativados({ token, onMensagem, onUpdateAnalytics }:
                           <button
                             type="button"
                             onClick={() => setClienteParaReativar(cliente)}
-                            className="px-3 py-1.5 text-xs font-extrabold bg-emerald-50/80 text-emerald-800 rounded-xl hover:bg-emerald-100 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-900/50 transition-all active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                            className="px-3 py-1.5 text-xs font-extrabold bg-emerald-50/80 text-emerald-800 rounded-xl hover:bg-emerald-100 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-900/50 transition-all active:scale-95 cursor-pointer flex items-center gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
                           >
-                            ↩️ Reativar
+                            <RotateCcw className="w-3.5 h-3.5 shrink-0" />
+                            <span>Reativar</span>
                           </button>
                           <button
                             type="button"
                             onClick={() => setClienteParaExpurgar(cliente.id)}
                             title="LGPD C-02: Deletar permanentemente"
-                            className="px-3 py-1.5 text-xs font-extrabold bg-rose-50/80 text-rose-800 rounded-xl hover:bg-rose-100 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-200/80 dark:border-rose-900/50 transition-all active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
+                            className="px-3 py-1.5 text-xs font-extrabold bg-rose-50/80 text-rose-800 rounded-xl hover:bg-rose-100 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-200/80 dark:border-rose-900/50 transition-all active:scale-95 cursor-pointer flex items-center gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
                           >
-                            🗑️ Excluir
+                            <Trash2 className="w-3.5 h-3.5 shrink-0" />
+                            <span>Excluir</span>
                           </button>
                         </div>
                       </td>
