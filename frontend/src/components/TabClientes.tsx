@@ -1,4 +1,18 @@
 import { useState, useEffect, useMemo } from 'react'
+import {
+  Users,
+  UserPlus,
+  Download,
+  RefreshCw,
+  Loader2,
+  Search,
+  AlertTriangle,
+  AlertCircle,
+  X,
+  Clock,
+  ArrowAZ,
+  Calendar,
+} from 'lucide-react'
 import { formatarTelefone, limparFormato, converterValorParaBackend } from '../utils/formatters'
 import MenuAcoesCliente from './MenuAcoesCliente'
 import HistoricoCobrancasModal from './HistoricoCobrancasModal'
@@ -276,7 +290,7 @@ export default function TabClientes({ token, onUpdateAnalytics }: TabClientesPro
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
             <div>
               <h3 className="text-xl sm:text-2xl font-extrabold text-gray-900 dark:text-white tracking-tight flex items-center gap-2">
-                👥 Clientes Ativos
+                <Users className="w-6 h-6 text-indigo-600 dark:text-indigo-400 shrink-0" /> Clientes Ativos
               </h3>
               <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 font-medium mt-1">
                 Gerencie assinaturas, perfis e cobranças da sua carteira.
@@ -288,25 +302,32 @@ export default function TabClientes({ token, onUpdateAnalytics }: TabClientesPro
                 <button
                   type="button"
                   onClick={() => setMostrarFormNovaConta(true)}
-                  className="flex-1 sm:flex-none px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white rounded-xl text-xs sm:text-sm font-bold transition-all shadow-sm shadow-indigo-600/30 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                  className="flex-1 sm:flex-none px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white rounded-xl text-xs sm:text-sm font-bold transition-all shadow-sm shadow-indigo-600/30 cursor-pointer flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
                 >
-                  ➕ Nova Conta
+                  <UserPlus className="w-4 h-4 shrink-0" />
+                  <span>Nova Conta</span>
                 </button>
               )}
               <button
                 type="button"
                 onClick={handleExportarCSV}
-                className="px-3.5 py-2.5 bg-white/80 dark:bg-[#0b0f19]/80 backdrop-blur-md border border-gray-200/60 dark:border-slate-800/80 rounded-xl text-xs sm:text-sm font-bold text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 transition-all active:scale-95 cursor-pointer shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                className="px-3.5 py-2.5 bg-white/80 dark:bg-[#0b0f19]/80 backdrop-blur-md border border-gray-200/60 dark:border-slate-800/80 rounded-xl text-xs sm:text-sm font-bold text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 transition-all active:scale-95 cursor-pointer shadow-xs flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
               >
-                📥 CSV
+                <Download className="w-4 h-4 shrink-0" />
+                <span>CSV</span>
               </button>
               <button
                 type="button"
                 onClick={() => buscarDadosIniciais(true)}
                 disabled={carregando}
-                className="px-3.5 py-2.5 bg-white/80 dark:bg-[#0b0f19]/80 backdrop-blur-md border border-gray-200/60 dark:border-slate-800/80 rounded-xl text-xs sm:text-sm font-bold text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-slate-800 transition-all active:scale-95 cursor-pointer shadow-xs disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                className="px-3.5 py-2.5 bg-white/80 dark:bg-[#0b0f19]/80 backdrop-blur-md border border-gray-200/60 dark:border-slate-800/80 rounded-xl text-xs sm:text-sm font-bold text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-slate-800 transition-all active:scale-95 cursor-pointer shadow-xs disabled:opacity-50 flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                title="Atualizar dados"
               >
-                {carregando ? '⏳' : '🔄'}
+                {carregando ? (
+                  <Loader2 className="w-4 h-4 animate-spin text-indigo-500" />
+                ) : (
+                  <RefreshCw className="w-4 h-4 shrink-0" />
+                )}
               </button>
             </div>
           </div>
@@ -325,8 +346,8 @@ export default function TabClientes({ token, onUpdateAnalytics }: TabClientesPro
           {/* Barra de Ferramentas */}
           <div className="flex flex-col sm:flex-row justify-between items-center gap-4 bg-white/80 dark:bg-[#0b0f19]/80 backdrop-blur-md p-4 border border-gray-200/60 dark:border-slate-800/80 rounded-2xl shadow-xs">
             <div className="w-full sm:w-96 relative">
-              <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400 text-xs">
-                🔍
+              <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
+                <Search className="w-4 h-4" />
               </div>
               <input
                 type="text"
@@ -343,20 +364,30 @@ export default function TabClientes({ token, onUpdateAnalytics }: TabClientesPro
                 onChange={(e) => setOrdenacao(e.target.value as 'recentes' | 'alfabetica')}
                 className="bg-gray-50/60 dark:bg-slate-900/60 border border-gray-200/80 dark:border-slate-800 rounded-xl p-2 text-xs sm:text-sm font-bold text-gray-700 dark:text-gray-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 cursor-pointer"
               >
-                <option value="recentes">🕒 Mais recentes</option>
-                <option value="alfabetica">🔤 Ordem Alfabética</option>
+                <option value="recentes">Mais recentes</option>
+                <option value="alfabetica">Ordem Alfabética</option>
               </select>
 
               <button
                 type="button"
                 onClick={() => setMostrarAtrasados(!mostrarAtrasados)}
-                className={`px-3.5 py-2 text-xs sm:text-sm font-extrabold rounded-xl border transition-all active:scale-95 cursor-pointer flex items-center gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 ${
+                className={`px-3.5 py-2 text-xs sm:text-sm font-extrabold rounded-xl border transition-all active:scale-95 cursor-pointer flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 ${
                   mostrarAtrasados
                     ? 'bg-rose-100/80 border-rose-200/80 text-rose-800 dark:bg-rose-950/60 dark:border-rose-800/60 dark:text-rose-300'
                     : 'bg-gray-50/60 border-gray-200/80 text-gray-700 dark:bg-slate-900/60 dark:border-slate-800 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800'
                 }`}
               >
-                {mostrarAtrasados ? '❌ Limpar' : '⚠️ Atrasados'}
+                {mostrarAtrasados ? (
+                  <>
+                    <X className="w-3.5 h-3.5 shrink-0" />
+                    <span>Limpar</span>
+                  </>
+                ) : (
+                  <>
+                    <AlertTriangle className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                    <span>Atrasados</span>
+                  </>
+                )}
               </button>
 
               <div className="flex items-center gap-2 text-xs font-bold text-gray-600 dark:text-gray-400">
@@ -438,9 +469,9 @@ export default function TabClientes({ token, onUpdateAnalytics }: TabClientesPro
                               type="button"
                               onClick={() => salvarEdicao(cliente.id)}
                               disabled={salvando}
-                              className="flex-1 bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white text-xs font-bold px-3 py-2 rounded-xl transition-all shadow-xs cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                              className="flex-1 bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white text-xs font-bold px-3 py-2 rounded-xl transition-all shadow-xs cursor-pointer disabled:opacity-50 flex items-center justify-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
                             >
-                              {salvando ? '⏳' : 'Salvar'}
+                              {salvando ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : 'Salvar'}
                             </button>
                             <button
                               type="button"
@@ -498,9 +529,10 @@ export default function TabClientes({ token, onUpdateAnalytics }: TabClientesPro
                               <button
                                 type="button"
                                 onClick={() => setHistoricoCliente({ id: cliente.id, nome: cliente.nome })}
-                                className="flex-1 py-2 px-2 bg-rose-50/80 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-200/80 dark:border-rose-900/50 rounded-xl text-xs font-extrabold hover:bg-rose-100 transition-all active:scale-95 cursor-pointer text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
+                                className="flex-1 py-2 px-2 bg-rose-50/80 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-200/80 dark:border-rose-900/50 rounded-xl text-xs font-extrabold hover:bg-rose-100 transition-all active:scale-95 cursor-pointer flex items-center justify-center gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
                               >
-                                ⚠️ Cobrar
+                                <AlertCircle className="w-3.5 h-3.5 text-rose-500 shrink-0" />
+                                <span>Cobrar</span>
                               </button>
                             )}
 
@@ -601,9 +633,9 @@ export default function TabClientes({ token, onUpdateAnalytics }: TabClientesPro
                                   type="button"
                                   onClick={() => salvarEdicao(cliente.id)}
                                   disabled={salvando}
-                                  className="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-4 py-2 rounded-xl transition-all active:scale-95 cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                                  className="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-4 py-2 rounded-xl transition-all active:scale-95 cursor-pointer disabled:opacity-50 flex items-center justify-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
                                 >
-                                  {salvando ? '⏳' : 'Salvar'}
+                                  {salvando ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : 'Salvar'}
                                 </button>
                                 <button
                                   type="button"
@@ -647,8 +679,9 @@ export default function TabClientes({ token, onUpdateAnalytics }: TabClientesPro
                                   {cliente.servicoContratado || 'Nenhum'}
                                 </span>
                                 {cliente.diaVencimento && (
-                                  <p className="text-xs font-bold text-gray-500 dark:text-gray-400 mt-1">
-                                    📅 Dia {cliente.diaVencimento}
+                                  <p className="text-xs font-bold text-gray-500 dark:text-gray-400 mt-1 flex items-center gap-1">
+                                    <Calendar className="w-3.5 h-3.5 text-gray-400 shrink-0" />
+                                    <span>Dia {cliente.diaVencimento}</span>
                                   </p>
                                 )}
                               </td>
@@ -659,9 +692,10 @@ export default function TabClientes({ token, onUpdateAnalytics }: TabClientesPro
                                     <button
                                       type="button"
                                       onClick={() => setHistoricoCliente({ id: cliente.id, nome: cliente.nome })}
-                                      className="px-3 py-1.5 text-xs font-extrabold bg-rose-50/80 text-rose-800 rounded-xl hover:bg-rose-100 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-200/80 dark:border-rose-900/50 transition-all active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
+                                      className="px-3 py-1.5 text-xs font-extrabold bg-rose-50/80 text-rose-800 rounded-xl hover:bg-rose-100 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-200/80 dark:border-rose-900/50 transition-all active:scale-95 cursor-pointer flex items-center gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
                                     >
-                                      ⚠️ Cobrar
+                                      <AlertCircle className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400 shrink-0" />
+                                      <span>Cobrar</span>
                                     </button>
                                   )}
                                   <button
