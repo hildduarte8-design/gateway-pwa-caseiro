@@ -9,8 +9,6 @@ import {
   AlertTriangle,
   AlertCircle,
   X,
-  Clock,
-  ArrowAZ,
   Calendar,
 } from 'lucide-react'
 import { formatarTelefone, limparFormato, converterValorParaBackend } from '../utils/formatters'
