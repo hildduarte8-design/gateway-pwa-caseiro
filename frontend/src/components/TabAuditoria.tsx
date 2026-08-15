@@ -1,4 +1,12 @@
 import { useState, useEffect, useMemo } from 'react'
+import {
+  ClipboardList,
+  RefreshCw,
+  Loader2,
+  Eraser,
+  CheckCircle2,
+  Search,
+} from 'lucide-react'
 import EmptyState from './EmptyState'
 import { useToast } from '../contexts/ToastContext'
 
@@ -28,7 +36,7 @@ const formatarDataHora = (dataString?: string) => {
     year: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
-    second: '2-digit'
+    second: '2-digit',
   })
 }
 
@@ -55,7 +63,7 @@ export default function TabAuditoria({ token }: TabAuditoriaProps) {
     setCarregandoLogs(true)
     try {
       const res = await fetch(`${BACKEND_URL}/api/admin/logs`, {
-        headers: { Authorization: `Bearer ${token}` }
+        headers: { Authorization: `Bearer ${token}` },
       })
       if (res.ok) {
         const data = await res.json()
@@ -85,7 +93,7 @@ export default function TabAuditoria({ token }: TabAuditoriaProps) {
         return
       }
       const resultado = await response.json()
-      mostrarToast(resultado.message || '✅ Logs expurgados com sucesso!', 'sucesso')
+      mostrarToast(resultado.message || 'Logs expurgados com sucesso!', 'sucesso')
       setUltimoExpurgo(new Date().toISOString())
       buscarLogsAuditoria(true)
     } catch (erro: any) {
@@ -100,10 +108,11 @@ export default function TabAuditoria({ token }: TabAuditoriaProps) {
   }, [])
 
   const logsFiltrados = useMemo(() => {
-    return logs.filter((log) =>
-      log.acao.toLowerCase().includes(filtroBusca.toLowerCase()) ||
-      (log.usuarioEmail && log.usuarioEmail.toLowerCase().includes(filtroBusca.toLowerCase())) ||
-      (log.detalhes && log.detalhes.toLowerCase().includes(filtroBusca.toLowerCase()))
+    return logs.filter(
+      (log) =>
+        log.acao.toLowerCase().includes(filtroBusca.toLowerCase()) ||
+        (log.usuarioEmail && log.usuarioEmail.toLowerCase().includes(filtroBusca.toLowerCase())) ||
+        (log.detalhes && log.detalhes.toLowerCase().includes(filtroBusca.toLowerCase()))
     )
   }, [logs, filtroBusca])
 
@@ -111,7 +120,9 @@ export default function TabAuditoria({ token }: TabAuditoriaProps) {
   const indexInicio = (paginaAtual - 1) * itensPorPagina
   const logsPaginados = logsFiltrados.slice(indexInicio, indexInicio + itensPorPagina)
 
-  useEffect(() => { setPaginaAtual(1) }, [filtroBusca, itensPorPagina])
+  useEffect(() => {
+    setPaginaAtual(1)
+  }, [filtroBusca, itensPorPagina])
 
   return (
     <div className="space-y-6">
@@ -119,7 +130,8 @@ export default function TabAuditoria({ token }: TabAuditoriaProps) {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-gray-200/60 dark:border-slate-800/80 pb-4">
         <div className="space-y-1">
           <h2 className="text-xl sm:text-2xl font-extrabold text-gray-900 dark:text-white tracking-tight flex items-center gap-2">
-            📋 Auditoria
+            <ClipboardList className="w-6 h-6 text-indigo-600 dark:text-indigo-400 shrink-0" />
+            <span>Auditoria</span>
           </h2>
           <p className="text-xs sm:text-sm font-medium text-gray-500 dark:text-gray-400">
             Acompanhe os logs de segurança e a trilha de atividades do sistema.
@@ -132,7 +144,17 @@ export default function TabAuditoria({ token }: TabAuditoriaProps) {
           disabled={carregandoLogs}
           className="flex items-center gap-2 px-3.5 py-2 bg-white/80 dark:bg-[#0b0f19]/80 backdrop-blur-md border border-gray-200/60 dark:border-slate-800/80 rounded-xl text-xs sm:text-sm font-bold text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-slate-700/50 transition-all disabled:opacity-50 cursor-pointer shadow-xs active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 shrink-0"
         >
-          {carregandoLogs ? '⏳ Carregando...' : '🔄 Atualizar'}
+          {carregandoLogs ? (
+            <>
+              <Loader2 className="w-4 h-4 animate-spin text-indigo-500 shrink-0" />
+              <span>Carregando...</span>
+            </>
+          ) : (
+            <>
+              <RefreshCw className="w-4 h-4 shrink-0" />
+              <span>Atualizar</span>
+            </>
+          )}
         </button>
       </div>
 
@@ -140,14 +162,16 @@ export default function TabAuditoria({ token }: TabAuditoriaProps) {
       <div className="p-5 sm:p-6 bg-white/80 dark:bg-[#0b0f19]/80 backdrop-blur-md border border-gray-200/60 dark:border-slate-800/80 rounded-2xl shadow-xs flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 transition-all hover:border-amber-500/30">
         <div>
           <h4 className="text-sm sm:text-base font-extrabold text-gray-900 dark:text-white flex items-center gap-2 tracking-tight">
-            <span className="text-amber-500">🧹</span> Expurgo de Logs (LGPD C-03)
+            <Eraser className="w-5 h-5 text-amber-500 shrink-0" />
+            <span>Expurgo de Logs (LGPD C-03)</span>
           </h4>
           <p className="text-xs sm:text-sm font-medium text-gray-500 dark:text-gray-400 mt-1">
             Logs antigos são limpos automaticamente todos os dias às 02:00.
           </p>
           {ultimoExpurgo && (
-            <p className="text-xs font-bold text-emerald-600 dark:text-emerald-400 mt-1">
-              ✅ Último expurgo manual: {new Date(ultimoExpurgo).toLocaleString('pt-BR')}
+            <p className="text-xs font-bold text-emerald-600 dark:text-emerald-400 mt-1 flex items-center gap-1">
+              <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+              <span>Último expurgo manual: {new Date(ultimoExpurgo).toLocaleString('pt-BR')}</span>
             </p>
           )}
         </div>
@@ -155,17 +179,27 @@ export default function TabAuditoria({ token }: TabAuditoriaProps) {
           type="button"
           onClick={handleExpurgarLogsAgora}
           disabled={expurgoCarregando}
-          className="w-full sm:w-auto px-5 py-2.5 bg-orange-600 hover:bg-orange-700 active:scale-95 text-white text-xs sm:text-sm font-bold rounded-xl shadow-sm shadow-orange-600/30 transition-all disabled:opacity-50 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 shrink-0"
+          className="w-full sm:w-auto px-5 py-2.5 bg-orange-600 hover:bg-orange-700 active:scale-95 text-white text-xs sm:text-sm font-bold rounded-xl shadow-sm shadow-orange-600/30 transition-all disabled:opacity-50 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 shrink-0 flex items-center justify-center gap-2"
         >
-          {expurgoCarregando ? '⏳ Expurgando...' : '🧹 Limpar Logs Agora'}
+          {expurgoCarregando ? (
+            <>
+              <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+              <span>Expurgando...</span>
+            </>
+          ) : (
+            <>
+              <Eraser className="w-4 h-4 shrink-0" />
+              <span>Limpar Logs Agora</span>
+            </>
+          )}
         </button>
       </div>
 
       {/* 3. BARRA DE FERRAMENTAS */}
       <div className="flex flex-col sm:flex-row justify-between items-center gap-4 bg-white/80 dark:bg-[#0b0f19]/80 backdrop-blur-md p-4 border border-gray-200/60 dark:border-slate-800/80 rounded-2xl shadow-xs">
         <div className="w-full sm:w-96 relative">
-          <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400 text-xs">
-            🔍
+          <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
+            <Search className="w-4 h-4" />
           </div>
           <input
             type="text"
