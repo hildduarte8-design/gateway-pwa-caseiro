@@ -358,9 +358,10 @@ export default function Sidebar({
         {drawerAberto ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
       </button>
 
+      {/* Fundo Escuro do Menu Mobile com Blur */}
       <div
         onClick={() => setDrawerAberto(false)}
-        className={`md:hidden fixed inset-0 bg-black/40 z-[50] transition-opacity duration-300 ${
+        className={`md:hidden fixed inset-0 bg-black/40 backdrop-blur-sm z-[50] transition-opacity duration-300 ${
           drawerAberto ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
         }`}
       />
@@ -390,9 +391,9 @@ export default function Sidebar({
         {criarConteudo(expandido, false)}
       </aside>
 
-      {/* Modal de Confirmação de Saída */}
+      {/* Modal de Confirmação de Saída com Blur */}
       {confirmarSaidaAberto && (
-        <div className="fixed inset-0 bg-black/50 z-[80] flex items-center justify-center px-4">
+        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-[80] flex items-center justify-center p-4 transition-all animate-fade-in">
           <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl max-w-sm w-full p-6 space-y-4 border border-gray-100 dark:border-slate-800">
             <h2 className="text-lg font-bold text-gray-900 dark:text-white">Sair da conta</h2>
             <p className="text-sm text-gray-600 dark:text-gray-400">
