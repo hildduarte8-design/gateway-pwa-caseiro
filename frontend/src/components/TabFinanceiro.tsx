@@ -1,4 +1,14 @@
 import { useState, useMemo, useEffect } from 'react'
+import {
+  CircleDollarSign,
+  RefreshCw,
+  Loader2,
+  Search,
+  TrendingUp,
+  Calendar,
+  AlertTriangle,
+  CheckCircle2,
+} from 'lucide-react'
 import { useToast } from '../contexts/ToastContext'
 import EmptyState from './EmptyState'
 
@@ -85,7 +95,8 @@ export function TabFinanceiro({ token }: TabFinanceiroProps) {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h2 className="text-xl sm:text-2xl font-extrabold text-gray-900 dark:text-white tracking-tight flex items-center gap-2">
-            💰 Operacional Financeiro e Faturas
+            <CircleDollarSign className="w-6 h-6 text-emerald-600 dark:text-emerald-400 shrink-0" />
+            <span>Operacional Financeiro e Faturas</span>
           </h2>
           <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 font-medium mt-1">
             Acompanhe status de pagamentos, faturas em aberto e sincronização com o gateway.
@@ -98,7 +109,17 @@ export function TabFinanceiro({ token }: TabFinanceiroProps) {
             disabled={carregando}
             className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white text-xs sm:text-sm font-bold rounded-xl shadow-sm shadow-indigo-600/30 transition-all disabled:opacity-50 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
           >
-            {carregando ? '⏳ Sincronizando...' : '🔄 Sincronizar Gateway'}
+            {carregando ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+                <span>Sincronizando...</span>
+              </>
+            ) : (
+              <>
+                <RefreshCw className="w-4 h-4 shrink-0" />
+                <span>Sincronizar Gateway</span>
+              </>
+            )}
           </button>
         </div>
       </div>
@@ -110,8 +131,9 @@ export function TabFinanceiro({ token }: TabFinanceiroProps) {
           <p className="text-xl sm:text-2xl font-black text-emerald-600 dark:text-emerald-400 tracking-tight">
             R$ {resumo.recebidoMes.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
           </p>
-          <span className="mt-3 inline-flex items-center text-[10px] font-extrabold text-emerald-800 bg-emerald-100/80 dark:bg-emerald-950/60 dark:text-emerald-300 px-2 py-0.5 rounded-full w-fit">
-            ↑ 12% vs anterior
+          <span className="mt-3 inline-flex items-center gap-1 text-[10px] font-extrabold text-emerald-800 bg-emerald-100/80 dark:bg-emerald-950/60 dark:text-emerald-300 px-2.5 py-1 rounded-full w-fit">
+            <TrendingUp className="w-3 h-3 shrink-0" />
+            <span>12% vs anterior</span>
           </span>
         </div>
 
@@ -120,8 +142,9 @@ export function TabFinanceiro({ token }: TabFinanceiroProps) {
           <p className="text-xl sm:text-2xl font-black text-amber-600 dark:text-amber-400 tracking-tight">
             R$ {resumo.aReceber.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
           </p>
-          <span className="mt-3 inline-flex items-center text-[10px] font-extrabold text-amber-800 bg-amber-100/80 dark:bg-amber-950/60 dark:text-amber-300 px-2 py-0.5 rounded-full w-fit">
-            📅 Próximos dias
+          <span className="mt-3 inline-flex items-center gap-1 text-[10px] font-extrabold text-amber-800 bg-amber-100/80 dark:bg-amber-950/60 dark:text-amber-300 px-2.5 py-1 rounded-full w-fit">
+            <Calendar className="w-3 h-3 shrink-0" />
+            <span>Próximos dias</span>
           </span>
         </div>
 
@@ -130,8 +153,9 @@ export function TabFinanceiro({ token }: TabFinanceiroProps) {
           <p className="text-xl sm:text-2xl font-black text-rose-600 dark:text-rose-400 tracking-tight">
             R$ {resumo.inadimplente.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
           </p>
-          <span className="mt-3 inline-flex items-center text-[10px] font-extrabold text-rose-800 bg-rose-100/80 dark:bg-rose-950/60 dark:text-rose-300 px-2 py-0.5 rounded-full w-fit">
-            ⚠️ Requer atenção
+          <span className="mt-3 inline-flex items-center gap-1 text-[10px] font-extrabold text-rose-800 bg-rose-100/80 dark:bg-rose-950/60 dark:text-rose-300 px-2.5 py-1 rounded-full w-fit">
+            <AlertTriangle className="w-3 h-3 shrink-0" />
+            <span>Requer atenção</span>
           </span>
         </div>
 
@@ -140,8 +164,9 @@ export function TabFinanceiro({ token }: TabFinanceiroProps) {
           <p className="text-xl sm:text-2xl font-black text-indigo-600 dark:text-indigo-400 tracking-tight">
             {resumo.notasEmitidas} <span className="text-xs font-bold text-gray-400">emitidas</span>
           </p>
-          <span className="mt-3 inline-flex items-center text-[10px] font-extrabold text-indigo-800 bg-indigo-100/80 dark:bg-indigo-950/60 dark:text-indigo-300 px-2 py-0.5 rounded-full w-fit">
-            ✅ 100% regulares
+          <span className="mt-3 inline-flex items-center gap-1 text-[10px] font-extrabold text-indigo-800 bg-indigo-100/80 dark:bg-indigo-950/60 dark:text-indigo-300 px-2.5 py-1 rounded-full w-fit">
+            <CheckCircle2 className="w-3 h-3 shrink-0" />
+            <span>100% regulares</span>
           </span>
         </div>
       </div>
@@ -149,8 +174,8 @@ export function TabFinanceiro({ token }: TabFinanceiroProps) {
       {/* Toolbar */}
       <div className="flex flex-col xl:flex-row justify-between items-start xl:items-center gap-4 bg-white/80 dark:bg-[#0b0f19]/80 backdrop-blur-md p-4 border border-gray-200/60 dark:border-slate-800/80 rounded-2xl shadow-xs">
         <div className="w-full xl:w-96 relative">
-          <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400 text-xs">
-            🔍
+          <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
+            <Search className="w-4 h-4" />
           </div>
           <input
             type="text"
