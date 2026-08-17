@@ -1,4 +1,22 @@
 import React, { useState, useEffect } from 'react'
+import {
+  ArrowLeft,
+  ShieldCheck,
+  Mail,
+  Phone,
+  CheckCircle2,
+  XCircle,
+  Calendar,
+  Package,
+  CircleDollarSign,
+  ClipboardList,
+  Eye,
+  Lock,
+  FileText,
+  Loader2,
+  Clock,
+  StickyNote,
+} from 'lucide-react'
 
 interface Cliente {
   id: number
@@ -85,7 +103,7 @@ export const PerfilCliente: React.FC<PerfilClienteProps> = ({
 
   const revelarDadosSensiveis = async () => {
     const confirmado = window.confirm(
-      '⚠️ Mostrar CPF/CNPJ completo?\n\nEsta ação será registrada em auditoria. O dado será ocultado automaticamente em 30 segundos.'
+      'Mostrar CPF/CNPJ completo?\n\nEsta ação será registrada em auditoria. O dado será ocultado automaticamente em 30 segundos.'
     )
 
     if (!confirmado) return
@@ -139,10 +157,12 @@ export const PerfilCliente: React.FC<PerfilClienteProps> = ({
           onClick={onVoltar}
           className="flex items-center gap-2 text-indigo-600 dark:text-indigo-400 font-extrabold text-xs sm:text-sm hover:underline cursor-pointer transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 rounded-lg px-1"
         >
-          ⬅️ Voltar para a lista de clientes
+          <ArrowLeft className="w-4 h-4 shrink-0" />
+          <span>Voltar para a lista de clientes</span>
         </button>
-        <span className="text-xs font-extrabold px-3 py-1 bg-indigo-50/80 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-800/60 rounded-full">
-          Painel de Gestão do Cliente
+        <span className="text-xs font-extrabold px-3 py-1 bg-indigo-50/80 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-800/60 rounded-full flex items-center gap-1.5">
+          <ShieldCheck className="w-3.5 h-3.5 shrink-0 text-indigo-600 dark:text-indigo-400" />
+          <span>Painel de Gestão do Cliente</span>
         </span>
       </div>
 
@@ -151,19 +171,27 @@ export const PerfilCliente: React.FC<PerfilClienteProps> = ({
         <div>
           <h2 className="text-2xl sm:text-3xl font-black tracking-tight">{cliente.nome}</h2>
           <p className="text-indigo-200/90 font-medium mt-1 text-xs sm:text-sm flex flex-wrap items-center gap-3">
-            <span>📧 {cliente.email || 'Sem e-mail cadastrado'}</span>
+            <span className="flex items-center gap-1.5">
+              <Mail className="w-3.5 h-3.5 shrink-0 text-indigo-300" />
+              <span>{cliente.email || 'Sem e-mail cadastrado'}</span>
+            </span>
             <span className="hidden sm:inline">•</span>
-            <span>📞 {cliente.telefone || 'Não informado'}</span>
+            <span className="flex items-center gap-1.5">
+              <Phone className="w-3.5 h-3.5 shrink-0 text-indigo-300" />
+              <span>{cliente.telefone || 'Não informado'}</span>
+            </span>
           </p>
         </div>
         <div className="flex items-center gap-3 shrink-0">
           {estaAtivo ? (
             <span className="bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 px-3.5 py-1.5 rounded-xl font-extrabold text-xs sm:text-sm flex items-center gap-2 shadow-xs">
-              🟢 Cliente Ativo
+              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+              <span>Cliente Ativo</span>
             </span>
           ) : (
             <span className="bg-rose-500/20 border border-rose-400/30 text-rose-300 px-3.5 py-1.5 rounded-xl font-extrabold text-xs sm:text-sm flex items-center gap-2 shadow-xs">
-              🔴 Cliente Inativo
+              <XCircle className="w-4 h-4 text-rose-400 shrink-0" />
+              <span>Cliente Inativo</span>
             </span>
           )}
         </div>
@@ -172,8 +200,9 @@ export const PerfilCliente: React.FC<PerfilClienteProps> = ({
       {/* 3. Grid de KPIs / Métricas Rápidas */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-white/80 dark:bg-[#0b0f19]/80 backdrop-blur-md p-5 rounded-2xl shadow-xs border border-gray-200/60 dark:border-slate-800/80 transition-all hover:border-indigo-500/30">
-          <p className="text-[11px] font-extrabold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1">
-            🗓️ Cliente Desde
+          <p className="text-[11px] font-extrabold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1 flex items-center gap-1.5">
+            <Calendar className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400 shrink-0" />
+            <span>Cliente Desde</span>
           </p>
           <p className="text-xl sm:text-2xl font-black text-gray-900 dark:text-white tracking-tight">
             {dataEntrada}
@@ -181,8 +210,9 @@ export const PerfilCliente: React.FC<PerfilClienteProps> = ({
         </div>
 
         <div className="bg-white/80 dark:bg-[#0b0f19]/80 backdrop-blur-md p-5 rounded-2xl shadow-xs border border-gray-200/60 dark:border-slate-800/80 transition-all hover:border-indigo-500/30">
-          <p className="text-[11px] font-extrabold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1">
-            📦 Serviço Ativo
+          <p className="text-[11px] font-extrabold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1 flex items-center gap-1.5">
+            <Package className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400 shrink-0" />
+            <span>Serviço Ativo</span>
           </p>
           <p className="text-xl sm:text-2xl font-black text-gray-900 dark:text-white tracking-tight truncate">
             {servicoNome}
@@ -193,8 +223,9 @@ export const PerfilCliente: React.FC<PerfilClienteProps> = ({
         </div>
 
         <div className="bg-white/80 dark:bg-[#0b0f19]/80 backdrop-blur-md p-5 rounded-2xl shadow-xs border border-gray-200/60 dark:border-slate-800/80 transition-all hover:border-emerald-500/30">
-          <p className="text-[11px] font-extrabold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1">
-            ✅ Faturas Pagas
+          <p className="text-[11px] font-extrabold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1 flex items-center gap-1.5">
+            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+            <span>Faturas Pagas</span>
           </p>
           <p className="text-xl sm:text-2xl font-black text-emerald-600 dark:text-emerald-400 tracking-tight">
             {faturasPagas.length} mensalidade(s)
@@ -202,8 +233,9 @@ export const PerfilCliente: React.FC<PerfilClienteProps> = ({
         </div>
 
         <div className="bg-white/80 dark:bg-[#0b0f19]/80 backdrop-blur-md p-5 rounded-2xl shadow-xs border border-gray-200/60 dark:border-slate-800/80 transition-all hover:border-indigo-500/30">
-          <p className="text-[11px] font-extrabold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1">
-            💰 LTV (Total Gerado)
+          <p className="text-[11px] font-extrabold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1 flex items-center gap-1.5">
+            <CircleDollarSign className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400 shrink-0" />
+            <span>LTV (Total Gerado)</span>
           </p>
           <p className="text-xl sm:text-2xl font-black text-indigo-600 dark:text-indigo-400 tracking-tight">
             R$ {totalPagoLTV.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
@@ -215,8 +247,9 @@ export const PerfilCliente: React.FC<PerfilClienteProps> = ({
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Dados Cadastrais */}
         <div className="bg-white/80 dark:bg-[#0b0f19]/80 backdrop-blur-md p-6 rounded-2xl shadow-xs border border-gray-200/60 dark:border-slate-800/80 space-y-5 lg:col-span-1">
-          <h3 className="text-base sm:text-lg font-extrabold text-gray-900 dark:text-white border-b border-gray-100 dark:border-slate-800/80 pb-3 tracking-tight">
-            📋 Dados Cadastrais
+          <h3 className="text-base sm:text-lg font-extrabold text-gray-900 dark:text-white border-b border-gray-100 dark:border-slate-800/80 pb-3 tracking-tight flex items-center gap-2">
+            <ClipboardList className="w-5 h-5 text-indigo-600 dark:text-indigo-400 shrink-0" />
+            <span>Dados Cadastrais</span>
           </h3>
 
           <div className="space-y-4 text-xs sm:text-sm">
@@ -244,7 +277,17 @@ export const PerfilCliente: React.FC<PerfilClienteProps> = ({
                         : 'bg-indigo-50/80 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-800/60'
                     }`}
                   >
-                    {revelarCPF ? '🔒 Ocultar (auto 30s)' : '👁️ Revelar'}
+                    {revelarCPF ? (
+                      <>
+                        <Lock className="w-3.5 h-3.5 shrink-0" />
+                        <span>Ocultar (auto 30s)</span>
+                      </>
+                    ) : (
+                      <>
+                        <Eye className="w-3.5 h-3.5 shrink-0" />
+                        <span>Revelar</span>
+                      </>
+                    )}
                   </button>
                 )}
               </div>
@@ -274,8 +317,9 @@ export const PerfilCliente: React.FC<PerfilClienteProps> = ({
         <div className="bg-white/80 dark:bg-[#0b0f19]/80 backdrop-blur-md rounded-2xl shadow-xs border border-gray-200/60 dark:border-slate-800/80 overflow-hidden lg:col-span-2 flex flex-col">
           <div className="p-5 border-b border-gray-100 dark:border-slate-800/80 bg-slate-50/50 dark:bg-slate-900/40 flex justify-between items-center">
             <div>
-              <h3 className="text-base sm:text-lg font-extrabold text-gray-900 dark:text-white tracking-tight">
-                📄 Histórico de Faturas (Asaas)
+              <h3 className="text-base sm:text-lg font-extrabold text-gray-900 dark:text-white tracking-tight flex items-center gap-2">
+                <FileText className="w-5 h-5 text-indigo-600 dark:text-indigo-400 shrink-0" />
+                <span>Histórico de Faturas (Asaas)</span>
               </h3>
               <p className="text-xs text-gray-500 dark:text-gray-400 font-medium mt-0.5">
                 Acompanhe os pagamentos e status das cobranças geradas.
@@ -285,8 +329,9 @@ export const PerfilCliente: React.FC<PerfilClienteProps> = ({
 
           <div className="p-5 flex-1 flex flex-col justify-center items-center">
             {carregandoFaturas ? (
-              <p className="text-xs sm:text-sm font-bold text-gray-500 dark:text-gray-400">
-                ⏳ Consultando Asaas...
+              <p className="text-xs sm:text-sm font-bold text-gray-500 dark:text-gray-400 flex items-center gap-2">
+                <Loader2 className="w-4 h-4 animate-spin text-indigo-500 shrink-0" />
+                <span>Consultando Asaas...</span>
               </p>
             ) : faturas.length === 0 ? (
               <div className="text-center py-6">
@@ -311,15 +356,23 @@ export const PerfilCliente: React.FC<PerfilClienteProps> = ({
                       R$ {Number(fatura.value || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                     </span>
                     <span
-                      className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-extrabold uppercase border ${
+                      className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-extrabold uppercase border ${
                         fatura.status === 'RECEIVED' || fatura.status === 'CONFIRMED'
                           ? 'bg-emerald-100/80 text-emerald-800 border-emerald-200/80 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800/60'
                           : 'bg-amber-100/80 text-amber-800 border-amber-200/80 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800/60'
                       }`}
                     >
-                      {fatura.status === 'RECEIVED' || fatura.status === 'CONFIRMED'
-                        ? '✅ Pago'
-                        : '⏳ Pendente'}
+                      {fatura.status === 'RECEIVED' || fatura.status === 'CONFIRMED' ? (
+                        <>
+                          <CheckCircle2 className="w-3 h-3 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                          <span>Pago</span>
+                        </>
+                      ) : (
+                        <>
+                          <Clock className="w-3 h-3 shrink-0 text-amber-600 dark:text-amber-400" />
+                          <span>Pendente</span>
+                        </>
+                      )}
                     </span>
                   </div>
                 ))}
@@ -331,8 +384,9 @@ export const PerfilCliente: React.FC<PerfilClienteProps> = ({
 
       {/* 5. Seção de Anotações Internas */}
       <div className="bg-white/80 dark:bg-[#0b0f19]/80 backdrop-blur-md p-6 rounded-2xl shadow-xs border border-gray-200/60 dark:border-slate-800/80">
-        <h3 className="text-base sm:text-lg font-extrabold text-gray-900 dark:text-white mb-1 tracking-tight">
-          📝 Anotações e Histórico Interno
+        <h3 className="text-base sm:text-lg font-extrabold text-gray-900 dark:text-white mb-1 tracking-tight flex items-center gap-2">
+          <StickyNote className="w-5 h-5 text-indigo-600 dark:text-indigo-400 shrink-0" />
+          <span>Anotações e Histórico Interno</span>
         </h3>
         <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 font-medium italic">
           Espaço reservado para futuras anotações sobre o cliente (ex: recados, combinações de pagamento, etc).
