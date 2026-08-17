@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
-import type { FormEvent } from 'react'
+import type { FormEvent, ChangeEvent } from 'react'
 import { UserPlus, Plus, Loader2 } from 'lucide-react'
 import {
   formatarCPFouCNPJ,
@@ -54,7 +54,6 @@ export default function FormCriarCliente({ token, servicos, onCancelar, onSucess
     valorMensalidade: '',
   })
 
-  // Assim que o formulário é exibido na tela, ele rola suavemente até ele
   useEffect(() => {
     if (!formRef.current) return
     const doScroll = () => {
@@ -65,7 +64,7 @@ export default function FormCriarCliente({ token, servicos, onCancelar, onSucess
     return () => clearTimeout(timeout)
   }, [])
 
-  const handleServicoChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+  const handleServicoChange = (e: ChangeEvent<HTMLSelectElement>) => {
     const servicoIdStr = e.target.value
     if (!servicoIdStr) {
       setNovaContaForm({ ...novaContaForm, servicoId: '', valorMensalidade: '' })
@@ -121,7 +120,6 @@ export default function FormCriarCliente({ token, servicos, onCancelar, onSucess
         throw new Error(errorText)
       }
 
-      // Devolve para o TabClientes lidar com os modais e analytics
       onSucesso(data, novaContaForm)
     } catch (err: any) {
       mostrarToast(traduzirErro(err.message || 'Erro ao criar conta.'), 'erro')
@@ -134,7 +132,7 @@ export default function FormCriarCliente({ token, servicos, onCancelar, onSucess
     <form
       ref={formRef}
       onSubmit={handleCriarConta}
-      className="mb-6 p-5 sm:p-6 bg-white/90 dark:bg-[#0b0f19]/90 backdrop-blur-md border border-indigo-200/80 dark:border-indigo-900/50 rounded-2xl shadow-xs space-y-5 transition-all"
+      className="mb-6 p-5 sm:p-6 bg-white/90 dark:bg-[#0b0f19]/90 border border-indigo-200/80 dark:border-indigo-900/50 rounded-2xl shadow-xs space-y-5 transition-all"
       style={{ scrollMarginTop: '120px' }}
     >
       {/* Cabeçalho do Formulário */}
