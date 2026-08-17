@@ -61,8 +61,8 @@ Dica: abra pelo celular e toque em "Adicionar à tela inicial" pra instalar como
   }
 
   return (
-    <div className="fixed inset-0 bg-black/50 backdrop-blur-md z-[70] flex items-center justify-center p-4 transition-all animate-fade-in">
-      <div className="bg-white/95 dark:bg-[#0b0f19]/95 backdrop-blur-md rounded-2xl shadow-2xl border border-gray-200/80 dark:border-slate-800 max-w-sm w-full p-5 sm:p-6 space-y-4">
+    <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-[70] flex items-center justify-center p-4 transition-all animate-fade-in">
+      <div className="bg-white/90 dark:bg-[#0b0f19]/90 backdrop-blur-md rounded-2xl shadow-2xl border border-gray-200/60 dark:border-slate-800/80 max-w-sm w-full p-5 sm:p-6 space-y-4">
         {/* Cabeçalho do Modal */}
         <div className="flex items-center justify-between border-b border-gray-100 dark:border-slate-800/80 pb-3">
           <h2 className="text-base sm:text-lg font-extrabold text-gray-900 dark:text-white tracking-tight flex items-center gap-2">
@@ -72,7 +72,7 @@ Dica: abra pelo celular e toque em "Adicionar à tela inicial" pra instalar como
           <button
             type="button"
             onClick={onClose}
-            className="p-1 rounded-lg text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+            className="p-1 rounded-lg text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
             title="Fechar"
           >
             <X className="w-5 h-5" />
@@ -84,7 +84,7 @@ Dica: abra pelo celular e toque em "Adicionar à tela inicial" pra instalar como
         </p>
 
         {!temTelefone && (
-          <div className="p-3 bg-amber-50/80 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-900/50 rounded-xl flex items-start gap-2.5">
+          <div className="p-3 bg-amber-50/60 dark:bg-amber-950/30 backdrop-blur-md border border-amber-200/80 dark:border-amber-900/50 rounded-xl flex items-start gap-2.5">
             <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
             <p className="text-xs font-bold text-amber-800 dark:text-amber-300 leading-relaxed">
               Este cliente não possui um telefone válido cadastrado — o link abrirá o WhatsApp sem um destinatário pré-selecionado.
