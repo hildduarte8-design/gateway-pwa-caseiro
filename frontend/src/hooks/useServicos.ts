@@ -133,8 +133,7 @@ export function useServicos({ token, BACKEND_URL, onMensagem }: UseServicosProps
     }
   }
 
-  const deletarServico = async (id: number, nome: string) => {
-    if (!window.confirm(`Tem certeza que deseja excluir permanentemente o serviço "${nome}"?`)) return
+  const deletarServico = async (id: number) => {
     try {
       const response = await fetch(`${BACKEND_URL}/api/servicos/${id}`, {
         method: 'DELETE',
@@ -147,8 +146,10 @@ export function useServicos({ token, BACKEND_URL, onMensagem }: UseServicosProps
       cacheServicosGlobal = novaLista
       setServicos(novaLista)
       onMensagem({ tipo: 'sucesso', texto: 'Serviço deletado com sucesso!' })
+      return true
     } catch (err: any) {
       onMensagem({ tipo: 'erro', texto: err.message })
+      return false
     }
   }
 
