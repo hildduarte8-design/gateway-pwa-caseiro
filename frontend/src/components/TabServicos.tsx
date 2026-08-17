@@ -11,7 +11,7 @@ import {
   Trash2,
   ChevronUp,
 } from 'lucide-react'
-import { useServicos, Servico } from '../hooks/useServicos'
+import { useServicos } from '../hooks/useServicos'
 import { FormServico } from './FormServico'
 import { ListaClientesServico } from './ListaClientesServico'
 import EmptyState from './EmptyState'
