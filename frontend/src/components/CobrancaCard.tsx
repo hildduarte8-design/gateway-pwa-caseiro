@@ -1,5 +1,14 @@
 import { THEME } from '../config/theme'
 import { useState, useEffect } from 'react'
+import {
+  CreditCard,
+  Link as LinkIcon,
+  MessageCircle,
+  FileText,
+  Share2,
+  Download,
+  Loader2,
+} from 'lucide-react'
 import { Cobranca } from '../types/cobranca'
 import jsPDF from 'jspdf'
 import { useToast } from '../contexts/ToastContext'
@@ -27,28 +36,28 @@ export default function CobrancaCard({ cobranca, token, telefoneCliente }: Cobra
 
   const statusConfig = {
     PENDENTE: {
-      bg: 'bg-amber-50/70 dark:bg-amber-950/20',
+      bg: 'bg-amber-50/90 dark:bg-amber-950/30',
       border: 'border-amber-200/80 dark:border-amber-900/50',
       text: 'text-amber-900 dark:text-amber-300',
-      badge: 'bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300',
+      badge: 'bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-300',
       label: 'Pendente',
     },
     PAGA: {
-      bg: 'bg-emerald-50/70 dark:bg-emerald-950/20',
+      bg: 'bg-emerald-50/90 dark:bg-emerald-950/30',
       border: 'border-emerald-200/80 dark:border-emerald-900/50',
       text: 'text-emerald-900 dark:text-emerald-300',
-      badge: 'bg-emerald-100 dark:bg-emerald-900/40 text-emerald-800 dark:text-emerald-300',
+      badge: 'bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-300',
       label: 'Paga',
     },
     ATRASADA: {
-      bg: 'bg-rose-50/70 dark:bg-rose-950/20',
+      bg: 'bg-rose-50/90 dark:bg-rose-950/30',
       border: 'border-rose-200/80 dark:border-rose-900/50',
       text: 'text-rose-900 dark:text-rose-300',
-      badge: 'bg-rose-100 dark:bg-rose-900/40 text-rose-800 dark:text-rose-300',
+      badge: 'bg-rose-100 dark:bg-rose-900/50 text-rose-800 dark:text-rose-300',
       label: 'Atrasada',
     },
     CANCELADA: {
-      bg: 'bg-gray-50/70 dark:bg-slate-800/40',
+      bg: 'bg-gray-50/90 dark:bg-slate-800/60',
       border: 'border-gray-200/80 dark:border-slate-700/50',
       text: 'text-gray-800 dark:text-gray-300',
       badge: 'bg-gray-200/80 dark:bg-slate-700 text-gray-800 dark:text-gray-300',
@@ -175,7 +184,7 @@ Qualquer dúvida, estou à disposição!
 
   return (
     <>
-      <div className={`relative z-0 rounded-2xl p-5 border backdrop-blur-md ${config.bg} ${config.border} transition-all duration-300 hover:shadow-md flex flex-col h-full overflow-hidden`}>
+      <div className={`relative z-0 rounded-2xl p-5 border ${config.bg} ${config.border} transition-all duration-300 hover:shadow-md flex flex-col h-full overflow-hidden`}>
         {cobranca.status === 'ATRASADA' && (
           <div
             className="absolute inset-0 rounded-2xl border-2 border-rose-500/80 animate-pulse pointer-events-none z-10"
@@ -224,7 +233,8 @@ Qualquer dúvida, estou à disposição!
               onClick={() => window.open(cobranca.checkoutUrl, '_blank')}
               className="w-full bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white font-bold text-xs py-3 px-4 rounded-xl transition-all cursor-pointer shadow-sm shadow-indigo-600/30 flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
             >
-              💳 Pagar Agora
+              <CreditCard className="w-4 h-4 shrink-0" />
+              <span>Pagar Agora</span>
             </button>
           )}
 
@@ -236,7 +246,17 @@ Qualquer dúvida, estou à disposição!
               disabled={gerandoLink}
               className="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 active:scale-[0.98] text-white font-bold text-xs py-3 px-4 rounded-xl transition-all cursor-pointer shadow-sm flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
             >
-              {gerandoLink ? '⏳ Gerando...' : '⚙️ Gerar Link de Pagamento'}
+              {gerandoLink ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+                  <span>Gerando...</span>
+                </>
+              ) : (
+                <>
+                  <LinkIcon className="w-4 h-4 shrink-0" />
+                  <span>Gerar Link de Pagamento</span>
+                </>
+              )}
             </button>
           )}
 
@@ -247,7 +267,8 @@ Qualquer dúvida, estou à disposição!
               onClick={dispararWhatsApp}
               className="w-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-bold text-xs py-3 px-4 rounded-xl transition-all cursor-pointer shadow-sm flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
             >
-              💬 Cobrar via WhatsApp
+              <MessageCircle className="w-4 h-4 shrink-0" />
+              <span>Cobrar via WhatsApp</span>
             </button>
           )}
 
@@ -257,7 +278,8 @@ Qualquer dúvida, estou à disposição!
               onClick={() => setModalReciboAberto(true)}
               className="w-full bg-gray-700 hover:bg-gray-800 dark:bg-slate-800 dark:hover:bg-slate-700/80 active:scale-[0.98] text-white font-bold text-xs py-3 px-4 rounded-xl transition-all cursor-pointer flex items-center justify-center gap-2 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-400"
             >
-              📄 Ver Recibo
+              <FileText className="w-4 h-4 shrink-0" />
+              <span>Ver Recibo</span>
             </button>
           )}
         </div>
@@ -278,7 +300,7 @@ Qualquer dúvida, estou à disposição!
               </div>
 
               <div className="text-center mb-6 pt-2">
-                <span className="text-3xl mb-2 block">👑</span>
+                <span className="text-3xl mb-2 block select-none" role="img" aria-label="Logo da Marca">👑</span>
                 <h3 className="font-black text-gray-900 dark:text-white uppercase tracking-widest text-xs">{THEME.appName}</h3>
                 <p className="text-xs text-gray-500 dark:text-gray-400 font-mono mt-1">CNPJ: 00.000.000/0001-00</p>
               </div>
@@ -328,16 +350,18 @@ Qualquer dúvida, estou à disposição!
               <button
                 type="button"
                 onClick={handleCompartilhar}
-                className="flex-1 py-2.5 px-2 rounded-xl font-bold bg-indigo-100 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-200 dark:hover:bg-indigo-900/60 transition-all text-xs active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                className="flex-1 py-2.5 px-2 rounded-xl font-bold bg-indigo-100 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-200 dark:hover:bg-indigo-900/60 transition-all text-xs active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 flex items-center justify-center gap-1.5"
               >
-                Compartilhar
+                <Share2 className="w-3.5 h-3.5 shrink-0" />
+                <span>Compartilhar</span>
               </button>
               <button
                 type="button"
                 onClick={gerarReciboPDF}
                 className="flex-1 py-2.5 px-3 rounded-xl font-bold text-xs bg-emerald-600 hover:bg-emerald-700 text-white transition-all active:scale-95 cursor-pointer flex justify-center gap-1.5 items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
               >
-                Baixar PDF
+                <Download className="w-3.5 h-3.5 shrink-0" />
+                <span>Baixar PDF</span>
               </button>
             </div>
           </div>
