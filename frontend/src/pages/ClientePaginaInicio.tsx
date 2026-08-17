@@ -101,7 +101,7 @@ export default function ClientePaginaInicio({
       ) : (
         cobrancas.length > 0 && (
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-            <div className="bg-white/80 dark:bg-[#0b0f19]/80 backdrop-blur-md rounded-2xl p-4 border border-gray-200/60 dark:border-slate-800/80 shadow-xs transition-all">
+            <div className="bg-white/90 dark:bg-[#0b0f19]/90 rounded-2xl p-4 border border-gray-200/60 dark:border-slate-800/80 shadow-xs transition-all">
               <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1 transition-colors">
                 Total em Aberto
               </p>
@@ -110,7 +110,7 @@ export default function ClientePaginaInicio({
               </p>
             </div>
 
-            <div className="bg-white/80 dark:bg-[#0b0f19]/80 backdrop-blur-md rounded-2xl p-4 border border-gray-200/60 dark:border-slate-800/80 shadow-xs transition-all">
+            <div className="bg-white/90 dark:bg-[#0b0f19]/90 rounded-2xl p-4 border border-gray-200/60 dark:border-slate-800/80 shadow-xs transition-all">
               <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1 transition-colors">
                 Faturas Pendentes
               </p>
@@ -119,7 +119,7 @@ export default function ClientePaginaInicio({
               </p>
             </div>
 
-            <div className="bg-white/80 dark:bg-[#0b0f19]/80 backdrop-blur-md rounded-2xl p-4 border border-gray-200/60 dark:border-slate-800/80 shadow-xs transition-all">
+            <div className="bg-white/90 dark:bg-[#0b0f19]/90 rounded-2xl p-4 border border-gray-200/60 dark:border-slate-800/80 shadow-xs transition-all">
               <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1 transition-colors">
                 Próximo Vencimento
               </p>
@@ -130,7 +130,7 @@ export default function ClientePaginaInicio({
               </p>
             </div>
 
-            <div className="bg-white/80 dark:bg-[#0b0f19]/80 backdrop-blur-md rounded-2xl p-4 border border-gray-200/60 dark:border-slate-800/80 shadow-xs transition-all">
+            <div className="bg-white/90 dark:bg-[#0b0f19]/90 rounded-2xl p-4 border border-gray-200/60 dark:border-slate-800/80 shadow-xs transition-all">
               <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1.5 transition-colors">
                 Faturas Pagas no Período
               </p>
