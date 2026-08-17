@@ -58,7 +58,7 @@ export default function TabAuditoria({ token }: TabAuditoriaProps) {
       setLogs(listaLogs)
     } catch (err: any) {
       setErro(err.message || 'Erro ao carregar registros de auditoria.')
-    } fontally {
+    } finally {
       setCarregando(false)
     }
   }
