@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import type { FormEvent } from 'react'
+import { UserPlus, Plus, Loader2 } from 'lucide-react'
 import {
   formatarCPFouCNPJ,
   formatarValor,
@@ -139,7 +140,8 @@ export default function FormCriarCliente({ token, servicos, onCancelar, onSucess
       {/* Cabeçalho do Formulário */}
       <div className="border-b border-gray-100 dark:border-slate-800/80 pb-3">
         <h3 className="text-base sm:text-lg font-extrabold text-gray-900 dark:text-white tracking-tight flex items-center gap-2">
-          ➕ Cadastrar Novo Cliente
+          <UserPlus className="w-5 h-5 text-indigo-600 dark:text-indigo-400 shrink-0" />
+          <span>Cadastrar Novo Cliente</span>
         </h3>
         <p className="text-xs sm:text-sm font-medium text-gray-500 dark:text-gray-400 mt-0.5">
           Preencha os dados abaixo para gerar o perfil e sincronizar com o gateway Asaas.
@@ -274,7 +276,17 @@ export default function FormCriarCliente({ token, servicos, onCancelar, onSucess
           disabled={criandoConta}
           className="w-full sm:w-auto px-6 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs sm:text-sm font-extrabold transition-all active:scale-95 shadow-sm shadow-indigo-600/30 disabled:opacity-50 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 flex items-center justify-center gap-2"
         >
-          {criandoConta ? '⏳ Criando...' : '➕ Criar Conta'}
+          {criandoConta ? (
+            <>
+              <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+              <span>Criando...</span>
+            </>
+          ) : (
+            <>
+              <Plus className="w-4 h-4 shrink-0" />
+              <span>Criar Conta</span>
+            </>
+          )}
         </button>
       </div>
     </form>
