@@ -7,15 +7,19 @@ import {
   AlertTriangle,
   Loader2,
   X,
+  Eraser,
   CheckCircle2,
 } from 'lucide-react'
+import EmptyState from './EmptyState'
+import { useToast } from '../contexts/ToastContext'
 
 interface LogAuditoria {
   id: number
-  usuario_email: string
   acao: string
-  descricao: string
-  criado_em: string
+  detalhes: string
+  criadoEm?: string
+  criado_em?: string
+  usuarioEmail?: string | null
 }
 
 interface TabAuditoriaProps {
@@ -24,80 +28,109 @@ interface TabAuditoriaProps {
 
 const BACKEND_URL = import.meta.env.VITE_API_URL || 'http://localhost:3333'
 
-export default function TabAuditoria({ token }: TabAuditoriaProps) {
-  const [logs, setLogs] = useState<LogAuditoria[]>([])
-  const [carregando, setCarregando] = useState(true)
-  const [erro, setErro] = useState('')
-  const [sucessoMsg, setSucessoMsg] = useState('')
+let cacheAuditoriaGlobal: LogAuditoria[] | null = null
 
-  // UX: Busca e Paginação
+const formatarDataHora = (dataString?: string) => {
+  if (!dataString) return 'Data não registrada'
+  const data = new Date(dataString)
+  return data.toLocaleString('pt-BR', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  })
+}
+
+export default function TabAuditoria({ token }: TabAuditoriaProps) {
+  const { mostrarToast } = useToast()
+
+  const [logs, setLogs] = useState<LogAuditoria[]>(cacheAuditoriaGlobal || [])
+  const [carregandoLogs, setCarregandoLogs] = useState<boolean>(!cacheAuditoriaGlobal)
+  
+  const [ultimoExpurgo, setUltimoExpurgo] = useState<string | null>(null)
+
+  // Estados do Modal Customizado de Expurgo
+  const [modalExpurgoAberto, setModalExpurgoAberto] = useState(false)
+  const [expurgoCarregando, setExpurgoCarregando] = useState(false)
+
+  // Paginação e Filtros
   const [filtroBusca, setFiltroBusca] = useState('')
   const [paginaAtual, setPaginaAtual] = useState(1)
   const [itensPorPagina, setItensPorPagina] = useState(10)
 
-  // Estados do Modal Customizado de Expurgo de Logs
-  const [modalExpurgoAberto, setModalExpurgoAberto] = useState(false)
-  const [expurgando, setExpurgando] = useState(false)
+  const buscarLogsAuditoria = async (forcarAtualizacao = false) => {
+    if (!forcarAtualizacao && cacheAuditoriaGlobal) {
+      setLogs(cacheAuditoriaGlobal)
+      setCarregandoLogs(false)
+      return
+    }
 
-  const buscarLogs = async () => {
-    setCarregando(true)
-    setErro('')
+    setCarregandoLogs(true)
     try {
-      const response = await fetch(`${BACKEND_URL}/api/admin/auditoria`, {
+      // 🔧 Rota original restaurada
+      const res = await fetch(`${BACKEND_URL}/api/admin/logs`, {
         headers: { Authorization: `Bearer ${token}` },
       })
-      const data = await response.json().catch(() => null)
+      
+      const data = await res.json().catch(() => null)
 
-      if (!response.ok) {
-        const mensagemServidor =
-          data?.message || data?.error || `Erro de comunicação com o servidor (Status ${response.status})`
-        throw new Error(mensagemServidor)
+      if (!res.ok) {
+        throw new Error(data?.message || data?.error || `Erro do servidor (${res.status})`)
       }
 
-      const listaLogs = Array.isArray(data?.data) ? data.data : Array.isArray(data) ? data : []
-      setLogs(listaLogs)
+      const lista = data?.data || []
+      cacheAuditoriaGlobal = lista
+      setLogs(lista)
     } catch (err: any) {
-      setErro(err.message || 'Erro ao carregar registros de auditoria.')
+      console.error('Erro ao buscar logs:', err)
+      mostrarToast(err.message || 'Erro ao carregar registros de auditoria.', 'erro')
     } finally {
-      setCarregando(false)
+      setCarregandoLogs(false)
+    }
+  }
+
+  const handleConfirmarExpurgoLogs = async () => {
+    setExpurgoCarregando(true)
+    try {
+      // 🔧 Rota e Método originais restaurados
+      const response = await fetch(`${BACKEND_URL}/api/admin/logs/expurgar-agora`, {
+        method: 'POST',
+        headers: { 
+          'Content-Type': 'application/json', 
+          Authorization: `Bearer ${token}` 
+        },
+      })
+      
+      const data = await response.json().catch(() => null)
+      
+      if (!response.ok) {
+        throw new Error(data?.message || data?.error || 'Erro ao expurgar logs')
+      }
+      
+      mostrarToast(data?.message || 'Logs expurgados com sucesso!', 'sucesso')
+      setUltimoExpurgo(new Date().toISOString())
+      setModalExpurgoAberto(false)
+      buscarLogsAuditoria(true)
+    } catch (erro: any) {
+      mostrarToast(erro.message || 'Erro ao expurgar logs', 'erro')
+      setModalExpurgoAberto(false)
+    } finally {
+      setExpurgoCarregando(false)
     }
   }
 
   useEffect(() => {
-    buscarLogs()
+    buscarLogsAuditoria()
   }, [])
-
-  const handleConfirmarExpurgoLogs = async () => {
-    setExpurgando(true)
-    setErro('')
-    try {
-      const response = await fetch(`${BACKEND_URL}/api/admin/auditoria/purge`, {
-        method: 'DELETE',
-        headers: { Authorization: `Bearer ${token}` },
-      })
-
-      const data = await response.json()
-      if (!response.ok) throw new Error(data.error || 'Erro ao expurgar logs')
-
-      setSucessoMsg(data.message || 'Logs antigos expurgados com sucesso!')
-      setModalExpurgoAberto(false)
-      buscarLogs()
-
-      setTimeout(() => setSucessoMsg(''), 4000)
-    } catch (err: any) {
-      setErro(err.message || 'Erro ao expurgar logs')
-      setModalExpurgoAberto(false)
-    } finally {
-      setExpurgando(false)
-    }
-  }
 
   const logsFiltrados = useMemo(() => {
     return logs.filter(
       (log) =>
         log.acao.toLowerCase().includes(filtroBusca.toLowerCase()) ||
-        log.usuario_email.toLowerCase().includes(filtroBusca.toLowerCase()) ||
-        log.descricao.toLowerCase().includes(filtroBusca.toLowerCase())
+        (log.usuarioEmail && log.usuarioEmail.toLowerCase().includes(filtroBusca.toLowerCase())) ||
+        (log.detalhes && log.detalhes.toLowerCase().includes(filtroBusca.toLowerCase()))
     )
   }, [logs, filtroBusca])
 
@@ -111,71 +144,66 @@ export default function TabAuditoria({ token }: TabAuditoriaProps) {
 
   return (
     <div className="space-y-6">
-      {/* Cabeçalho */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-gray-200/80 dark:border-slate-800/80 pb-4">
-        <div>
+      {/* 1. TOPO DA PÁGINA */}
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-gray-200/60 dark:border-slate-800/80 pb-4">
+        <div className="space-y-1">
           <h2 className="text-xl sm:text-2xl font-extrabold text-gray-900 dark:text-white tracking-tight flex items-center gap-2">
             <ShieldCheck className="w-6 h-6 text-indigo-600 dark:text-indigo-400 shrink-0" />
             <span>Auditoria e Segurança</span>
           </h2>
-          <p className="text-xs sm:text-sm font-medium text-gray-500 dark:text-gray-400 mt-0.5">
-            Trilha completa de ações administrativas e eventos do sistema.
+          <p className="text-xs sm:text-sm font-medium text-gray-500 dark:text-gray-400">
+            Acompanhe os logs de segurança e a trilha de atividades do sistema.
           </p>
         </div>
 
         <button
           type="button"
-          onClick={buscarLogs}
-          disabled={carregando}
-          className="px-4 py-2.5 bg-white/80 dark:bg-[#0b0f19]/80 backdrop-blur-md border border-gray-200/60 dark:border-slate-800/80 rounded-xl text-xs sm:text-sm font-extrabold text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-slate-800 transition-all active:scale-95 cursor-pointer shadow-xs disabled:opacity-50 flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+          onClick={() => buscarLogsAuditoria(true)}
+          disabled={carregandoLogs}
+          className="flex items-center gap-2 px-4 py-2.5 bg-white/80 dark:bg-[#0b0f19]/80 backdrop-blur-md border border-gray-200/60 dark:border-slate-800/80 rounded-xl text-xs sm:text-sm font-extrabold text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-slate-800 transition-all disabled:opacity-50 cursor-pointer shadow-xs active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 shrink-0"
         >
-          {carregando ? (
-            <Loader2 className="w-4 h-4 animate-spin text-indigo-500 shrink-0" />
+          {carregandoLogs ? (
+            <>
+              <Loader2 className="w-4 h-4 animate-spin text-indigo-500 shrink-0" />
+              <span>Carregando...</span>
+            </>
           ) : (
-            <RefreshCw className="w-4 h-4 shrink-0" />
+            <>
+              <RefreshCw className="w-4 h-4 shrink-0" />
+              <span>Atualizar</span>
+            </>
           )}
-          <span>Atualizar</span>
         </button>
       </div>
 
-      {/* Alertas */}
-      {sucessoMsg && (
-        <div className="p-4 bg-emerald-50/80 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-900/50 rounded-2xl text-emerald-800 dark:text-emerald-300 text-xs sm:text-sm font-bold flex items-center gap-2 shadow-xs">
-          <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
-          <span>{sucessoMsg}</span>
-        </div>
-      )}
-
-      {erro && (
-        <div className="p-4 bg-rose-50/80 dark:bg-rose-950/40 border border-rose-200/80 dark:border-rose-900/50 rounded-2xl text-rose-800 dark:text-rose-300 text-xs sm:text-sm font-bold flex items-center gap-2 shadow-xs">
-          <AlertTriangle className="w-4 h-4 text-rose-500 shrink-0" />
-          <span>{erro}</span>
-        </div>
-      )}
-
-      {/* Banner de Expurgo LGPD */}
-      <div className="bg-white/80 dark:bg-[#0b0f19]/80 backdrop-blur-md p-5 rounded-2xl border border-amber-200/70 dark:border-amber-900/40 shadow-xs flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div className="space-y-1">
-          <h3 className="text-sm sm:text-base font-extrabold text-gray-900 dark:text-white flex items-center gap-2">
-            <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
+      {/* 2. CARD UTILITÁRIO (LGPD) - Estilo Glassmorphism */}
+      <div className="p-5 sm:p-6 bg-white/80 dark:bg-[#0b0f19]/80 backdrop-blur-md border border-amber-200/70 dark:border-amber-900/40 rounded-2xl shadow-xs flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 transition-all hover:border-amber-500/30">
+        <div>
+          <h4 className="text-sm sm:text-base font-extrabold text-gray-900 dark:text-white flex items-center gap-2 tracking-tight">
+            <AlertTriangle className="w-5 h-5 text-amber-500 shrink-0" />
             <span>Expurgo Manual de Logs (LGPD C-03)</span>
-          </h3>
-          <p className="text-xs text-gray-500 dark:text-gray-400 font-medium">
-            Registros com mais de 60 dias são arquivados automaticamente. Você também pode forçar a limpeza manual.
+          </h4>
+          <p className="text-xs sm:text-sm font-medium text-gray-500 dark:text-gray-400 mt-1">
+            Logs antigos são limpos automaticamente todos os dias às 02:00. Você também pode forçar a limpeza manual.
           </p>
+          {ultimoExpurgo && (
+            <p className="text-xs font-bold text-emerald-600 dark:text-emerald-400 mt-1.5 flex items-center gap-1.5">
+              <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+              <span>Último expurgo manual: {new Date(ultimoExpurgo).toLocaleString('pt-BR')}</span>
+            </p>
+          )}
         </div>
-
         <button
           type="button"
           onClick={() => setModalExpurgoAberto(true)}
-          className="w-full sm:w-auto px-4 py-2.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs sm:text-sm font-extrabold transition-all active:scale-95 shadow-sm shadow-rose-600/30 cursor-pointer flex items-center justify-center gap-2 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
+          className="w-full sm:w-auto px-5 py-2.5 bg-rose-600 hover:bg-rose-700 active:scale-95 text-white text-xs sm:text-sm font-extrabold rounded-xl shadow-sm shadow-rose-600/30 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 shrink-0 flex items-center justify-center gap-2"
         >
-          <Trash2 className="w-4 h-4 shrink-0" />
+          <Eraser className="w-4 h-4 shrink-0" />
           <span>Limpar Logs Agora</span>
         </button>
       </div>
 
-      {/* Barra de Filtros */}
+      {/* 3. BARRA DE FERRAMENTAS */}
       <div className="flex flex-col sm:flex-row justify-between items-center gap-4 bg-white/80 dark:bg-[#0b0f19]/80 backdrop-blur-md p-4 border border-gray-200/60 dark:border-slate-800/80 rounded-2xl shadow-xs">
         <div className="w-full sm:w-96 relative">
           <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
@@ -183,14 +211,14 @@ export default function TabAuditoria({ token }: TabAuditoriaProps) {
           </div>
           <input
             type="text"
-            placeholder="Buscar por ação, e-mail ou descrição..."
+            placeholder="Buscar por ação, usuário ou descrição..."
             className="w-full pl-9 pr-4 py-2 bg-gray-50/60 dark:bg-slate-900/60 border border-gray-200/80 dark:border-slate-800 rounded-xl text-xs sm:text-sm font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 transition-all text-gray-900 dark:text-white"
             value={filtroBusca}
             onChange={(e) => setFiltroBusca(e.target.value)}
           />
         </div>
 
-        <div className="flex items-center gap-2 text-xs font-bold text-gray-600 dark:text-gray-400 w-full sm:w-auto justify-end">
+        <div className="flex items-center gap-2 text-xs sm:text-sm font-bold text-gray-600 dark:text-gray-400 w-full sm:w-auto justify-end">
           <span>Mostrar:</span>
           <select
             value={itensPorPagina}
@@ -200,102 +228,114 @@ export default function TabAuditoria({ token }: TabAuditoriaProps) {
             <option value={10}>10</option>
             <option value={30}>30</option>
             <option value={50}>50</option>
+            <option value={100}>100</option>
           </select>
         </div>
       </div>
 
-      {/* Tabela de Logs */}
+      {/* 4. TABELA DE AUDITORIA */}
       <div className="bg-white/80 dark:bg-[#0b0f19]/80 backdrop-blur-md border border-gray-200/60 dark:border-slate-800/80 rounded-2xl overflow-hidden shadow-xs">
-        {carregando ? (
-          <div className="p-12 text-center text-xs sm:text-sm font-medium text-gray-500 flex items-center justify-center gap-2">
-            <Loader2 className="w-4 h-4 animate-spin text-indigo-500 shrink-0" />
-            <span>Carregando registros de auditoria...</span>
-          </div>
-        ) : logsPaginados.length === 0 ? (
-          <div className="p-12 text-center text-gray-500 dark:text-gray-400 text-xs sm:text-sm font-medium">
-            Nenhum evento registrado no sistema.
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs sm:text-sm">
-              <thead>
-                <tr className="bg-slate-50/60 dark:bg-slate-900/60 border-b border-gray-200/60 dark:border-slate-800/80">
-                  <th className="p-4 font-extrabold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                    Data / Hora
-                  </th>
-                  <th className="p-4 font-extrabold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                    Tipo de Ação
-                  </th>
-                  <th className="p-4 font-extrabold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                    Usuário
-                  </th>
-                  <th className="p-4 font-extrabold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                    Descrição Detalhada
-                  </th>
+        <div className="overflow-x-auto min-h-[300px]">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="bg-slate-50/60 dark:bg-slate-900/60 border-b border-gray-200/60 dark:border-slate-800/80">
+                <th className="p-4 text-xs font-extrabold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Data / Hora</th>
+                <th className="p-4 text-xs font-extrabold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Tipo de Ação</th>
+                <th className="p-4 text-xs font-extrabold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Usuário</th>
+                <th className="p-4 text-xs font-extrabold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Descrição Detalhada</th>
+              </tr>
+            </thead>
+            <tbody>
+              {carregandoLogs ? (
+                <tr>
+                  <td colSpan={4} className="p-12 text-center text-xs sm:text-sm font-medium text-gray-500 dark:text-gray-400">
+                    <div className="flex items-center justify-center gap-2">
+                      <Loader2 className="w-5 h-5 animate-spin text-indigo-500" />
+                      <span>Carregando histórico...</span>
+                    </div>
+                  </td>
                 </tr>
-              </thead>
-              <tbody>
-                {logsPaginados.map((log) => (
-                  <tr
-                    key={log.id}
-                    className="border-b border-gray-200/60 dark:border-slate-800/60 hover:bg-gray-50/50 dark:hover:bg-slate-800/30 transition-colors"
-                  >
-                    <td className="p-4 font-bold text-gray-900 dark:text-white whitespace-nowrap">
-                      {new Date(log.criado_em).toLocaleString('pt-BR')}
+              ) : logsPaginados.length === 0 ? (
+                <tr>
+                  <td colSpan={4} className="p-8">
+                    <EmptyState
+                      icone={filtroBusca ? <Search className="w-10 h-10 text-gray-400 mx-auto" /> : <ShieldCheck className="w-10 h-10 text-gray-400 mx-auto" />}
+                      titulo={filtroBusca ? 'Nenhum registro encontrado' : 'Nenhuma atividade'}
+                      subtitulo={filtroBusca ? 'Tente outro termo de busca.' : 'As modificações do sistema aparecerão aqui.'}
+                    />
+                  </td>
+                </tr>
+              ) : (
+                logsPaginados.map((log) => (
+                  <tr key={log.id} className="border-b border-gray-200/60 dark:border-slate-800/60 hover:bg-gray-50/50 dark:hover:bg-slate-800/30 transition-colors">
+                    <td className="p-4 text-xs sm:text-sm font-bold text-gray-900 dark:text-white whitespace-nowrap">
+                      {formatarDataHora(log.criado_em || log.criadoEm)}
                     </td>
+
                     <td className="p-4">
-                      <span className="inline-flex items-center px-2.5 py-1 rounded-md text-[11px] font-extrabold uppercase bg-indigo-50/80 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-800/60">
-                        {log.acao}
+                      <span className={`inline-flex items-center px-2.5 py-1 rounded-md text-[11px] font-extrabold uppercase tracking-wide border ${
+                        log.detalhes?.includes('criado') || log.detalhes?.includes('CRIAR')
+                          ? 'bg-emerald-100/80 text-emerald-800 border-emerald-200/80 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800/60' :
+                        log.detalhes?.includes('removido') || log.detalhes?.includes('REMOVER') || log.detalhes?.includes('EXPURGO')
+                          ? 'bg-rose-100/80 text-rose-800 border-rose-200/80 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800/60' :
+                        log.detalhes?.includes('REVELOU_CPF')
+                          ? 'bg-amber-100/80 text-amber-800 border-amber-200/80 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800/60' :
+                        log.detalhes?.includes('LIQUIDACAO')
+                          ? 'bg-blue-100/80 text-blue-800 border-blue-200/80 dark:bg-blue-950/60 dark:text-blue-300 dark:border-blue-800/60' :
+                        'bg-indigo-50/80 text-indigo-700 border-indigo-200/80 dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-800/60'
+                      }`}>
+                        {log.detalhes || 'AÇÃO DO SISTEMA'}
                       </span>
                     </td>
-                    <td className="p-4 font-bold text-indigo-600 dark:text-indigo-400 whitespace-nowrap">
-                      {log.usuario_email}
+
+                    <td className="p-4 text-xs sm:text-sm font-extrabold text-indigo-600 dark:text-indigo-400">
+                      {log.usuarioEmail || 'SISTEMA'}
                     </td>
-                    <td className="p-4 font-medium text-gray-700 dark:text-gray-300">
-                      {log.descricao}
+
+                    <td className="p-4 text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-300">
+                      {log.acao}
                     </td>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+
+        {totalPaginas > 0 && (
+          <div className="flex flex-col sm:flex-row justify-between items-center p-4 border-t border-gray-200/60 dark:border-slate-800/80 bg-slate-50/50 dark:bg-slate-900/50 gap-4">
+            <span className="text-xs sm:text-sm font-medium text-gray-600 dark:text-gray-400 text-center sm:text-left">
+              Mostrando <span className="font-extrabold text-gray-900 dark:text-white">{logsFiltrados.length === 0 ? 0 : indexInicio + 1}</span> até <span className="font-extrabold text-gray-900 dark:text-white">{Math.min(indexInicio + itensPorPagina, logsFiltrados.length)}</span> de <span className="font-extrabold text-gray-900 dark:text-white">{logsFiltrados.length}</span> registros
+            </span>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setPaginaAtual((prev) => Math.max(prev - 1, 1))}
+                disabled={paginaAtual === 1}
+                className="px-3.5 py-1.5 rounded-xl border border-gray-200/80 dark:border-slate-800 text-xs font-bold hover:bg-white dark:hover:bg-slate-800 disabled:opacity-50 transition-all active:scale-95 cursor-pointer text-gray-700 dark:text-gray-300 shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+              >
+                Anterior
+              </button>
+              <span className="text-xs font-extrabold text-gray-600 dark:text-gray-400 px-2">
+                Página {paginaAtual} de {totalPaginas}
+              </span>
+              <button
+                type="button"
+                onClick={() => setPaginaAtual((prev) => Math.min(prev + 1, totalPaginas))}
+                disabled={paginaAtual === totalPaginas}
+                className="px-3.5 py-1.5 rounded-xl border border-gray-200/80 dark:border-slate-800 text-xs font-bold hover:bg-white dark:hover:bg-slate-800 disabled:opacity-50 transition-all active:scale-95 cursor-pointer text-gray-700 dark:text-gray-300 shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+              >
+                Próxima
+              </button>
+            </div>
           </div>
         )}
       </div>
 
-      {/* Rodapé da Paginação */}
-      {logsFiltrados.length > 10 && (
-        <div className="flex flex-col sm:flex-row justify-between items-center p-4 border border-gray-200/60 dark:border-slate-800/80 rounded-2xl bg-white/80 dark:bg-[#0b0f19]/80 backdrop-blur-md shadow-xs gap-4">
-          <span className="text-xs sm:text-sm font-medium text-gray-600 dark:text-gray-400">
-            Mostrando <span className="font-extrabold text-gray-900 dark:text-white">{indexInicio + 1}</span> até{' '}
-            <span className="font-extrabold text-gray-900 dark:text-white">{Math.min(indexInicio + itensPorPagina, logsFiltrados.length)}</span> de{' '}
-            <span className="font-extrabold text-gray-900 dark:text-white">{logsFiltrados.length}</span> registros
-          </span>
-
-          <div className="flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-end">
-            <button
-              type="button"
-              onClick={() => setPaginaAtual((prev) => Math.max(prev - 1, 1))}
-              disabled={paginaAtual === 1}
-              className="px-3.5 py-2 rounded-xl border border-gray-200/80 dark:border-slate-800 text-xs font-bold hover:bg-gray-50 dark:hover:bg-slate-800 disabled:opacity-50 transition-all active:scale-95 cursor-pointer text-gray-700 dark:text-gray-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
-            >
-              Anterior
-            </button>
-            <span className="text-xs font-extrabold text-gray-600 dark:text-gray-400 px-2">
-              {paginaAtual} / {totalPaginas}
-            </span>
-            <button
-              type="button"
-              onClick={() => setPaginaAtual((prev) => Math.min(prev + 1, totalPaginas))}
-              disabled={paginaAtual === totalPaginas}
-              className="px-3.5 py-2 rounded-xl border border-gray-200/80 dark:border-slate-800 text-xs font-bold hover:bg-gray-50 dark:hover:bg-slate-800 disabled:opacity-50 transition-all active:scale-95 cursor-pointer text-gray-700 dark:text-gray-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
-            >
-              Próxima
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* MODAL GLASSMORPHISM: EXPURGO DE LOGS */}
+      {/* ============================================================ */}
+      {/* 🚀 MODAL CUSTOMIZADO GLASSMORPHISM: EXPURGO DE LOGS          */}
+      {/* ============================================================ */}
       {modalExpurgoAberto && (
         <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-[70] flex items-center justify-center p-4 transition-all">
           <div className="bg-white/90 dark:bg-[#0b0f19]/90 backdrop-blur-md rounded-2xl shadow-2xl border border-gray-200/60 dark:border-slate-800/80 max-w-md w-full p-6 space-y-5">
@@ -329,7 +369,7 @@ export default function TabAuditoria({ token }: TabAuditoriaProps) {
               <button
                 type="button"
                 onClick={() => setModalExpurgoAberto(false)}
-                disabled={expurgando}
+                disabled={expurgoCarregando}
                 className="flex-1 px-4 py-2.5 bg-gray-100 hover:bg-gray-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-gray-700 dark:text-gray-200 rounded-xl text-xs sm:text-sm font-extrabold transition-all active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-400 disabled:opacity-50"
               >
                 Cancelar
@@ -337,10 +377,10 @@ export default function TabAuditoria({ token }: TabAuditoriaProps) {
               <button
                 type="button"
                 onClick={handleConfirmarExpurgoLogs}
-                disabled={expurgando}
+                disabled={expurgoCarregando}
                 className="flex-1 px-4 py-2.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs sm:text-sm font-extrabold transition-all active:scale-95 shadow-sm shadow-rose-600/30 cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
               >
-                {expurgando ? (
+                {expurgoCarregando ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin shrink-0" />
                     <span>Limpando...</span>
