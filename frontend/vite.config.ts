@@ -27,23 +27,5 @@ export default defineConfig({
   ],
   server: {
     port: 5173
-  },
-  build: {
-    // Quebra o sistema em pedaços menores (chunks) para não travar o navegador e melhorar o tempo de resposta (INP)
-    rollupOptions: {
-      output: {
-        manualChunks(id) {
-          if (id.includes('node_modules')) {
-            if (id.includes('react') || id.includes('react-dom')) {
-              return 'vendor-react'
-            }
-            if (id.includes('lucide-react')) {
-              return 'vendor-icons'
-            }
-            return 'vendor-core'
-          }
-        }
-      }
-    }
   }
 })
