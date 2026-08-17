@@ -203,7 +203,7 @@ export default function TabUsuarios({ token, BACKEND_URL }: TabUsuariosProps) {
             type="button"
             onClick={() => carregarUsuarios(true)}
             disabled={carregando}
-            className="px-3.5 py-2.5 bg-white/80 dark:bg-[#0b0f19]/80 backdrop-blur-md border border-gray-200/60 dark:border-slate-800/80 rounded-xl text-xs sm:text-sm font-bold text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-slate-800 transition-all active:scale-95 cursor-pointer shadow-xs disabled:opacity-50 flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+            className="px-3.5 py-2.5 bg-white/90 dark:bg-[#0b0f19]/90 border border-gray-200/60 dark:border-slate-800/80 rounded-xl text-xs sm:text-sm font-bold text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-slate-800 transition-all active:scale-95 cursor-pointer shadow-xs disabled:opacity-50 flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
             title="Atualizar lista"
           >
             {carregando ? (
@@ -217,7 +217,7 @@ export default function TabUsuarios({ token, BACKEND_URL }: TabUsuariosProps) {
 
       {/* Formulário Inline de Novo Colaborador */}
       {mostrarFormNovo && (
-        <div className="bg-white/80 dark:bg-[#0b0f19]/80 backdrop-blur-md border border-indigo-200/70 dark:border-indigo-900/50 rounded-2xl p-5 sm:p-6 shadow-xs transition-all space-y-4">
+        <div className="bg-white/90 dark:bg-[#0b0f19]/90 border border-indigo-200/70 dark:border-indigo-900/50 rounded-2xl p-5 sm:p-6 shadow-xs transition-all space-y-4">
           <div className="flex justify-between items-center border-b border-gray-100 dark:border-slate-800 pb-3">
             <h4 className="font-extrabold text-sm sm:text-base text-gray-900 dark:text-white tracking-tight flex items-center gap-2">
               <UserPlus className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
@@ -322,7 +322,7 @@ export default function TabUsuarios({ token, BACKEND_URL }: TabUsuariosProps) {
       )}
 
       {/* Barra de Ferramentas */}
-      <div className="flex flex-col sm:flex-row justify-between items-center gap-4 bg-white/80 dark:bg-[#0b0f19]/80 backdrop-blur-md p-4 border border-gray-200/60 dark:border-slate-800/80 rounded-2xl shadow-xs">
+      <div className="flex flex-col sm:flex-row justify-between items-center gap-4 bg-white/90 dark:bg-[#0b0f19]/90 p-4 border border-gray-200/60 dark:border-slate-800/80 rounded-2xl shadow-xs">
         <div className="w-full sm:w-96 relative">
           <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
             <Search className="w-4 h-4" />
@@ -354,7 +354,7 @@ export default function TabUsuarios({ token, BACKEND_URL }: TabUsuariosProps) {
       </div>
 
       {/* Conteúdo Adaptativo: Cards no Mobile / Tabela no Desktop */}
-      <div className="bg-white/80 dark:bg-[#0b0f19]/80 backdrop-blur-md border border-gray-200/60 dark:border-slate-800/80 rounded-2xl overflow-hidden shadow-xs">
+      <div className="bg-white/90 dark:bg-[#0b0f19]/90 border border-gray-200/60 dark:border-slate-800/80 rounded-2xl overflow-hidden shadow-xs">
         {carregando ? (
           <div className="p-12 text-center text-xs sm:text-sm font-medium text-gray-500">
             Carregando equipe...
