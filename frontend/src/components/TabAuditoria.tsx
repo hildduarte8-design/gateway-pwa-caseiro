@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import {
   ShieldCheck,
   RefreshCw,
@@ -6,7 +6,6 @@ import {
   Trash2,
   AlertTriangle,
   Loader2,
-  FileText,
   X,
   CheckCircle2,
 } from 'lucide-react'
@@ -289,9 +288,7 @@ export default function TabAuditoria({ token }: TabAuditoriaProps) {
         </div>
       )}
 
-      {/* ============================================================ */}
-      {/* 🚀 MODAL CUSTOMIZADO GLASSMORPHISM: EXPURGO DE LOGS          */}
-      {/* ============================================================ */}
+      {/* MODAL GLASSMORPHISM: EXPURGO DE LOGS */}
       {modalExpurgoAberto && (
         <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-[70] flex items-center justify-center p-4 transition-all">
           <div className="bg-white/90 dark:bg-[#0b0f19]/90 backdrop-blur-md rounded-2xl shadow-2xl border border-gray-200/60 dark:border-slate-800/80 max-w-md w-full p-6 space-y-5">
