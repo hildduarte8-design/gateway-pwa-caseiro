@@ -1,4 +1,15 @@
 import { useState, useEffect } from 'react'
+import {
+  Receipt,
+  X,
+  ExternalLink,
+  Loader2,
+  AlertTriangle,
+  Inbox,
+  CheckCircle2,
+  Clock,
+  AlertCircle,
+} from 'lucide-react'
 
 interface Cobranca {
   id: number
@@ -76,14 +87,15 @@ export default function HistoricoCobrancasModal({
     .reduce((soma, c) => soma + Number(c.valor), 0)
 
   return (
-    <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-[70] flex items-center justify-center p-4">
-      <div className="bg-white/95 dark:bg-[#0b0f19]/95 backdrop-blur-md rounded-2xl shadow-2xl border border-gray-200/80 dark:border-slate-800 w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden">
+    <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-[70] flex items-center justify-center p-4">
+      <div className="bg-white/90 dark:bg-[#0b0f19]/90 backdrop-blur-md rounded-2xl shadow-2xl border border-gray-200/60 dark:border-slate-800/80 w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden">
         
         {/* Cabeçalho */}
         <div className="flex items-center justify-between p-5 sm:p-6 border-b border-gray-100 dark:border-slate-800/80">
           <div>
             <h3 className="text-base sm:text-lg font-extrabold text-gray-900 dark:text-white tracking-tight flex items-center gap-2">
-              📜 Histórico de Cobranças
+              <Receipt className="w-5 h-5 text-indigo-600 dark:text-indigo-400 shrink-0" />
+              <span>Histórico de Cobranças</span>
             </h3>
             <p className="text-xs sm:text-sm font-medium text-gray-500 dark:text-gray-400 mt-0.5">
               Cliente: <strong className="text-gray-800 dark:text-gray-200">{clienteNome}</strong>
@@ -92,29 +104,31 @@ export default function HistoricoCobrancasModal({
           <button
             type="button"
             onClick={onClose}
-            className="text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 font-bold text-sm p-1 rounded-lg transition-colors cursor-pointer"
+            className="text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 p-1 rounded-lg transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
             aria-label="Fechar"
             title="Fechar"
           >
-            ✕
+            <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Resumo Rápido */}
         {!carregando && !erro && cobrancas.length > 0 && (
           <div className="grid grid-cols-2 gap-3.5 p-5 sm:p-6 pb-0">
-            <div className="bg-emerald-50/80 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-900/50 rounded-2xl p-4 shadow-xs">
-              <p className="text-[11px] font-extrabold text-emerald-800 dark:text-emerald-300 uppercase tracking-wider mb-1">
-                Total Pago
+            <div className="bg-emerald-50/60 dark:bg-emerald-950/30 backdrop-blur-md border border-emerald-200/80 dark:border-emerald-900/50 rounded-2xl p-4 shadow-xs">
+              <p className="text-[11px] font-extrabold text-emerald-800 dark:text-emerald-300 uppercase tracking-wider mb-1 flex items-center gap-1.5">
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                <span>Total Pago</span>
               </p>
               <p className="text-lg sm:text-2xl font-black text-emerald-600 dark:text-emerald-400 tracking-tight">
                 R$ {totalPago.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
               </p>
             </div>
 
-            <div className="bg-amber-50/80 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-900/50 rounded-2xl p-4 shadow-xs">
-              <p className="text-[11px] font-extrabold text-amber-800 dark:text-amber-300 uppercase tracking-wider mb-1">
-                Em Aberto
+            <div className="bg-amber-50/60 dark:bg-amber-950/30 backdrop-blur-md border border-amber-200/80 dark:border-amber-900/50 rounded-2xl p-4 shadow-xs">
+              <p className="text-[11px] font-extrabold text-amber-800 dark:text-amber-300 uppercase tracking-wider mb-1 flex items-center gap-1.5">
+                <Clock className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
+                <span>Em Aberto</span>
               </p>
               <p className="text-lg sm:text-2xl font-black text-amber-600 dark:text-amber-400 tracking-tight">
                 R$ {totalEmAberto.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
@@ -126,16 +140,18 @@ export default function HistoricoCobrancasModal({
         {/* Lista de Faturas */}
         <div className="p-5 sm:p-6 overflow-y-auto flex-1 space-y-3">
           {carregando ? (
-            <div className="py-12 text-center text-xs sm:text-sm font-bold text-gray-500 dark:text-gray-400">
-              ⏳ Carregando histórico...
+            <div className="py-12 text-center text-xs sm:text-sm font-bold text-gray-500 dark:text-gray-400 flex items-center justify-center gap-2">
+              <Loader2 className="w-4 h-4 animate-spin text-indigo-500 shrink-0" />
+              <span>Carregando histórico...</span>
             </div>
           ) : erro ? (
-            <div className="p-4 bg-rose-50/80 dark:bg-rose-950/40 border border-rose-200/80 dark:border-rose-900/50 rounded-2xl text-rose-800 dark:text-rose-300 text-xs sm:text-sm font-bold">
-              ⚠️ {erro}
+            <div className="p-4 bg-rose-50/80 dark:bg-rose-950/40 border border-rose-200/80 dark:border-rose-900/50 rounded-2xl text-rose-800 dark:text-rose-300 text-xs sm:text-sm font-bold flex items-center gap-2">
+              <AlertTriangle className="w-4 h-4 text-rose-500 shrink-0" />
+              <span>{erro}</span>
             </div>
           ) : cobrancas.length === 0 ? (
             <div className="text-center py-10 space-y-2">
-              <div className="text-3xl sm:text-4xl">📭</div>
+              <Inbox className="w-10 h-10 text-gray-400 dark:text-gray-500 mx-auto" />
               <p className="text-gray-500 dark:text-gray-400 text-xs sm:text-sm font-medium">
                 Nenhuma cobrança encontrada para este cliente ainda.
               </p>
@@ -170,9 +186,10 @@ export default function HistoricoCobrancasModal({
                         href={c.checkoutUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-xs font-extrabold text-indigo-600 dark:text-indigo-400 hover:underline active:scale-95 transition-all"
+                        className="text-xs font-extrabold text-indigo-600 dark:text-indigo-400 hover:underline active:scale-95 transition-all flex items-center gap-1"
                       >
-                        Ver link 🔗
+                        <span>Ver link</span>
+                        <ExternalLink className="w-3.5 h-3.5 shrink-0" />
                       </a>
                     )}
                   </div>
