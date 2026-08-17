@@ -1,5 +1,5 @@
 import React, { useState, useRef } from 'react'
-import { Palette, ShieldAlert, Crown, Image, Trash2, Loader2 } from 'lucide-react'
+import { Palette, Lock, Crown, Image, Trash2, Loader2 } from 'lucide-react'
 import { useToast } from '../contexts/ToastContext'
 
 interface TabPersonalizacaoProps {
@@ -52,7 +52,7 @@ export function TabPersonalizacao({ isAdmin = true }: TabPersonalizacaoProps) {
     return (
       <div className="bg-white/90 dark:bg-[#0b0f19]/90 border border-gray-200/60 dark:border-slate-800/80 rounded-2xl p-8 text-center space-y-3 shadow-xs">
         <div className="flex justify-center">
-          <ShieldAlert className="w-10 h-10 text-amber-500 shrink-0" />
+          <Lock className="w-10 h-10 text-amber-500 shrink-0" />
         </div>
         <h3 className="text-lg font-extrabold text-gray-900 dark:text-white">
           Acesso Restrito ao Administrador
@@ -79,11 +79,11 @@ export function TabPersonalizacao({ isAdmin = true }: TabPersonalizacaoProps) {
 
         {/* Upload do Logotipo da Empresa */}
         <div className="flex flex-col sm:flex-row sm:items-center gap-4 pb-5 border-b border-gray-100 dark:border-slate-800/60">
-          <div className="w-20 h-20 rounded-2xl bg-indigo-50/80 dark:bg-indigo-950/40 border border-indigo-200/80 dark:border-indigo-800/60 flex items-center justify-center text-indigo-600 dark:text-indigo-400 shrink-0 overflow-hidden shadow-xs">
+          <div className="w-20 h-20 rounded-2xl bg-indigo-50/80 dark:bg-indigo-950/40 border border-indigo-200/80 dark:border-indigo-800/60 flex items-center justify-center text-indigo-600 dark:text-indigo-400 font-extrabold text-2xl shrink-0 overflow-hidden shadow-xs">
             {config.logoUrl ? (
               <img src={config.logoUrl} alt="Logo Empresa" className="w-full h-full object-contain p-2" />
             ) : (
-              <Crown className="w-8 h-8 text-amber-500 shrink-0" />
+              <span className="text-3xl select-none" role="img" aria-label="Logo da Marca">👑</span>
             )}
           </div>
 
