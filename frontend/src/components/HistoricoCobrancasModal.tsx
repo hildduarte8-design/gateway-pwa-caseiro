@@ -8,7 +8,6 @@ import {
   Inbox,
   CheckCircle2,
   Clock,
-  AlertCircle,
 } from 'lucide-react'
 
 interface Cobranca {
