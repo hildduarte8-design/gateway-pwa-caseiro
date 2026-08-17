@@ -158,7 +158,7 @@ export default function TabAuditoria({ token }: TabAuditoriaProps) {
           type="button"
           onClick={() => buscarLogsAuditoria(true)}
           disabled={carregandoLogs}
-          className="flex items-center gap-2 px-4 py-2.5 bg-white/80 dark:bg-[#0b0f19]/80 backdrop-blur-md border border-gray-200/60 dark:border-slate-800/80 rounded-xl text-xs sm:text-sm font-extrabold text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-slate-800 transition-all disabled:opacity-50 cursor-pointer shadow-xs active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 shrink-0"
+          className="flex items-center gap-2 px-4 py-2.5 bg-white/90 dark:bg-[#0b0f19]/90 border border-gray-200/60 dark:border-slate-800/80 rounded-xl text-xs sm:text-sm font-extrabold text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-slate-800 transition-all disabled:opacity-50 cursor-pointer shadow-xs active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 shrink-0"
         >
           {carregandoLogs ? (
             <>
@@ -174,8 +174,8 @@ export default function TabAuditoria({ token }: TabAuditoriaProps) {
         </button>
       </div>
 
-      {/* 2. CARD UTILITÁRIO (LGPD) - Estilo Glassmorphism */}
-      <div className="p-5 sm:p-6 bg-white/80 dark:bg-[#0b0f19]/80 backdrop-blur-md border border-amber-200/70 dark:border-amber-900/40 rounded-2xl shadow-xs flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 transition-all hover:border-amber-500/30">
+      {/* 2. CARD UTILITÁRIO (LGPD) - Estilo Otimizado */}
+      <div className="p-5 sm:p-6 bg-white/90 dark:bg-[#0b0f19]/90 border border-amber-200/70 dark:border-amber-900/40 rounded-2xl shadow-xs flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 transition-all hover:border-amber-500/30">
         <div>
           <h4 className="text-sm sm:text-base font-extrabold text-gray-900 dark:text-white flex items-center gap-2 tracking-tight">
             <AlertTriangle className="w-5 h-5 text-amber-500 shrink-0" />
@@ -202,7 +202,7 @@ export default function TabAuditoria({ token }: TabAuditoriaProps) {
       </div>
 
       {/* 3. BARRA DE FERRAMENTAS */}
-      <div className="flex flex-col sm:flex-row justify-between items-center gap-4 bg-white/80 dark:bg-[#0b0f19]/80 backdrop-blur-md p-4 border border-gray-200/60 dark:border-slate-800/80 rounded-2xl shadow-xs">
+      <div className="flex flex-col sm:flex-row justify-between items-center gap-4 bg-white/90 dark:bg-[#0b0f19]/90 p-4 border border-gray-200/60 dark:border-slate-800/80 rounded-2xl shadow-xs">
         <div className="w-full sm:w-96 relative">
           <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
             <Search className="w-4 h-4" />
@@ -232,7 +232,7 @@ export default function TabAuditoria({ token }: TabAuditoriaProps) {
       </div>
 
       {/* 4. TABELA DE AUDITORIA */}
-      <div className="bg-white/80 dark:bg-[#0b0f19]/80 backdrop-blur-md border border-gray-200/60 dark:border-slate-800/80 rounded-2xl overflow-hidden shadow-xs">
+      <div className="bg-white/90 dark:bg-[#0b0f19]/90 border border-gray-200/60 dark:border-slate-800/80 rounded-2xl overflow-hidden shadow-xs">
         <div className="overflow-x-auto min-h-[300px]">
           <table className="w-full text-left border-collapse">
             <thead>
@@ -332,11 +332,11 @@ export default function TabAuditoria({ token }: TabAuditoriaProps) {
       </div>
 
       {/* ============================================================ */}
-      {/* 🚀 MODAL CUSTOMIZADO GLASSMORPHISM: EXPURGO DE LOGS          */}
+      {/* 🚀 MODAL CUSTOMIZADO: EXPURGO DE LOGS (Overlay com Blur mantido) */}
       {/* ============================================================ */}
       {modalExpurgoAberto && (
         <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-[70] flex items-center justify-center p-4 transition-all">
-          <div className="bg-white/90 dark:bg-[#0b0f19]/90 backdrop-blur-md rounded-2xl shadow-2xl border border-gray-200/60 dark:border-slate-800/80 max-w-md w-full p-6 space-y-5">
+          <div className="bg-white/90 dark:bg-[#0b0f19]/90 rounded-2xl shadow-2xl border border-gray-200/60 dark:border-slate-800/80 max-w-md w-full p-6 space-y-5">
             <div className="flex items-center justify-between border-b border-gray-100 dark:border-slate-800/80 pb-3">
               <h3 className="text-base sm:text-lg font-extrabold text-gray-900 dark:text-white tracking-tight flex items-center gap-2">
                 <AlertTriangle className="w-5 h-5 text-rose-500 shrink-0" />
