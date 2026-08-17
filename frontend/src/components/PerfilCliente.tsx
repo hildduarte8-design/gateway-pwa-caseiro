@@ -151,7 +151,7 @@ export const PerfilCliente: React.FC<PerfilClienteProps> = ({
   return (
     <div className="space-y-6 pb-12">
       {/* 1. Barra de Ações Superior / Voltar */}
-      <div className="flex items-center justify-between bg-white/80 dark:bg-[#0b0f19]/80 backdrop-blur-md p-4 rounded-2xl border border-gray-200/60 dark:border-slate-800/80 shadow-xs">
+      <div className="flex items-center justify-between bg-white/90 dark:bg-[#0b0f19]/90 p-4 rounded-2xl border border-gray-200/60 dark:border-slate-800/80 shadow-xs">
         <button
           type="button"
           onClick={onVoltar}
@@ -197,9 +197,9 @@ export const PerfilCliente: React.FC<PerfilClienteProps> = ({
         </div>
       </div>
 
-      {/* 3. Grid de KPIs / Métricas Rápidas */}
+      {/* 3. Grid de KPIs / Métricas Rápidas (Sem blur excessivo para otimizar INP) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white/80 dark:bg-[#0b0f19]/80 backdrop-blur-md p-5 rounded-2xl shadow-xs border border-gray-200/60 dark:border-slate-800/80 transition-all hover:border-indigo-500/30">
+        <div className="bg-white/90 dark:bg-[#0b0f19]/90 p-5 rounded-2xl shadow-xs border border-gray-200/60 dark:border-slate-800/80 transition-all hover:border-indigo-500/30">
           <p className="text-[11px] font-extrabold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1 flex items-center gap-1.5">
             <Calendar className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400 shrink-0" />
             <span>Cliente Desde</span>
@@ -209,7 +209,7 @@ export const PerfilCliente: React.FC<PerfilClienteProps> = ({
           </p>
         </div>
 
-        <div className="bg-white/80 dark:bg-[#0b0f19]/80 backdrop-blur-md p-5 rounded-2xl shadow-xs border border-gray-200/60 dark:border-slate-800/80 transition-all hover:border-indigo-500/30">
+        <div className="bg-white/90 dark:bg-[#0b0f19]/90 p-5 rounded-2xl shadow-xs border border-gray-200/60 dark:border-slate-800/80 transition-all hover:border-indigo-500/30">
           <p className="text-[11px] font-extrabold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1 flex items-center gap-1.5">
             <Package className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400 shrink-0" />
             <span>Serviço Ativo</span>
@@ -222,7 +222,7 @@ export const PerfilCliente: React.FC<PerfilClienteProps> = ({
           </p>
         </div>
 
-        <div className="bg-white/80 dark:bg-[#0b0f19]/80 backdrop-blur-md p-5 rounded-2xl shadow-xs border border-gray-200/60 dark:border-slate-800/80 transition-all hover:border-emerald-500/30">
+        <div className="bg-white/90 dark:bg-[#0b0f19]/90 p-5 rounded-2xl shadow-xs border border-gray-200/60 dark:border-slate-800/80 transition-all hover:border-emerald-500/30">
           <p className="text-[11px] font-extrabold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1 flex items-center gap-1.5">
             <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
             <span>Faturas Pagas</span>
@@ -232,7 +232,7 @@ export const PerfilCliente: React.FC<PerfilClienteProps> = ({
           </p>
         </div>
 
-        <div className="bg-white/80 dark:bg-[#0b0f19]/80 backdrop-blur-md p-5 rounded-2xl shadow-xs border border-gray-200/60 dark:border-slate-800/80 transition-all hover:border-indigo-500/30">
+        <div className="bg-white/90 dark:bg-[#0b0f19]/90 p-5 rounded-2xl shadow-xs border border-gray-200/60 dark:border-slate-800/80 transition-all hover:border-indigo-500/30">
           <p className="text-[11px] font-extrabold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1 flex items-center gap-1.5">
             <CircleDollarSign className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400 shrink-0" />
             <span>LTV (Total Gerado)</span>
@@ -246,7 +246,7 @@ export const PerfilCliente: React.FC<PerfilClienteProps> = ({
       {/* 4. Detalhes Cadastrais e Histórico de Faturas */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Dados Cadastrais */}
-        <div className="bg-white/80 dark:bg-[#0b0f19]/80 backdrop-blur-md p-6 rounded-2xl shadow-xs border border-gray-200/60 dark:border-slate-800/80 space-y-5 lg:col-span-1">
+        <div className="bg-white/90 dark:bg-[#0b0f19]/90 p-6 rounded-2xl shadow-xs border border-gray-200/60 dark:border-slate-800/80 space-y-5 lg:col-span-1">
           <h3 className="text-base sm:text-lg font-extrabold text-gray-900 dark:text-white border-b border-gray-100 dark:border-slate-800/80 pb-3 tracking-tight flex items-center gap-2">
             <ClipboardList className="w-5 h-5 text-indigo-600 dark:text-indigo-400 shrink-0" />
             <span>Dados Cadastrais</span>
@@ -314,7 +314,7 @@ export const PerfilCliente: React.FC<PerfilClienteProps> = ({
         </div>
 
         {/* Histórico de Faturas Asaas */}
-        <div className="bg-white/80 dark:bg-[#0b0f19]/80 backdrop-blur-md rounded-2xl shadow-xs border border-gray-200/60 dark:border-slate-800/80 overflow-hidden lg:col-span-2 flex flex-col">
+        <div className="bg-white/90 dark:bg-[#0b0f19]/90 rounded-2xl shadow-xs border border-gray-200/60 dark:border-slate-800/80 overflow-hidden lg:col-span-2 flex flex-col">
           <div className="p-5 border-b border-gray-100 dark:border-slate-800/80 bg-slate-50/50 dark:bg-slate-900/40 flex justify-between items-center">
             <div>
               <h3 className="text-base sm:text-lg font-extrabold text-gray-900 dark:text-white tracking-tight flex items-center gap-2">
@@ -383,7 +383,7 @@ export const PerfilCliente: React.FC<PerfilClienteProps> = ({
       </div>
 
       {/* 5. Seção de Anotações Internas */}
-      <div className="bg-white/80 dark:bg-[#0b0f19]/80 backdrop-blur-md p-6 rounded-2xl shadow-xs border border-gray-200/60 dark:border-slate-800/80">
+      <div className="bg-white/90 dark:bg-[#0b0f19]/90 p-6 rounded-2xl shadow-xs border border-gray-200/60 dark:border-slate-800/80">
         <h3 className="text-base sm:text-lg font-extrabold text-gray-900 dark:text-white mb-1 tracking-tight flex items-center gap-2">
           <StickyNote className="w-5 h-5 text-indigo-600 dark:text-indigo-400 shrink-0" />
           <span>Anotações e Histórico Interno</span>
