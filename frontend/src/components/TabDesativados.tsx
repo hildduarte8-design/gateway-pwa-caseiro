@@ -122,7 +122,7 @@ export default function TabDesativados({ token, onMensagem, onUpdateAnalytics }:
           type="button"
           onClick={() => buscarClientesDesativados(true)}
           disabled={carregandoDesativados}
-          className="px-3.5 py-2.5 bg-white/80 dark:bg-[#0b0f19]/80 backdrop-blur-md border border-gray-200/60 dark:border-slate-800/80 rounded-xl text-xs sm:text-sm font-bold text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-slate-800 transition-all active:scale-95 cursor-pointer shadow-xs disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 flex items-center gap-2"
+          className="px-3.5 py-2.5 bg-white/90 dark:bg-[#0b0f19]/90 border border-gray-200/60 dark:border-slate-800/80 rounded-xl text-xs sm:text-sm font-bold text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-slate-800 transition-all active:scale-95 cursor-pointer shadow-xs disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 flex items-center gap-2"
         >
           {carregandoDesativados ? (
             <Loader2 className="w-4 h-4 animate-spin text-indigo-500 shrink-0" />
@@ -134,7 +134,7 @@ export default function TabDesativados({ token, onMensagem, onUpdateAnalytics }:
       </div>
 
       {/* Barra de Ferramentas (Toolbar) */}
-      <div className="flex flex-col sm:flex-row justify-between items-center gap-4 bg-white/80 dark:bg-[#0b0f19]/80 backdrop-blur-md p-4 border border-gray-200/60 dark:border-slate-800/80 rounded-2xl shadow-xs">
+      <div className="flex flex-col sm:flex-row justify-between items-center gap-4 bg-white/90 dark:bg-[#0b0f19]/90 p-4 border border-gray-200/60 dark:border-slate-800/80 rounded-2xl shadow-xs">
         <div className="w-full sm:w-96 relative">
           <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
             <Search className="w-4 h-4" />
@@ -166,7 +166,7 @@ export default function TabDesativados({ token, onMensagem, onUpdateAnalytics }:
       </div>
 
       {/* Conteúdo Adaptativo: Cards no Mobile / Tabela no Desktop */}
-      <div className="bg-white/80 dark:bg-[#0b0f19]/80 backdrop-blur-md border border-gray-200/60 dark:border-slate-800/80 rounded-2xl overflow-hidden shadow-xs">
+      <div className="bg-white/90 dark:bg-[#0b0f19]/90 border border-gray-200/60 dark:border-slate-800/80 rounded-2xl overflow-hidden shadow-xs">
         {carregandoDesativados ? (
           <div className="p-12 text-center text-xs sm:text-sm font-medium text-gray-500">
             Carregando histórico...
@@ -186,7 +186,7 @@ export default function TabDesativados({ token, onMensagem, onUpdateAnalytics }:
               {clientesPaginados.map((cliente) => (
                 <div
                   key={cliente.id}
-                  className="bg-white/80 dark:bg-[#0b0f19]/80 backdrop-blur-md p-4 rounded-2xl shadow-xs border border-gray-200/60 dark:border-slate-800/80 flex flex-col gap-3"
+                  className="bg-white dark:bg-slate-900/90 p-4 rounded-2xl shadow-xs border border-gray-200/60 dark:border-slate-800/80 flex flex-col gap-3"
                 >
                   {/* Cabeçalho do Card */}
                   <div className="flex justify-between items-start gap-2">
@@ -338,7 +338,7 @@ export default function TabDesativados({ token, onMensagem, onUpdateAnalytics }:
 
       {/* Rodapé da Paginação */}
       {totalPaginas > 0 && (
-        <div className="flex flex-col sm:flex-row justify-between items-center p-4 border border-gray-200/60 dark:border-slate-800/80 rounded-2xl bg-white/80 dark:bg-[#0b0f19]/80 backdrop-blur-md shadow-xs gap-4">
+        <div className="flex flex-col sm:flex-row justify-between items-center p-4 border border-gray-200/60 dark:border-slate-800/80 rounded-2xl bg-white/90 dark:bg-[#0b0f19]/90 shadow-xs gap-4">
           <span className="text-xs sm:text-sm font-medium text-gray-600 dark:text-gray-400">
             Mostrando <span className="font-extrabold text-gray-900 dark:text-white">{clientesFiltrados.length === 0 ? 0 : indexInicio + 1}</span> até{' '}
             <span className="font-extrabold text-gray-900 dark:text-white">
