@@ -46,12 +46,19 @@ export default function TabAuditoria({ token }: TabAuditoriaProps) {
       const response = await fetch(`${BACKEND_URL}/api/admin/auditoria`, {
         headers: { Authorization: `Bearer ${token}` },
       })
-      if (!response.ok) throw new Error('Falha ao carregar registros de auditoria')
-      const data = await response.json()
-      setLogs(data.data || [])
+      const data = await response.json().catch(() => null)
+
+      if (!response.ok) {
+        const mensagemServidor =
+          data?.message || data?.error || `Erro de comunicação com o servidor (Status ${response.status})`
+        throw new Error(mensagemServidor)
+      }
+
+      const listaLogs = Array.isArray(data?.data) ? data.data : Array.isArray(data) ? data : []
+      setLogs(listaLogs)
     } catch (err: any) {
-      setErro(err.message || 'Erro ao carregar auditoria')
-    } finally {
+      setErro(err.message || 'Erro ao carregar registros de auditoria.')
+    } fontally {
       setCarregando(false)
     }
   }
