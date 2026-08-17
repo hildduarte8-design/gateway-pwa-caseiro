@@ -65,7 +65,7 @@ export default function AdminPage() {
       }
     } catch (err) {
       console.error('Erro ao buscar analytics:', err)
-    } fontally {
+    } finally {
       setCarregandoAnalytics(false)
     }
   }
