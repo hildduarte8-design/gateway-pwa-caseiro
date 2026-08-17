@@ -30,8 +30,8 @@ export default function ClientesPage({ token }: ClientesPageProps) {
           </p>
         </div>
 
-        {/* Seletor de Abas (Segmented Control Glassmorphism) */}
-        <div className="flex bg-white/80 dark:bg-[#0b0f19]/80 p-1 rounded-2xl gap-1 w-full md:w-auto backdrop-blur-md border border-gray-200/60 dark:border-slate-800/80 shadow-xs">
+        {/* Seletor de Abas (Segmented Control Otimizado) */}
+        <div className="flex bg-white/90 dark:bg-[#0b0f19]/90 p-1 rounded-2xl gap-1 w-full md:w-auto border border-gray-200/60 dark:border-slate-800/80 shadow-xs">
           <button
             type="button"
             onClick={() => setAbaClientes('ativos')}
