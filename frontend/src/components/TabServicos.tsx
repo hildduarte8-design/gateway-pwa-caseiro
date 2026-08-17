@@ -14,6 +14,7 @@ import {
 import { useServicos } from '../hooks/useServicos'
 import { FormServico } from './FormServico'
 import { ListaClientesServico } from './ListaClientesServico'
+import { ModalConfirmacao } from './ModalConfirmacao'
 import EmptyState from './EmptyState'
 
 interface TabServicosProps {
@@ -42,6 +43,10 @@ export const TabServicos: React.FC<TabServicosProps> = ({ token, onMensagem, BAC
   const [mostrarFormNovoServico, setMostrarFormNovoServico] = useState(false)
   const [editando, setEditando] = useState<number | null>(null)
   const [servicoExpandido, setServicoExpandido] = useState<number | null>(null)
+
+  // Estado para exclusão via modal customizado
+  const [servicoParaDeletar, setServicoParaDeletar] = useState<{ id: number; nome: string } | null>(null)
+  const [deletando, setDeletando] = useState(false)
 
   const servicosFiltrados = useMemo(() => {
     return servicos.filter(
@@ -77,8 +82,27 @@ export const TabServicos: React.FC<TabServicosProps> = ({ token, onMensagem, BAC
     if (sucesso) setEditando(null)
   }
 
+  const handleConfirmarExclusao = async () => {
+    if (!servicoParaDeletar) return
+    setDeletando(true)
+    const sucesso = await deletarServico(servicoParaDeletar.id)
+    setDeletando(false)
+    if (sucesso) setServicoParaDeletar(null)
+  }
+
   return (
     <div className="space-y-6">
+      {/* Modal Customizado de Confirmação */}
+      <ModalConfirmacao
+        aberto={!!servicoParaDeletar}
+        titulo="Excluir Serviço Permanentemente"
+        mensagem="Tem certeza que deseja remover este serviço? Esta ação não poderá ser desfeita."
+        itemNome={servicoParaDeletar?.nome}
+        carregando={deletando}
+        onConfirmar={handleConfirmarExclusao}
+        onCancelar={() => setServicoParaDeletar(null)}
+      />
+
       {/* Cabeçalho */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
@@ -239,7 +263,7 @@ export const TabServicos: React.FC<TabServicosProps> = ({ token, onMensagem, BAC
                           </button>
                           <button
                             type="button"
-                            onClick={() => deletarServico(servico.id, servico.nome)}
+                            onClick={() => setServicoParaDeletar({ id: servico.id, nome: servico.nome })}
                             className="py-2 px-2 bg-rose-50/80 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300 rounded-xl text-xs font-bold hover:bg-rose-100 transition-all active:scale-95 cursor-pointer flex items-center justify-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
                           >
                             <Trash2 className="w-3.5 h-3.5 shrink-0" />
@@ -349,7 +373,7 @@ export const TabServicos: React.FC<TabServicosProps> = ({ token, onMensagem, BAC
                                   </button>
                                   <button
                                     type="button"
-                                    onClick={() => deletarServico(servico.id, servico.nome)}
+                                    onClick={() => setServicoParaDeletar({ id: servico.id, nome: servico.nome })}
                                     className="px-3 py-1.5 text-xs font-extrabold bg-rose-50/80 text-rose-800 rounded-xl hover:bg-rose-100 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-200/80 dark:border-rose-900/50 transition-all active:scale-95 cursor-pointer flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
                                     title="Excluir serviço"
                                   >
