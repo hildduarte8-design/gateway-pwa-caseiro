@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Settings, User, Palette } from 'lucide-react'
 import { TabPersonalizacao } from '../components/TabPersonalizacao'
 import { TabPerfil } from '../components/TabPerfil'
 import { Usuario } from '../types/cobranca'
@@ -21,36 +22,39 @@ export default function ConfiguracoesPage({ usuario, onAtualizarUsuario }: Confi
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h2 className="text-xl sm:text-2xl font-extrabold text-gray-900 dark:text-white tracking-tight flex items-center gap-2">
-            ⚙️ Configurações e Preferências
+            <Settings className="w-6 h-6 text-indigo-600 dark:text-indigo-400 shrink-0" />
+            <span>Configurações e Preferências</span>
           </h2>
           <p className="text-xs sm:text-sm font-medium text-gray-500 dark:text-gray-400 mt-1">
             Gerencie suas informações de perfil e a identidade visual global da organização.
           </p>
         </div>
 
-        {/* Seletor de Abas */}
-        <div className="flex bg-gray-200/70 dark:bg-slate-800/80 p-1 rounded-2xl gap-1 w-full sm:w-auto backdrop-blur-md border border-gray-200/60 dark:border-slate-700/60 shadow-xs shrink-0 overflow-x-auto">
+        {/* Seletor de Abas (Blur removido para máxima performance) */}
+        <div className="flex bg-gray-200/90 dark:bg-slate-800/90 p-1 rounded-2xl gap-1 w-full sm:w-auto border border-gray-200/60 dark:border-slate-700/60 shadow-xs shrink-0 overflow-x-auto">
           <button
             type="button"
             onClick={() => setAbaAtiva('perfil')}
-            className={`flex-1 sm:flex-none px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition-all duration-200 cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 whitespace-nowrap ${
+            className={`flex-1 sm:flex-none px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition-all duration-200 cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 whitespace-nowrap flex items-center justify-center gap-2 ${
               abaAtiva === 'perfil'
                 ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-400 shadow-xs'
                 : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'
             }`}
           >
-            👤 Meu Perfil
+            <User className="w-4 h-4 shrink-0" />
+            <span>Meu Perfil</span>
           </button>
           <button
             type="button"
             onClick={() => setAbaAtiva('personalizacao')}
-            className={`flex-1 sm:flex-none px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition-all duration-200 cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 whitespace-nowrap ${
+            className={`flex-1 sm:flex-none px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition-all duration-200 cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 whitespace-nowrap flex items-center justify-center gap-2 ${
               abaAtiva === 'personalizacao'
                 ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-400 shadow-xs'
                 : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'
             }`}
           >
-            🎨 Personalização da Marca
+            <Palette className="w-4 h-4 shrink-0" />
+            <span>Personalização da Marca</span>
           </button>
         </div>
       </div>
