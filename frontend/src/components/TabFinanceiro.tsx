@@ -126,7 +126,7 @@ export function TabFinanceiro({ token }: TabFinanceiroProps) {
 
       {/* Grid de 4 Cards de Resumo Operacional */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="p-5 bg-white/80 dark:bg-[#0b0f19]/80 backdrop-blur-md border border-gray-200/60 dark:border-slate-800/80 rounded-2xl shadow-xs flex flex-col justify-between hover:border-emerald-500/30 transition-all">
+        <div className="p-5 bg-white/90 dark:bg-[#0b0f19]/90 border border-gray-200/60 dark:border-slate-800/80 rounded-2xl shadow-xs flex flex-col justify-between hover:border-emerald-500/30 transition-all">
           <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1">Recebido no Mês</p>
           <p className="text-xl sm:text-2xl font-black text-emerald-600 dark:text-emerald-400 tracking-tight">
             R$ {resumo.recebidoMes.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
@@ -137,7 +137,7 @@ export function TabFinanceiro({ token }: TabFinanceiroProps) {
           </span>
         </div>
 
-        <div className="p-5 bg-white/80 dark:bg-[#0b0f19]/80 backdrop-blur-md border border-gray-200/60 dark:border-slate-800/80 rounded-2xl shadow-xs flex flex-col justify-between hover:border-amber-500/30 transition-all">
+        <div className="p-5 bg-white/90 dark:bg-[#0b0f19]/90 border border-gray-200/60 dark:border-slate-800/80 rounded-2xl shadow-xs flex flex-col justify-between hover:border-amber-500/30 transition-all">
           <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1">A Receber</p>
           <p className="text-xl sm:text-2xl font-black text-amber-600 dark:text-amber-400 tracking-tight">
             R$ {resumo.aReceber.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
@@ -148,7 +148,7 @@ export function TabFinanceiro({ token }: TabFinanceiroProps) {
           </span>
         </div>
 
-        <div className="p-5 bg-white/80 dark:bg-[#0b0f19]/80 backdrop-blur-md border border-gray-200/60 dark:border-slate-800/80 rounded-2xl shadow-xs flex flex-col justify-between hover:border-rose-500/30 transition-all">
+        <div className="p-5 bg-white/90 dark:bg-[#0b0f19]/90 border border-gray-200/60 dark:border-slate-800/80 rounded-2xl shadow-xs flex flex-col justify-between hover:border-rose-500/30 transition-all">
           <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1">Inadimplência</p>
           <p className="text-xl sm:text-2xl font-black text-rose-600 dark:text-rose-400 tracking-tight">
             R$ {resumo.inadimplente.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
@@ -159,7 +159,7 @@ export function TabFinanceiro({ token }: TabFinanceiroProps) {
           </span>
         </div>
 
-        <div className="p-5 bg-white/80 dark:bg-[#0b0f19]/80 backdrop-blur-md border border-gray-200/60 dark:border-slate-800/80 rounded-2xl shadow-xs flex flex-col justify-between hover:border-indigo-500/30 transition-all">
+        <div className="p-5 bg-white/90 dark:bg-[#0b0f19]/90 border border-gray-200/60 dark:border-slate-800/80 rounded-2xl shadow-xs flex flex-col justify-between hover:border-indigo-500/30 transition-all">
           <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1">Notas Fiscais</p>
           <p className="text-xl sm:text-2xl font-black text-indigo-600 dark:text-indigo-400 tracking-tight">
             {resumo.notasEmitidas} <span className="text-xs font-bold text-gray-400">emitidas</span>
@@ -172,7 +172,7 @@ export function TabFinanceiro({ token }: TabFinanceiroProps) {
       </div>
 
       {/* Toolbar */}
-      <div className="flex flex-col xl:flex-row justify-between items-start xl:items-center gap-4 bg-white/80 dark:bg-[#0b0f19]/80 backdrop-blur-md p-4 border border-gray-200/60 dark:border-slate-800/80 rounded-2xl shadow-xs">
+      <div className="flex flex-col xl:flex-row justify-between items-start xl:items-center gap-4 bg-white/90 dark:bg-[#0b0f19]/90 p-4 border border-gray-200/60 dark:border-slate-800/80 rounded-2xl shadow-xs">
         <div className="w-full xl:w-96 relative">
           <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
             <Search className="w-4 h-4" />
@@ -222,7 +222,7 @@ export function TabFinanceiro({ token }: TabFinanceiroProps) {
       </div>
 
       {/* Conteúdo Adaptativo: Cards no Mobile / Tabela no Desktop */}
-      <div className="bg-white/80 dark:bg-[#0b0f19]/80 backdrop-blur-md border border-gray-200/60 dark:border-slate-800/80 rounded-2xl overflow-hidden shadow-xs">
+      <div className="bg-white/90 dark:bg-[#0b0f19]/90 border border-gray-200/60 dark:border-slate-800/80 rounded-2xl overflow-hidden shadow-xs">
         {transacoesPaginadas.length === 0 ? (
           <div className="p-8">
             <EmptyState
