@@ -1,5 +1,5 @@
 import React, { useState, useRef } from 'react'
-import { Palette, Lock, Crown, Image, Trash2, Loader2 } from 'lucide-react'
+import { Palette, Lock, Image, Trash2, Loader2 } from 'lucide-react'
 import { useToast } from '../contexts/ToastContext'
 
 interface TabPersonalizacaoProps {
