@@ -1,4 +1,5 @@
 import React, { useState, useRef } from 'react'
+import { Palette, Lock, Crown, Image as ImageIcon, Trash2, Loader2 } from 'lucide-react'
 import { useToast } from '../contexts/ToastContext'
 
 interface TabPersonalizacaoProps {
@@ -49,8 +50,10 @@ export function TabPersonalizacao({ isAdmin = true }: TabPersonalizacaoProps) {
 
   if (!isAdmin) {
     return (
-      <div className="bg-white/80 dark:bg-[#0b0f19]/80 backdrop-blur-md border border-gray-200/60 dark:border-slate-800/80 rounded-2xl p-8 text-center space-y-3">
-        <div className="text-4xl">🔒</div>
+      <div className="bg-white/90 dark:bg-[#0b0f19]/90 border border-gray-200/60 dark:border-slate-800/80 rounded-2xl p-8 text-center space-y-3 shadow-xs">
+        <div className="w-12 h-12 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/50 flex items-center justify-center text-amber-600 dark:text-amber-400 mx-auto">
+          <Lock className="w-6 h-6 shrink-0" />
+        </div>
         <h3 className="text-lg font-extrabold text-gray-900 dark:text-white">
           Acesso Restrito ao Administrador
         </h3>
@@ -63,23 +66,24 @@ export function TabPersonalizacao({ isAdmin = true }: TabPersonalizacaoProps) {
 
   return (
     <form onSubmit={handleSalvar} className="space-y-6">
-      <div className="bg-white/80 dark:bg-[#0b0f19]/80 backdrop-blur-md border border-gray-200/60 dark:border-slate-800/80 rounded-2xl p-5 sm:p-6 shadow-xs space-y-6 transition-all hover:border-indigo-500/30">
+      <div className="bg-white/90 dark:bg-[#0b0f19]/90 border border-gray-200/60 dark:border-slate-800/80 rounded-2xl p-5 sm:p-6 shadow-xs space-y-6 transition-all hover:border-indigo-500/30">
         <div>
           <h3 className="text-lg sm:text-xl font-extrabold text-gray-900 dark:text-white flex items-center gap-2 tracking-tight">
-            <span className="text-indigo-600 dark:text-indigo-400">🎨</span> Identidade Visual e White-Label
+            <Palette className="w-5 h-5 text-indigo-600 dark:text-indigo-400 shrink-0" />
+            <span>Identidade Visual e White-Label</span>
           </h3>
           <p className="text-xs sm:text-sm font-medium text-gray-500 dark:text-gray-400 mt-1">
             Personalize a marca, logotipo e cores que seus clientes verão na plataforma.
           </p>
         </div>
 
-        {/* 👑 Upload do Logotipo da Empresa */}
+        {/* Upload do Logotipo da Empresa */}
         <div className="flex flex-col sm:flex-row sm:items-center gap-4 pb-5 border-b border-gray-100 dark:border-slate-800/60">
           <div className="w-20 h-20 rounded-2xl bg-indigo-50/80 dark:bg-indigo-950/40 border border-indigo-200/80 dark:border-indigo-800/60 flex items-center justify-center text-indigo-600 dark:text-indigo-400 font-extrabold text-2xl shrink-0 overflow-hidden shadow-xs">
             {config.logoUrl ? (
               <img src={config.logoUrl} alt="Logo Empresa" className="w-full h-full object-contain p-2" />
             ) : (
-              '👑'
+              <Crown className="w-8 h-8 text-indigo-600 dark:text-indigo-400 shrink-0" />
             )}
           </div>
 
@@ -96,18 +100,20 @@ export function TabPersonalizacao({ isAdmin = true }: TabPersonalizacaoProps) {
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="px-4 py-2 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-100 dark:hover:bg-indigo-900/80 border border-indigo-200/80 dark:border-indigo-800/60 rounded-xl text-xs font-bold transition-all active:scale-95 cursor-pointer"
+                className="px-4 py-2 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-100 dark:hover:bg-indigo-900/80 border border-indigo-200/80 dark:border-indigo-800/60 rounded-xl text-xs font-bold transition-all active:scale-95 cursor-pointer flex items-center gap-1.5"
               >
-                🖼️ Upload do Logotipo
+                <ImageIcon className="w-4 h-4 shrink-0" />
+                <span>Upload do Logotipo</span>
               </button>
 
               {config.logoUrl && (
                 <button
                   type="button"
                   onClick={() => setConfig({ ...config, logoUrl: '' })}
-                  className="px-3 py-2 bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-900/80 border border-rose-200/80 dark:border-rose-800/60 rounded-xl text-xs font-bold transition-all active:scale-95 cursor-pointer"
+                  className="px-3 py-2 bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-900/80 border border-rose-200/80 dark:border-rose-800/60 rounded-xl text-xs font-bold transition-all active:scale-95 cursor-pointer flex items-center gap-1.5"
                 >
-                  🗑️ Remover
+                  <Trash2 className="w-4 h-4 shrink-0" />
+                  <span>Remover</span>
                 </button>
               )}
             </div>
@@ -180,9 +186,16 @@ export function TabPersonalizacao({ isAdmin = true }: TabPersonalizacaoProps) {
           <button
             type="submit"
             disabled={salvando}
-            className="w-full sm:w-auto px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white text-xs sm:text-sm font-bold rounded-xl shadow-sm shadow-indigo-600/30 transition-all disabled:opacity-50 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+            className="w-full sm:w-auto px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white text-xs sm:text-sm font-bold rounded-xl shadow-sm shadow-indigo-600/30 transition-all disabled:opacity-50 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 flex items-center justify-center gap-2"
           >
-            {salvando ? '⏳ Salvando...' : 'Salvar Alterações'}
+            {salvando ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+                <span>Salvando...</span>
+              </>
+            ) : (
+              <span>Salvar Alterações</span>
+            )}
           </button>
         </div>
       </div>
