@@ -13,6 +13,7 @@ import { ThemeProvider } from './contexts/ThemeContext'
 import { PermissionsProvider } from './contexts/PermissionsContext'
 import AppLayout from './layouts/AppLayout'
 import PrimeiroAcessoPage from './pages/PrimeiroAcessoPage'
+import { cacheService } from './services/cache'
 
 function ResetPasswordRoute({ onConcluido }: { onConcluido: () => void }) {
   const [searchParams] = useSearchParams()
@@ -91,15 +92,18 @@ export default function App() {
   }, [])
 
   const handleLogin = (u: Usuario, token: string) => {
+    cacheService.limpar() // Zera resíduos de sessões anteriores
     setUsuario(u)
     localStorage.setItem('usuario', JSON.stringify(u))
     localStorage.setItem('token', token)
   }
 
   const handleLogout = () => {
+    cacheService.limpar() // Zera 100% dos dados salvos na memória RAM
     setUsuario(null)
     localStorage.removeItem('usuario')
     localStorage.removeItem('token')
+    sessionStorage.clear()
   }
 
   const handleAtualizarUsuario = (dadosParciais: Partial<Usuario>) => {
