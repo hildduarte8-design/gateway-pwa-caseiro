@@ -19,6 +19,7 @@ import EmptyState from './EmptyState'
 import { PerfilCliente } from './PerfilCliente'
 import { useToast } from '../contexts/ToastContext'
 import FormCriarCliente from './FormCriarCliente'
+import { cacheService } from '../services/cache'
 
 interface ClienteAdmin {
   id: number
@@ -52,9 +53,8 @@ interface TabClientesProps {
 }
 
 const BACKEND_URL = import.meta.env.VITE_API_URL || 'http://localhost:3333'
-
-let cacheClientesGlobal: ClienteAdmin[] | null = null
-let cacheServicosGlobal: Servico[] | null = null
+const CHAVE_CACHE_CLIENTES = 'admin_clientes_lista'
+const CHAVE_CACHE_SERVICOS = 'admin_servicos_lista'
 
 function traduzirErro(mensagemOriginal: string): string {
   const msg = mensagemOriginal.toLowerCase()
@@ -66,9 +66,15 @@ function traduzirErro(mensagemOriginal: string): string {
 export default function TabClientes({ token, onUpdateAnalytics }: TabClientesProps) {
   const { mostrarToast } = useToast()
 
-  const [clientes, setClientes] = useState<ClienteAdmin[]>(cacheClientesGlobal || [])
-  const [servicos, setServicos] = useState<Servico[]>(cacheServicosGlobal || [])
-  const [carregando, setCarregando] = useState<boolean>(!cacheClientesGlobal)
+  const [clientes, setClientes] = useState<ClienteAdmin[]>(
+    () => cacheService.get<ClienteAdmin[]>(CHAVE_CACHE_CLIENTES) || []
+  )
+  const [servicos, setServicos] = useState<Servico[]>(
+    () => cacheService.get<Servico[]>(CHAVE_CACHE_SERVICOS) || []
+  )
+  const [carregando, setCarregando] = useState<boolean>(
+    !cacheService.get(CHAVE_CACHE_CLIENTES)
+  )
   const [erro, setErro] = useState('')
 
   const [filtroBusca, setFiltroBusca] = useState('')
@@ -88,11 +94,16 @@ export default function TabClientes({ token, onUpdateAnalytics }: TabClientesPro
   const [historicoCliente, setHistoricoCliente] = useState<{ id: number; nome: string } | null>(null)
 
   const buscarDadosIniciais = async (forcarAtualizacao = false) => {
-    if (!forcarAtualizacao && cacheClientesGlobal && cacheServicosGlobal) {
-      setClientes(cacheClientesGlobal)
-      setServicos(cacheServicosGlobal)
-      setCarregando(false)
-      return
+    if (!forcarAtualizacao) {
+      const clientesSalvos = cacheService.get<ClienteAdmin[]>(CHAVE_CACHE_CLIENTES)
+      const servicosSalvos = cacheService.get<Servico[]>(CHAVE_CACHE_SERVICOS)
+
+      if (clientesSalvos && servicosSalvos) {
+        setClientes(clientesSalvos)
+        setServicos(servicosSalvos)
+        setCarregando(false)
+        return
+      }
     }
 
     setCarregando(true)
@@ -101,16 +112,18 @@ export default function TabClientes({ token, onUpdateAnalytics }: TabClientesPro
       const resClientes = await fetch(`${BACKEND_URL}/api/admin/clientes`, { headers: { Authorization: `Bearer ${token}` } })
       if (!resClientes.ok) throw new Error('Falha ao carregar clientes')
       const dataClientes = await resClientes.json()
-
-      cacheClientesGlobal = dataClientes.data || []
-      setClientes(cacheClientesGlobal!)
+      const listaClientes = dataClientes.data || []
 
       const resServicos = await fetch(`${BACKEND_URL}/api/servicos`, { headers: { Authorization: `Bearer ${token}` } })
       if (!resServicos.ok) throw new Error('Falha ao carregar serviços')
       const dataServicos = await resServicos.json()
+      const listaServicos = dataServicos.data || []
 
-      cacheServicosGlobal = dataServicos.data || []
-      setServicos(cacheServicosGlobal!)
+      cacheService.set(CHAVE_CACHE_CLIENTES, listaClientes, 10)
+      cacheService.set(CHAVE_CACHE_SERVICOS, listaServicos, 15)
+
+      setClientes(listaClientes)
+      setServicos(listaServicos)
     } catch (err) {
       setErro('Não foi possível carregar os dados. Verifique a conexão.')
     } finally {
@@ -139,7 +152,7 @@ export default function TabClientes({ token, onUpdateAnalytics }: TabClientesPro
     })
 
     setMostrarFormNovaConta(false)
-    cacheClientesGlobal = null
+    cacheService.limpar(CHAVE_CACHE_CLIENTES)
     await buscarDadosIniciais(true)
     onUpdateAnalytics()
   }
@@ -166,7 +179,7 @@ export default function TabClientes({ token, onUpdateAnalytics }: TabClientesPro
 
       mostrarToast('Cliente atualizado com sucesso!', 'sucesso')
       setEditandoId(null)
-      cacheClientesGlobal = null
+      cacheService.limpar(CHAVE_CACHE_CLIENTES)
       await buscarDadosIniciais(true)
       onUpdateAnalytics()
     } catch (err: any) {
@@ -185,7 +198,7 @@ export default function TabClientes({ token, onUpdateAnalytics }: TabClientesPro
       })
       if (!response.ok) throw new Error((await response.text()) || 'Erro ao remover')
       mostrarToast(`Cliente "${nome}" removido.`, 'sucesso')
-      cacheClientesGlobal = null
+      cacheService.limpar(CHAVE_CACHE_CLIENTES)
       await buscarDadosIniciais(true)
       onUpdateAnalytics()
     } catch (err: any) {
