@@ -134,7 +134,7 @@ export function TabAnalytics({ token, dadosGrafico = [], resumo = {}, transacoes
           <button
             type="button"
             onClick={exportarCSV}
-            className="flex-1 sm:flex-none px-3.5 py-2.5 text-xs sm:text-sm font-bold bg-white/80 dark:bg-[#0b0f19]/80 backdrop-blur-md border border-gray-200/60 dark:border-slate-800/80 rounded-xl hover:bg-gray-50 dark:hover:bg-slate-800 transition-all active:scale-95 cursor-pointer text-gray-700 dark:text-gray-200 shadow-xs flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+            className="flex-1 sm:flex-none px-3.5 py-2.5 text-xs sm:text-sm font-bold bg-white/90 dark:bg-[#0b0f19]/90 border border-gray-200/60 dark:border-slate-800/80 rounded-xl hover:bg-gray-50 dark:hover:bg-slate-800 transition-all active:scale-95 cursor-pointer text-gray-700 dark:text-gray-200 shadow-xs flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
           >
             <FileSpreadsheet className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
             <span>Exportar CSV</span>
@@ -161,7 +161,7 @@ export function TabAnalytics({ token, dadosGrafico = [], resumo = {}, transacoes
       {/* 2. CARDS DE MÉTRICAS */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Churn Rate */}
-        <div className="p-5 bg-white/80 dark:bg-[#0b0f19]/80 backdrop-blur-md border border-gray-200/60 dark:border-slate-800/80 rounded-2xl shadow-xs hover:border-indigo-500/30 transition-all flex flex-col justify-between">
+        <div className="p-5 bg-white/90 dark:bg-[#0b0f19]/90 border border-gray-200/60 dark:border-slate-800/80 rounded-2xl shadow-xs hover:border-indigo-500/30 transition-all flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between">
               <p className="text-xs font-extrabold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
@@ -183,7 +183,7 @@ export function TabAnalytics({ token, dadosGrafico = [], resumo = {}, transacoes
         </div>
 
         {/* LTV Médio */}
-        <div className="p-5 bg-white/80 dark:bg-[#0b0f19]/80 backdrop-blur-md border border-gray-200/60 dark:border-slate-800/80 rounded-2xl shadow-xs hover:border-blue-500/30 transition-all flex flex-col justify-between">
+        <div className="p-5 bg-white/90 dark:bg-[#0b0f19]/90 border border-gray-200/60 dark:border-slate-800/80 rounded-2xl shadow-xs hover:border-blue-500/30 transition-all flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between">
               <p className="text-xs font-extrabold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
@@ -206,7 +206,7 @@ export function TabAnalytics({ token, dadosGrafico = [], resumo = {}, transacoes
       </div>
 
       {/* 3. GRÁFICO RECHARTS DE PROJEÇÃO */}
-      <div className="p-5 sm:p-6 bg-white/80 dark:bg-[#0b0f19]/80 backdrop-blur-md border border-gray-200/60 dark:border-slate-800/80 rounded-2xl shadow-xs space-y-4">
+      <div className="p-5 sm:p-6 bg-white/90 dark:bg-[#0b0f19]/90 border border-gray-200/60 dark:border-slate-800/80 rounded-2xl shadow-xs space-y-4">
         <div className="flex justify-between items-center">
           <h3 className="font-extrabold text-gray-900 dark:text-white text-sm sm:text-base tracking-tight">
             Projeção de Caixa
