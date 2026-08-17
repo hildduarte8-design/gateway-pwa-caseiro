@@ -69,7 +69,6 @@ export default function TabAuditoria({ token }: TabAuditoriaProps) {
 
     setCarregandoLogs(true)
     try {
-      // 🔧 Rota original restaurada
       const res = await fetch(`${BACKEND_URL}/api/admin/logs`, {
         headers: { Authorization: `Bearer ${token}` },
       })
@@ -94,7 +93,6 @@ export default function TabAuditoria({ token }: TabAuditoriaProps) {
   const handleConfirmarExpurgoLogs = async () => {
     setExpurgoCarregando(true)
     try {
-      // 🔧 Rota e Método originais restaurados
       const response = await fetch(`${BACKEND_URL}/api/admin/logs/expurgar-agora`, {
         method: 'POST',
         headers: { 
@@ -259,7 +257,7 @@ export default function TabAuditoria({ token }: TabAuditoriaProps) {
                 <tr>
                   <td colSpan={4} className="p-8">
                     <EmptyState
-                      icone={filtroBusca ? <Search className="w-10 h-10 text-gray-400 mx-auto" /> : <ShieldCheck className="w-10 h-10 text-gray-400 mx-auto" />}
+                      icone={filtroBusca ? '🔍' : '📜'}
                       titulo={filtroBusca ? 'Nenhum registro encontrado' : 'Nenhuma atividade'}
                       subtitulo={filtroBusca ? 'Tente outro termo de busca.' : 'As modificações do sistema aparecerão aqui.'}
                     />
