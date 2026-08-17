@@ -1,4 +1,5 @@
 import React, { useState, useRef } from 'react'
+import { User, Camera, Trash2, Lock, Loader2 } from 'lucide-react'
 import { useToast } from '../contexts/ToastContext'
 import { Usuario } from '../types/cobranca'
 
@@ -54,24 +55,25 @@ export function TabPerfil({ usuario, onAtualizarUsuario }: TabPerfilProps) {
       {/* Card de Informações Pessoais */}
       <form 
         onSubmit={handleSalvarPerfil} 
-        className="bg-white/80 dark:bg-[#0b0f19]/80 backdrop-blur-md border border-gray-200/60 dark:border-slate-800/80 rounded-2xl p-5 sm:p-6 shadow-xs space-y-6 transition-all hover:border-indigo-500/30"
+        className="bg-white/90 dark:bg-[#0b0f19]/90 border border-gray-200/60 dark:border-slate-800/80 rounded-2xl p-5 sm:p-6 shadow-xs space-y-6 transition-all hover:border-indigo-500/30"
       >
         <div>
           <h3 className="text-lg sm:text-xl font-extrabold text-gray-900 dark:text-white flex items-center gap-2 tracking-tight">
-            <span className="text-indigo-600 dark:text-indigo-400">👤</span> Suas Informações Pessoais
+            <User className="w-5 h-5 text-indigo-600 dark:text-indigo-400 shrink-0" />
+            <span>Suas Informações Pessoais</span>
           </h3>
           <p className="text-xs sm:text-sm font-medium text-gray-500 dark:text-gray-400 mt-1">
             Atualize sua foto de perfil, nome de exibição e credenciais.
           </p>
         </div>
 
-        {/* 📸 Seção da Foto de Perfil */}
+        {/* Seção da Foto de Perfil */}
         <div className="flex flex-col sm:flex-row sm:items-center gap-4 pb-4 border-b border-gray-100 dark:border-slate-800/60">
           <div className="w-20 h-20 rounded-full bg-indigo-50/80 dark:bg-indigo-950/40 border-2 border-indigo-200/80 dark:border-indigo-800/60 flex items-center justify-center text-indigo-600 dark:text-indigo-400 font-extrabold text-2xl shrink-0 overflow-hidden shadow-xs">
             {fotoUrl ? (
               <img src={fotoUrl} alt={nome} className="w-full h-full object-cover" />
             ) : (
-              nome.charAt(0).toUpperCase() || '👤'
+              nome.charAt(0).toUpperCase() || 'U'
             )}
           </div>
 
@@ -88,18 +90,20 @@ export function TabPerfil({ usuario, onAtualizarUsuario }: TabPerfilProps) {
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="px-4 py-2 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-100 dark:hover:bg-indigo-900/80 border border-indigo-200/80 dark:border-indigo-800/60 rounded-xl text-xs font-bold transition-all active:scale-95 cursor-pointer"
+                className="px-4 py-2 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-100 dark:hover:bg-indigo-900/80 border border-indigo-200/80 dark:border-indigo-800/60 rounded-xl text-xs font-bold transition-all active:scale-95 cursor-pointer flex items-center gap-1.5"
               >
-                📷 Alterar Foto
+                <Camera className="w-4 h-4 shrink-0" />
+                <span>Alterar Foto</span>
               </button>
 
               {fotoUrl && (
                 <button
                   type="button"
                   onClick={() => setFotoUrl('')}
-                  className="px-3 py-2 bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-900/80 border border-rose-200/80 dark:border-rose-800/60 rounded-xl text-xs font-bold transition-all active:scale-95 cursor-pointer"
+                  className="px-3 py-2 bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-900/80 border border-rose-200/80 dark:border-rose-800/60 rounded-xl text-xs font-bold transition-all active:scale-95 cursor-pointer flex items-center gap-1.5"
                 >
-                  🗑️ Remover
+                  <Trash2 className="w-4 h-4 shrink-0" />
+                  <span>Remover</span>
                 </button>
               )}
             </div>
@@ -150,18 +154,26 @@ export function TabPerfil({ usuario, onAtualizarUsuario }: TabPerfilProps) {
           <button
             type="submit"
             disabled={salvando}
-            className="w-full sm:w-auto px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white text-xs sm:text-sm font-bold rounded-xl shadow-sm shadow-indigo-600/30 transition-all disabled:opacity-50 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+            className="w-full sm:w-auto px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white text-xs sm:text-sm font-bold rounded-xl shadow-sm shadow-indigo-600/30 transition-all disabled:opacity-50 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 flex items-center justify-center gap-2"
           >
-            {salvando ? '⏳ Salvando...' : 'Salvar Alterações'}
+            {salvando ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+                <span>Salvando...</span>
+              </>
+            ) : (
+              <span>Salvar Alterações</span>
+            )}
           </button>
         </div>
       </form>
 
       {/* Card de Alteração de Senha */}
-      <div className="bg-white/80 dark:bg-[#0b0f19]/80 backdrop-blur-md border border-gray-200/60 dark:border-slate-800/80 rounded-2xl p-5 sm:p-6 shadow-xs space-y-6 transition-all hover:border-amber-500/30">
+      <div className="bg-white/90 dark:bg-[#0b0f19]/90 border border-gray-200/60 dark:border-slate-800/80 rounded-2xl p-5 sm:p-6 shadow-xs space-y-6 transition-all hover:border-amber-500/30">
         <div>
           <h3 className="text-lg sm:text-xl font-extrabold text-gray-900 dark:text-white flex items-center gap-2 tracking-tight">
-            <span className="text-amber-500">🔒</span> Segurança e Senha
+            <Lock className="w-5 h-5 text-amber-500 shrink-0" />
+            <span>Segurança e Senha</span>
           </h3>
           <p className="text-xs sm:text-sm font-medium text-gray-500 dark:text-gray-400 mt-1">
             Modifique sua senha periodicamente para manter sua conta protegida.
