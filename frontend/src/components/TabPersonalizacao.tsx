@@ -1,6 +1,7 @@
-import React, { useState, useRef } from 'react'
+import React, { useRef } from 'react'
 import { Palette, Lock, Image, Trash2, Loader2 } from 'lucide-react'
 import { useToast } from '../contexts/ToastContext'
+import { usePersonalizacao } from '../hooks/usePersonalizacao'
 
 interface TabPersonalizacaoProps {
   token?: string
@@ -8,20 +9,19 @@ interface TabPersonalizacaoProps {
   BACKEND_URL?: string
 }
 
-export function TabPersonalizacao({ isAdmin = true }: TabPersonalizacaoProps) {
+export function TabPersonalizacao({
+  token,
+  isAdmin = true,
+  BACKEND_URL,
+}: TabPersonalizacaoProps) {
   const { mostrarToast } = useToast()
-  const [salvando, setSalvando] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
-  const [config, setConfig] = useState({
-    nomeEmpresa: 'Gateway Imperial',
-    cnpj: '00.000.000/0001-00',
-    telefone: '(33) 99999-9999',
-    corPrimaria: '#4f46e5',
-    logoUrl: '',
-  })
+  const { config, setConfig, salvando, salvarConfiguracoes } = usePersonalizacao(
+    token,
+    BACKEND_URL
+  )
 
-  // Handler para Upload da Logo da Marca
   const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (file) {
@@ -37,15 +37,6 @@ export function TabPersonalizacao({ isAdmin = true }: TabPersonalizacaoProps) {
       }
       reader.readAsDataURL(file)
     }
-  }
-
-  const handleSalvar = (e: React.FormEvent) => {
-    e.preventDefault()
-    setSalvando(true)
-    setTimeout(() => {
-      setSalvando(false)
-      mostrarToast('Configurações de personalização salvas com sucesso!', 'sucesso')
-    }, 1000)
   }
 
   if (!isAdmin) {
@@ -65,7 +56,7 @@ export function TabPersonalizacao({ isAdmin = true }: TabPersonalizacaoProps) {
   }
 
   return (
-    <form onSubmit={handleSalvar} className="space-y-6">
+    <form onSubmit={salvarConfiguracoes} className="space-y-6">
       <div className="bg-white/90 dark:bg-[#0b0f19]/90 border border-gray-200/60 dark:border-slate-800/80 rounded-2xl p-5 sm:p-6 shadow-xs space-y-6 transition-all hover:border-indigo-500/30">
         <div>
           <h3 className="text-lg sm:text-xl font-extrabold text-gray-900 dark:text-white flex items-center gap-2 tracking-tight">
@@ -77,7 +68,7 @@ export function TabPersonalizacao({ isAdmin = true }: TabPersonalizacaoProps) {
           </p>
         </div>
 
-        {/* Upload do Logotipo da Empresa */}
+        {/* Upload do Logotipo */}
         <div className="flex flex-col sm:flex-row sm:items-center gap-4 pb-5 border-b border-gray-100 dark:border-slate-800/60">
           <div className="w-20 h-20 rounded-2xl bg-indigo-50/80 dark:bg-indigo-950/40 border border-indigo-200/80 dark:border-indigo-800/60 flex items-center justify-center text-indigo-600 dark:text-indigo-400 font-extrabold text-2xl shrink-0 overflow-hidden shadow-xs">
             {config.logoUrl ? (
@@ -95,7 +86,7 @@ export function TabPersonalizacao({ isAdmin = true }: TabPersonalizacaoProps) {
               accept="image/*"
               className="hidden"
             />
-            
+
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"
@@ -109,7 +100,7 @@ export function TabPersonalizacao({ isAdmin = true }: TabPersonalizacaoProps) {
               {config.logoUrl && (
                 <button
                   type="button"
-                  onClick={() => setConfig({ ...config, logoUrl: '' })}
+                  onClick={() => setConfig((prev) => ({ ...prev, logoUrl: '' }))}
                   className="px-3 py-2 bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-900/80 border border-rose-200/80 dark:border-rose-800/60 rounded-xl text-xs font-bold transition-all active:scale-95 cursor-pointer flex items-center gap-1.5"
                 >
                   <Trash2 className="w-4 h-4 shrink-0" />
@@ -123,7 +114,7 @@ export function TabPersonalizacao({ isAdmin = true }: TabPersonalizacaoProps) {
           </div>
         </div>
 
-        {/* Campos da Marca */}
+        {/* Campos de Entrada */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6">
           <div>
             <label className="block text-[11px] font-extrabold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-1.5">
@@ -132,7 +123,7 @@ export function TabPersonalizacao({ isAdmin = true }: TabPersonalizacaoProps) {
             <input
               type="text"
               value={config.nomeEmpresa}
-              onChange={(e) => setConfig({ ...config, nomeEmpresa: e.target.value })}
+              onChange={(e) => setConfig((prev) => ({ ...prev, nomeEmpresa: e.target.value }))}
               className="w-full px-4 py-2.5 bg-gray-50/60 dark:bg-slate-900/60 border border-gray-200/80 dark:border-slate-800 rounded-xl text-sm font-bold text-gray-900 dark:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 transition-all"
             />
           </div>
@@ -144,7 +135,7 @@ export function TabPersonalizacao({ isAdmin = true }: TabPersonalizacaoProps) {
             <input
               type="text"
               value={config.cnpj}
-              onChange={(e) => setConfig({ ...config, cnpj: e.target.value })}
+              onChange={(e) => setConfig((prev) => ({ ...prev, cnpj: e.target.value }))}
               className="w-full px-4 py-2.5 bg-gray-50/60 dark:bg-slate-900/60 border border-gray-200/80 dark:border-slate-800 rounded-xl text-sm font-bold text-gray-900 dark:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 transition-all"
             />
           </div>
@@ -156,7 +147,7 @@ export function TabPersonalizacao({ isAdmin = true }: TabPersonalizacaoProps) {
             <input
               type="text"
               value={config.telefone}
-              onChange={(e) => setConfig({ ...config, telefone: e.target.value })}
+              onChange={(e) => setConfig((prev) => ({ ...prev, telefone: e.target.value }))}
               className="w-full px-4 py-2.5 bg-gray-50/60 dark:bg-slate-900/60 border border-gray-200/80 dark:border-slate-800 rounded-xl text-sm font-bold text-gray-900 dark:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 transition-all"
             />
           </div>
@@ -169,13 +160,13 @@ export function TabPersonalizacao({ isAdmin = true }: TabPersonalizacaoProps) {
               <input
                 type="color"
                 value={config.corPrimaria}
-                onChange={(e) => setConfig({ ...config, corPrimaria: e.target.value })}
+                onChange={(e) => setConfig((prev) => ({ ...prev, corPrimaria: e.target.value }))}
                 className="w-12 h-10 bg-transparent rounded-xl cursor-pointer border border-gray-200/80 dark:border-slate-800 p-1"
               />
               <input
                 type="text"
                 value={config.corPrimaria}
-                onChange={(e) => setConfig({ ...config, corPrimaria: e.target.value })}
+                onChange={(e) => setConfig((prev) => ({ ...prev, corPrimaria: e.target.value }))}
                 className="flex-1 px-4 py-2.5 bg-gray-50/60 dark:bg-slate-900/60 border border-gray-200/80 dark:border-slate-800 rounded-xl text-sm font-bold text-gray-900 dark:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 transition-all font-mono"
               />
             </div>
