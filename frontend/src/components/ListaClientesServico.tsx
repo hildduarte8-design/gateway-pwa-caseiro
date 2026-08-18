@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React from 'react'
 import {
   Users,
   X,
@@ -7,13 +7,7 @@ import {
   Eye,
 } from 'lucide-react'
 import { PerfilCliente } from './PerfilCliente'
-
-interface ClienteVinculado {
-  id: number
-  nome: string
-  telefone: string
-  dia_vencimento: number
-}
+import { useClientesServico } from '../hooks/useClientesServico'
 
 interface ListaClientesServicoProps {
   servicoId: number
@@ -23,66 +17,25 @@ interface ListaClientesServicoProps {
   onClose: () => void
 }
 
-export const ListaClientesServico: React.FC<ListaClientesServicoProps> = ({ 
-  servicoId, 
+export const ListaClientesServico: React.FC<ListaClientesServicoProps> = ({
+  servicoId,
   servicoNome,
-  token, 
-  BACKEND_URL, 
-  onClose 
+  token,
+  BACKEND_URL,
+  onClose,
 }) => {
-  const [clientes, setClientes] = useState<ClienteVinculado[]>([])
-  const [carregando, setCarregando] = useState(true)
-  const [erro, setErro] = useState('')
-  
-  // Estados para a mágica de abrir o Perfil do Cliente
-  const [clienteSelecionado, setClienteSelecionado] = useState<any | null>(null)
-  const [loadingId, setLoadingId] = useState<number | null>(null)
-
-  useEffect(() => {
-    const buscarClientes = async () => {
-      setCarregando(true)
-      try {
-        const response = await fetch(`${BACKEND_URL}/api/servicos/${servicoId}/clientes`, {
-          headers: { Authorization: `Bearer ${token}` },
-        })
-        if (!response.ok) throw new Error('Falha ao buscar clientes')
-        const data = await response.json()
-        setClientes(data.data || [])
-      } catch (err: any) {
-        setErro('Erro ao carregar clientes deste serviço.')
-      } finally {
-        setCarregando(false)
-      }
-    }
-    buscarClientes()
-  }, [servicoId, token, BACKEND_URL])
-
-  // Função para buscar os dados completos do cliente e abrir o perfil
-  const abrirPerfilCliente = async (clienteId: number) => {
-    setLoadingId(clienteId)
-    try {
-      const response = await fetch(`${BACKEND_URL}/api/admin/clientes`, {
-        headers: { Authorization: `Bearer ${token}` }
-      })
-      const data = await response.json()
-      
-      const clienteCompleto = data.data?.find((c: any) => c.id === clienteId)
-      
-      if (clienteCompleto) {
-        setClienteSelecionado(clienteCompleto)
-      } else {
-        alert('Cliente não encontrado na base de dados geral.')
-      }
-    } catch (err) {
-      alert('Erro ao tentar buscar os dados completos do cliente.')
-    } finally {
-      setLoadingId(null)
-    }
-  }
+  const {
+    clientes,
+    carregando,
+    erro,
+    clienteSelecionado,
+    setClienteSelecionado,
+    loadingId,
+    abrirPerfilCliente,
+  } = useClientesServico({ servicoId, token, BACKEND_URL })
 
   return (
-    <div className="w-full bg-white dark:bg-slate-800 rounded-xl border border-indigo-100 dark:border-indigo-900/50 shadow-sm overflow-hidden flex flex-col transition-all">
-      
+    <div className="w-full bg-white dark:bg-slate-800 rounded-xl border border-indigo-100 dark:border-indigo-900/50 shadow-xs overflow-hidden flex flex-col transition-all">
       {/* Header Minimalista da Gaveta */}
       <div className="flex justify-between items-center bg-indigo-50/50 dark:bg-indigo-900/20 px-4 py-3 border-b border-indigo-100 dark:border-indigo-900/50">
         <div className="flex items-center gap-3">
@@ -97,10 +50,10 @@ export const ListaClientesServico: React.FC<ListaClientesServicoProps> = ({
             </span>
           )}
         </div>
-        <button 
+        <button
           type="button"
           onClick={onClose}
-          className="text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 transition-colors bg-white dark:bg-slate-800 rounded-md p-1 border border-gray-200 dark:border-slate-700 shadow-sm cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+          className="text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 transition-colors bg-white dark:bg-slate-800 rounded-md p-1 border border-gray-200 dark:border-slate-700 shadow-xs cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
           title="Fechar gaveta"
         >
           <X className="w-4 h-4" />
@@ -121,7 +74,9 @@ export const ListaClientesServico: React.FC<ListaClientesServicoProps> = ({
           </div>
         ) : clientes.length === 0 ? (
           <div className="text-center py-8">
-            <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 italic">Nenhum cliente ativo utilizando este serviço no momento.</p>
+            <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 italic">
+              Nenhum cliente ativo utilizando este serviço no momento.
+            </p>
           </div>
         ) : (
           <table className="w-full text-left text-xs sm:text-sm border-collapse">
@@ -135,7 +90,10 @@ export const ListaClientesServico: React.FC<ListaClientesServicoProps> = ({
             </thead>
             <tbody>
               {clientes.map((cli) => (
-                <tr key={cli.id} className="border-b border-gray-50 dark:border-slate-700/30 hover:bg-gray-50 dark:hover:bg-slate-700/30 transition-colors">
+                <tr
+                  key={cli.id}
+                  className="border-b border-gray-50 dark:border-slate-700/30 hover:bg-gray-50 dark:hover:bg-slate-700/30 transition-colors"
+                >
                   <td className="px-4 py-3">
                     <span className="font-bold text-gray-800 dark:text-white block">{cli.nome}</span>
                     <span className="text-xs text-gray-500 dark:text-gray-400">ID: #{cli.id}</span>
@@ -149,11 +107,11 @@ export const ListaClientesServico: React.FC<ListaClientesServicoProps> = ({
                     </span>
                   </td>
                   <td className="px-4 py-3 text-right">
-                    <button 
+                    <button
                       type="button"
                       onClick={() => abrirPerfilCliente(cli.id)}
                       disabled={loadingId === cli.id}
-                      className="px-3 py-1.5 text-xs font-bold bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-700/50 rounded-lg hover:bg-indigo-50 dark:hover:bg-indigo-900/40 transition-colors shadow-sm disabled:opacity-50 cursor-pointer flex items-center justify-center gap-1.5 ml-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                      className="px-3 py-1.5 text-xs font-bold bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-700/50 rounded-lg hover:bg-indigo-50 dark:hover:bg-indigo-900/40 transition-colors shadow-xs disabled:opacity-50 cursor-pointer flex items-center justify-center gap-1.5 ml-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
                       title="Ir para o perfil do cliente"
                     >
                       {loadingId === cli.id ? (
