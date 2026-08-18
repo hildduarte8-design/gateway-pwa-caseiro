@@ -44,7 +44,7 @@ export const TabServicos: React.FC<TabServicosProps> = ({ token, onMensagem, BAC
   const [editando, setEditando] = useState<number | null>(null)
   const [servicoExpandido, setServicoExpandido] = useState<number | null>(null)
 
-  // Estado para exclusão via modal customizado
+  // Modal de Exclusão
   const [servicoParaDeletar, setServicoParaDeletar] = useState<{ id: number; nome: string } | null>(null)
   const [deletando, setDeletando] = useState(false)
 
