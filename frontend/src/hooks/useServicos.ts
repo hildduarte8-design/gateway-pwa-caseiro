@@ -1,132 +1,114 @@
-import { useState, useEffect, useCallback } from 'react'
-import { converterValorParaBackend } from '../utils/formatters'
+import { useState, useEffect } from 'react'
+import { cacheService } from '../services/cache'
 
 export interface Servico {
   id: number
   nome: string
-  preco: number
+  preco: number | string
   descricao?: string
-  ativo: boolean
-  criado_em: string
 }
 
 interface UseServicosProps {
   token: string
   BACKEND_URL: string
-  onMensagem: (msg: any) => void
+  onMensagem?: (msg: any) => void
 }
 
-let cacheServicosGlobal: Servico[] | null = null
+const CHAVE_CACHE = 'admin_servicos_dados'
 
 export function useServicos({ token, BACKEND_URL, onMensagem }: UseServicosProps) {
-  const [servicos, setServicos] = useState<Servico[]>(cacheServicosGlobal || [])
-  const [carregando, setCarregando] = useState<boolean>(!cacheServicosGlobal)
-  const [salvando, setSalvando] = useState<boolean>(false)
+  const cacheInicial = cacheService.get<Servico[]>(CHAVE_CACHE)
 
-  const buscarServicos = useCallback(
-    async (forcarAtualizacao = false) => {
-      if (!forcarAtualizacao && cacheServicosGlobal) {
-        setServicos(cacheServicosGlobal)
+  const [servicos, setServicos] = useState<Servico[]>(cacheInicial || [])
+  const [carregando, setCarregando] = useState<boolean>(!cacheInicial)
+  const [salvando, setSalvando] = useState(false)
+
+  const buscarServicos = async (forcarAtualizacao = false) => {
+    if (!forcarAtualizacao) {
+      const dadosSalvos = cacheService.get<Servico[]>(CHAVE_CACHE)
+      if (dadosSalvos) {
+        setServicos(dadosSalvos)
         setCarregando(false)
         return
       }
+    }
 
-      setCarregando(true)
-      try {
-        const response = await fetch(`${BACKEND_URL}/api/servicos`, {
-          headers: { Authorization: `Bearer ${token}` },
-        })
-        if (!response.ok) throw new Error('Erro ao buscar serviços')
-        const data = await response.json()
+    setCarregando(true)
+    try {
+      const res = await fetch(`${BACKEND_URL}/api/admin/servicos`, {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+      const data = await res.json().catch(() => null)
 
-        cacheServicosGlobal = data.data || []
-        setServicos(cacheServicosGlobal!)
-      } catch (err: any) {
-        onMensagem({ tipo: 'erro', texto: err.message || 'Erro ao buscar serviços' })
-      } finally {
-        setCarregando(false)
+      if (!res.ok) {
+        throw new Error(data?.message || data?.error || 'Erro ao carregar serviços')
       }
-    },
-    [BACKEND_URL, token, onMensagem]
-  )
 
-  useEffect(() => {
-    buscarServicos()
-  }, [buscarServicos])
+      const lista = data?.data || data || []
+      cacheService.set(CHAVE_CACHE, lista, 15)
+      setServicos(lista)
+    } catch (err: any) {
+      console.error('Erro ao buscar serviços:', err)
+      if (onMensagem) onMensagem({ tipo: 'erro', texto: err.message || 'Erro ao carregar serviços' })
+    } finally {
+      setCarregando(false)
+    }
+  }
 
-  const criarServico = async (nome: string, precoFormatted: string, descricao: string) => {
+  const criarServico = async (nome: string, preco: string, descricao: string) => {
     setSalvando(true)
     try {
-      const precoNumerico = Number(converterValorParaBackend(precoFormatted))
-      if (precoNumerico < 15) {
-        onMensagem({ tipo: 'erro', texto: 'O preço mínimo para recorrência no Asaas é R$ 15,00.' })
-        return false
-      }
-
-      const response = await fetch(`${BACKEND_URL}/api/servicos`, {
+      const valorNumerico = parseFloat(preco.replace(/\./g, '').replace(',', '.'))
+      const res = await fetch(`${BACKEND_URL}/api/admin/servicos`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({
-          nome,
-          preco: precoNumerico,
-          descricao: descricao || null,
-        }),
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ nome, preco: valorNumerico, descricao }),
       })
+      const data = await res.json().catch(() => null)
 
-      if (!response.ok) {
-        const error = await response.json()
-        throw new Error(error.erro || 'Erro ao criar serviço')
+      if (!res.ok) {
+        throw new Error(data?.message || data?.error || 'Erro ao criar serviço')
       }
 
-      const data = await response.json()
-      const novaLista = [data.data, ...servicos]
-
-      cacheServicosGlobal = novaLista
-      setServicos(novaLista)
-      onMensagem({ tipo: 'sucesso', texto: `Serviço "${data.data.nome}" criado com sucesso!` })
+      if (onMensagem) onMensagem({ tipo: 'sucesso', texto: 'Serviço criado com sucesso!' })
+      cacheService.limpar(CHAVE_CACHE)
+      await buscarServicos(true)
       return true
     } catch (err: any) {
-      onMensagem({ tipo: 'erro', texto: err.message })
+      if (onMensagem) onMensagem({ tipo: 'erro', texto: err.message || 'Erro ao criar serviço' })
       return false
     } finally {
       setSalvando(false)
     }
   }
 
-  const editarServico = async (id: number, nome: string, precoFormatted: string, descricao: string) => {
+  const editarServico = async (id: number, nome: string, preco: string, descricao: string) => {
     setSalvando(true)
     try {
-      const precoNumerico = Number(converterValorParaBackend(precoFormatted))
-      if (precoNumerico < 15) {
-        onMensagem({ tipo: 'erro', texto: 'O preço mínimo para recorrência no Asaas é R$ 15,00.' })
-        return false
-      }
-
-      const response = await fetch(`${BACKEND_URL}/api/servicos/${id}`, {
+      const valorNumerico = parseFloat(preco.replace(/\./g, '').replace(',', '.'))
+      const res = await fetch(`${BACKEND_URL}/api/admin/servicos/${id}`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({
-          nome,
-          preco: precoNumerico,
-          descricao: descricao || null,
-          ativo: true,
-        }),
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ nome, preco: valorNumerico, descricao }),
       })
+      const data = await res.json().catch(() => null)
 
-      if (!response.ok) {
-        const error = await response.json()
-        throw new Error(error.erro || 'Erro ao editar serviço')
+      if (!res.ok) {
+        throw new Error(data?.message || data?.error || 'Erro ao editar serviço')
       }
 
-      const data = await response.json()
-      const novaLista = servicos.map((s) => (s.id === id ? data.data : s))
-
-      cacheServicosGlobal = novaLista
-      setServicos(novaLista)
-      onMensagem({ tipo: 'sucesso', texto: 'Serviço atualizado!' })
+      if (onMensagem) onMensagem({ tipo: 'sucesso', texto: 'Serviço atualizado com sucesso!' })
+      cacheService.limpar(CHAVE_CACHE)
+      await buscarServicos(true)
       return true
     } catch (err: any) {
-      onMensagem({ tipo: 'erro', texto: err.message })
+      if (onMensagem) onMensagem({ tipo: 'erro', texto: err.message || 'Erro ao editar serviço' })
       return false
     } finally {
       setSalvando(false)
@@ -135,23 +117,29 @@ export function useServicos({ token, BACKEND_URL, onMensagem }: UseServicosProps
 
   const deletarServico = async (id: number) => {
     try {
-      const response = await fetch(`${BACKEND_URL}/api/servicos/${id}`, {
+      const res = await fetch(`${BACKEND_URL}/api/admin/servicos/${id}`, {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${token}` },
       })
-      const data = await response.json()
-      if (!response.ok) throw new Error(data.erro || 'Erro ao deletar serviço')
+      const data = await res.json().catch(() => null)
 
-      const novaLista = servicos.filter((s) => s.id !== id)
-      cacheServicosGlobal = novaLista
-      setServicos(novaLista)
-      onMensagem({ tipo: 'sucesso', texto: 'Serviço deletado com sucesso!' })
+      if (!res.ok) {
+        throw new Error(data?.message || data?.error || 'Erro ao deletar serviço')
+      }
+
+      if (onMensagem) onMensagem({ tipo: 'sucesso', texto: 'Serviço removido com sucesso!' })
+      cacheService.limpar(CHAVE_CACHE)
+      await buscarServicos(true)
       return true
     } catch (err: any) {
-      onMensagem({ tipo: 'erro', texto: err.message })
+      if (onMensagem) onMensagem({ tipo: 'erro', texto: err.message || 'Erro ao deletar serviço' })
       return false
     }
   }
+
+  useEffect(() => {
+    buscarServicos()
+  }, [])
 
   return {
     servicos,
