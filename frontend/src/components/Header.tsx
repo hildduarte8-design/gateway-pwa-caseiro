@@ -5,6 +5,7 @@ import { Usuario } from '../types/cobranca'
 import { GatewayStatus } from './GatewayStatus'
 import { Tooltip } from './Tooltip'
 import { CommandPalette } from './CommandPalette'
+import { API_BASE_URL } from '../config/api'
 
 interface NotificationItem {
   id: string
@@ -37,9 +38,9 @@ export default function Header({
   const [buscaAberta, setBuscaAberta] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
 
-  // Fallback de Token e URL do Backend
+  // Fallback centralizado de Token e URL do Backend
   const effectiveToken = token || (typeof window !== 'undefined' ? localStorage.getItem('token') || '' : '')
-  const effectiveBackendUrl = BACKEND_URL || import.meta.env.VITE_BACKEND_URL || ''
+  const effectiveBackendUrl = BACKEND_URL || API_BASE_URL
 
   const isCliente = usuario?.role?.toLowerCase() === 'cliente'
   const eFuncionario = !isCliente
@@ -118,8 +119,9 @@ export default function Header({
     }
   }, [])
 
-  // Notificações do backend
+  // Desativado busca backend para evitar o erro 404 até a rota ser criada no servidor Express
   useEffect(() => {
+    /* 
     if (!effectiveToken || !effectiveBackendUrl) return
 
     const buscarNotificacoesBackend = async () => {
@@ -143,6 +145,7 @@ export default function Header({
     }
 
     buscarNotificacoesBackend()
+    */
   }, [effectiveToken, effectiveBackendUrl])
 
   useEffect(() => {
