@@ -69,6 +69,7 @@ export function CommandPalette({
     }
   }, [isOpen])
 
+    // Busca em tempo real no backend com tratamento de erros 404
   useEffect(() => {
     if (!isOpen || !eFuncionario || !effectiveToken || !effectiveBackendUrl) return
 
@@ -81,26 +82,37 @@ export function CommandPalette({
       try {
         const headers = { Authorization: `Bearer ${effectiveToken}` }
 
+        const safeFetchJson = async (url: string) => {
+          try {
+            const res = await fetch(url, { headers })
+            if (!res.ok) return null
+            return await res.json()
+          } catch {
+            return null
+          }
+        }
+
         const extraiLista = (payload: any, chaveFallback: string) => {
+          if (!payload) return []
           if (Array.isArray(payload)) return payload
-          if (payload && Array.isArray(payload.data)) return payload.data
-          if (payload && Array.isArray(payload[chaveFallback])) return payload[chaveFallback]
+          if (Array.isArray(payload.data)) return payload.data
+          if (Array.isArray(payload[chaveFallback])) return payload[chaveFallback]
           return []
         }
 
-        const [resCli, resDes, resSrv, resFin] = await Promise.allSettled([
-          fetch(`${effectiveBackendUrl}/api/admin/clientes`, { headers }).then((r) => r.json()),
-          fetch(`${effectiveBackendUrl}/api/admin/clientes-desativados`, { headers }).then((r) => r.json()),
-          fetch(`${effectiveBackendUrl}/api/servicos`, { headers }).then((r) => r.json()),
-          fetch(`${effectiveBackendUrl}/api/admin/financeiro`, { headers }).then((r) => r.json()),
+        const [resCli, resDes, resSrv, resFin] = await Promise.all([
+          safeFetchJson(`${effectiveBackendUrl}/api/admin/clientes`),
+          safeFetchJson(`${effectiveBackendUrl}/api/admin/clientes-desativados`),
+          safeFetchJson(`${effectiveBackendUrl}/api/servicos`),
+          safeFetchJson(`${effectiveBackendUrl}/api/cobrancas`),
         ])
 
-        if (resCli.status === 'fulfilled') setClientesApi(extraiLista(resCli.value, 'clientes'))
-        if (resDes.status === 'fulfilled') setDesativadosApi(extraiLista(resDes.value, 'clientes'))
-        if (resSrv.status === 'fulfilled') setServicosApi(extraiLista(resSrv.value, 'servicos'))
-        if (resFin.status === 'fulfilled') setFaturasApi(extraiLista(resFin.value, 'cobrancas'))
+        if (resCli) setClientesApi(extraiLista(resCli, 'clientes'))
+        if (resDes) setDesativadosApi(extraiLista(resDes, 'clientes'))
+        if (resSrv) setServicosApi(extraiLista(resSrv, 'servicos'))
+        if (resFin) setFaturasApi(extraiLista(resFin, 'cobrancas'))
       } catch (err) {
-        console.error('Erro ao realizar busca global:', err)
+        console.error('Erro na busca global:', err)
       } finally {
         setBuscandoApi(false)
       }
