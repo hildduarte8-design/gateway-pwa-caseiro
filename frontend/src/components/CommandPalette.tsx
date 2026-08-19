@@ -10,8 +10,6 @@ interface CommandPaletteProps {
   onSelecionarCliente?: (cliente: any) => void
 }
 
-const CARGOS_PERMITIDOS = ['admin', 'gestor', 'financeiro', 'suporte', 'atendente', 'vendedor']
-
 export function CommandPalette({
   isOpen,
   onClose,
@@ -21,18 +19,12 @@ export function CommandPalette({
 }: CommandPaletteProps) {
   const [busca, setBusca] = useState('')
 
-  const eFuncionario = usuarioRole ? CARGOS_PERMITIDOS.includes(usuarioRole.toLowerCase()) : false
+  const isCliente = usuarioRole?.toLowerCase() === 'cliente'
+  const eFuncionario = !isCliente
 
-  // Listener global de teclado
+  // Listener para fechar com a tecla ESC
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (!eFuncionario) return
-
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault()
-        if (isOpen) onClose()
-        else setBusca('')
-      }
       if (e.key === 'Escape' && isOpen) {
         onClose()
       }
@@ -40,7 +32,14 @@ export function CommandPalette({
 
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [isOpen, onClose, eFuncionario])
+  }, [isOpen, onClose])
+
+  // Reseta o campo de busca quando a janela abre
+  useEffect(() => {
+    if (isOpen) {
+      setBusca('')
+    }
+  }, [isOpen])
 
   if (!isOpen || !eFuncionario) return null
 
