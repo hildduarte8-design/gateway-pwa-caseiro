@@ -14,6 +14,7 @@ import { cacheService } from '../services/cache'
 interface TabClientesProps {
   token: string
   onUpdateAnalytics: () => void
+  clienteInicial?: any
 }
 
 export default function TabClientes({ token, onUpdateAnalytics }: TabClientesProps) {
