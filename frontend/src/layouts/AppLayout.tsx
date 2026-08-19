@@ -5,6 +5,7 @@ import Header from '../components/Header'
 import DashboardPage from '../pages/DashboardPage'
 import AdminPage from '../pages/AdminPage'
 import ConfiguracoesPage from '../pages/ConfiguracoesPage'
+import { API_BASE_URL } from '../config/api'
 
 interface AppLayoutProps {
   usuario: Usuario
@@ -16,7 +17,6 @@ export default function AppLayout({ usuario, onLogout, onAtualizarUsuario }: App
   const navigate = useNavigate()
 
   const token = typeof window !== 'undefined' ? localStorage.getItem('token') || '' : ''
-  const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || ''
 
   const handleNavegar = (tabOuRota: string) => {
     if (!tabOuRota) return
@@ -24,7 +24,6 @@ export default function AppLayout({ usuario, onLogout, onAtualizarUsuario }: App
     if (tabOuRota === 'configuracoes') {
       navigate('/configuracoes')
     } else if (tabOuRota === 'desativados') {
-      // Redireciona para a aba correta de clientes desativados
       navigate('/admin/clientes', { state: { aba: 'desativados' } })
     } else if (tabOuRota.startsWith('/')) {
       navigate(tabOuRota)
@@ -33,17 +32,17 @@ export default function AppLayout({ usuario, onLogout, onAtualizarUsuario }: App
     }
   }
 
+  // Navegação direta com garantia de estado síncrono no React Router
   const handleSelecionarCliente = (cliente: any) => {
     const isDesativado = cliente?.ativo === false || cliente?.status === 'INATIVO' || cliente?.desativado
     const abaAlvo = isDesativado ? 'desativados' : 'ativos'
 
-    // Passa o cliente no estado da rota
-    navigate('/admin/clientes', { state: { cliente, aba: abaAlvo } })
-
-    // Dispara o evento com delay para garantir que a tela de clientes já esteja montada
-    setTimeout(() => {
-      window.dispatchEvent(new CustomEvent('selecionar-cliente-global', { detail: cliente }))
-    }, 150)
+    navigate('/admin/clientes', {
+      state: {
+        clienteSelecionado: cliente,
+        aba: abaAlvo,
+      },
+    })
   }
 
   return (
@@ -51,7 +50,7 @@ export default function AppLayout({ usuario, onLogout, onAtualizarUsuario }: App
       <Header
         usuario={usuario}
         token={token}
-        BACKEND_URL={BACKEND_URL}
+        BACKEND_URL={API_BASE_URL}
         onNavegar={handleNavegar}
         onSelecionarCliente={handleSelecionarCliente}
       />
