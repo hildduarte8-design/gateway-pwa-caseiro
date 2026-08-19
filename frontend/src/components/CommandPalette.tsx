@@ -15,6 +15,7 @@ import {
   Loader2,
 } from 'lucide-react'
 import { cacheService } from '../services/cache'
+import { API_BASE_URL } from '../config/api'
 
 interface CommandPaletteProps {
   isOpen: boolean
@@ -38,10 +39,10 @@ export function CommandPalette({
   const [busca, setBusca] = useState('')
   const [buscandoApi, setBuscandoApi] = useState(false)
 
+  // URL Unificada
   const effectiveToken = token || (typeof window !== 'undefined' ? localStorage.getItem('token') || '' : '')
-  const effectiveBackendUrl = BACKEND_URL || import.meta.env.VITE_BACKEND_URL || ''
+  const effectiveBackendUrl = BACKEND_URL || API_BASE_URL
 
-  // Garantindo inicialização como arrays vazios
   const [clientesApi, setClientesApi] = useState<any[]>([])
   const [desativadosApi, setDesativadosApi] = useState<any[]>([])
   const [servicosApi, setServicosApi] = useState<any[]>([])
@@ -66,18 +67,17 @@ export function CommandPalette({
       const cacheCli = cacheService.get<any[]>('admin_clientes_dados')
       const cacheDes = cacheService.get<any[]>('admin_clientes_desativados_dados')
       const cacheSrv = cacheService.get<any[]>('admin_servicos_dados')
-      const cacheFin = cacheService.get<any[]>('admin_financeiro_dados')
 
       setClientesApi(Array.isArray(cacheCli) ? cacheCli : [])
       setDesativadosApi(Array.isArray(cacheDes) ? cacheDes : [])
       setServicosApi(Array.isArray(cacheSrv) ? cacheSrv : [])
-      setFaturasApi(Array.isArray(cacheFin) ? cacheFin : [])
+      setFaturasApi([])
     }
   }, [isOpen])
 
-  // Busca em tempo real protegida contra retornos 404 / não-array
+  // Busca em tempo real com URLs corrigidas e proteção estrita contra erros
   useEffect(() => {
-    if (!isOpen || !eFuncionario || !effectiveToken || !effectiveBackendUrl) return
+    if (!isOpen || !eFuncionario || !effectiveToken) return
 
     const termo = busca.trim()
     if (termo.length < 1) return
@@ -88,9 +88,9 @@ export function CommandPalette({
       try {
         const headers = { Authorization: `Bearer ${effectiveToken}` }
 
-        const safeFetchJson = async (url: string) => {
+        const safeFetchJson = async (path: string) => {
           try {
-            const res = await fetch(url, { headers })
+            const res = await fetch(`${effectiveBackendUrl}${path}`, { headers })
             if (!res.ok) return []
             const data = await res.json()
 
@@ -105,17 +105,15 @@ export function CommandPalette({
           }
         }
 
-        const [resCli, resDes, resSrv, resFin] = await Promise.all([
-          safeFetchJson(`${effectiveBackendUrl}/api/admin/clientes`),
-          safeFetchJson(`${effectiveBackendUrl}/api/admin/clientes-desativados`),
-          safeFetchJson(`${effectiveBackendUrl}/api/servicos`),
-          safeFetchJson(`${effectiveBackendUrl}/api/cobrancas`),
+        const [resCli, resDes, resSrv] = await Promise.all([
+          safeFetchJson('/api/admin/clientes'),
+          safeFetchJson('/api/admin/clientes-desativados'),
+          safeFetchJson('/api/servicos'), // Rota corrigida!
         ])
 
         setClientesApi(Array.isArray(resCli) ? resCli : [])
         setDesativadosApi(Array.isArray(resDes) ? resDes : [])
         setServicosApi(Array.isArray(resSrv) ? resSrv : [])
-        setFaturasApi(Array.isArray(resFin) ? resFin : [])
       } catch (err) {
         console.error('Erro na busca global:', err)
       } finally {
@@ -141,7 +139,6 @@ export function CommandPalette({
 
   const termo = busca.trim().toLowerCase()
 
-  // Filtros com trava de segurança de Array
   const clientesArray = Array.isArray(clientesApi) ? clientesApi : []
   const desativadosArray = Array.isArray(desativadosApi) ? desativadosApi : []
   const servicosArray = Array.isArray(servicosApi) ? servicosApi : []
@@ -202,12 +199,6 @@ export function CommandPalette({
     if (onSelecionarCliente) {
       onSelecionarCliente(cliente)
     }
-
-    window.dispatchEvent(new CustomEvent('selecionar-cliente-global', { detail: cliente }))
-
-    if (onNavegarTab) {
-      onNavegarTab('clientes')
-    }
     onClose()
   }
 
@@ -236,7 +227,7 @@ export function CommandPalette({
           <input
             type="text"
             autoFocus
-            placeholder="Pesquise por nome, e-mail, telefone, fatura ou aba..."
+            placeholder="Pesquise por nome, e-mail, telefone ou aba do sistema..."
             value={busca}
             onChange={(e) => setBusca(e.target.value)}
             className="w-full bg-transparent text-sm font-bold text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none"
@@ -290,39 +281,6 @@ export function CommandPalette({
             </div>
           )}
 
-          {faturasFiltradas.length > 0 && (
-            <div>
-              <p className="px-3 py-1 text-[10px] font-extrabold text-amber-600 dark:text-amber-400 uppercase tracking-wider flex items-center gap-1.5">
-                <CreditCard className="w-3.5 h-3.5" /> Faturas & Cobranças
-              </p>
-              <div className="space-y-1 mt-1">
-                {faturasFiltradas.map((fat, idx) => (
-                  <button
-                    key={fat.id || idx}
-                    type="button"
-                    onClick={() => handleExecutarAtalho(() => onNavegarTab?.('financeiro'))}
-                    className="w-full flex items-center justify-between p-2.5 rounded-xl text-left hover:bg-amber-50/70 dark:hover:bg-slate-800/60 group transition-all cursor-pointer"
-                  >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-8 h-8 rounded-lg bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 font-extrabold flex items-center justify-center text-xs shrink-0">
-                        R$
-                      </div>
-                      <div className="min-w-0">
-                        <p className="text-xs font-bold text-gray-900 dark:text-white group-hover:text-amber-600 dark:group-hover:text-amber-400 truncate">
-                          {fat.clienteNome || fat.clienteEmail || 'Fatura sem nome'}
-                        </p>
-                        <p className="text-[11px] text-gray-400 font-medium truncate">
-                          Valor: R$ {fat.valor} • Status: {fat.status || 'PENDENTE'}
-                        </p>
-                      </div>
-                    </div>
-                    <ArrowRight className="w-4 h-4 text-gray-300 group-hover:text-amber-600 dark:group-hover:text-amber-400 opacity-0 group-hover:opacity-100 transition-all shrink-0 ml-2" />
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
           {servicosFiltrados.length > 0 && (
             <div>
               <p className="px-3 py-1 text-[10px] font-extrabold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider flex items-center gap-1.5">
@@ -366,7 +324,7 @@ export function CommandPalette({
                   <button
                     key={cli.id}
                     type="button"
-                    onClick={() => handleExecutarAtalho(() => onNavegarTab?.('desativados'))}
+                    onClick={() => handleExecutarCliente(cli)}
                     className="w-full flex items-center justify-between p-2.5 rounded-xl text-left hover:bg-rose-50/70 dark:hover:bg-slate-800/60 group transition-all cursor-pointer"
                   >
                     <div className="flex items-center gap-3 min-w-0">
@@ -429,7 +387,7 @@ export function CommandPalette({
         </div>
 
         <div className="px-4 py-2.5 bg-gray-50/80 dark:bg-slate-900/50 border-t border-gray-100 dark:border-slate-800/80 flex justify-between items-center text-[10px] text-gray-400 font-medium">
-          <span>Pesquisa global ativa e protegida.</span>
+          <span>Pesquisa global conectada.</span>
           <span>Gateway Imperial</span>
         </div>
       </div>
