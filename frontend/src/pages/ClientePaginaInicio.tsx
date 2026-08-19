@@ -216,7 +216,7 @@ export default function ClientePaginaInicio({
           </div>
         ) : cobrancas.length === 0 ? (
           <EmptyState
-            icone={<CheckCircle2 className="w-10 h-10 text-emerald-500" />}
+            icone="✓"
             titulo="Nenhuma cobrança ativa no momento"
             subtitulo="Assim que uma nova fatura for gerada, ela vai aparecer aqui."
           />
