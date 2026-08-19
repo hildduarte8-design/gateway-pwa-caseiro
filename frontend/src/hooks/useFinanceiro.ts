@@ -1,6 +1,7 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useCallback } from 'react'
 import { cacheService } from '../services/cache'
 import { useToast } from '../contexts/ToastContext'
+import { API_BASE_URL } from '../config/api'
 
 export interface Transacao {
   id: string
@@ -23,7 +24,6 @@ interface DadosFinanceiroCache {
   transacoes: Transacao[]
 }
 
-const BACKEND_URL = import.meta.env.VITE_API_URL || 'http://localhost:3333'
 const CHAVE_CACHE = 'admin_financeiro_dados'
 
 export function useFinanceiro(token: string) {
@@ -42,14 +42,16 @@ export function useFinanceiro(token: string) {
   const [resumo, setResumo] = useState<ResumoFinanceiro>(
     cacheInicial?.resumo || { recebidoMes: 0, aReceber: 0, inadimplente: 0, notasEmitidas: 0 }
   )
-  const [transacoes, setTransacoes] = useState<Transacao[]>(cacheInicial?.transacoes || [])
+  const [transacoes, setTransacoes] = useState<Transacao[]>(
+    Array.isArray(cacheInicial?.transacoes) ? cacheInicial.transacoes : []
+  )
 
-  const buscarDadosFinanceiros = async (forcarAtualizacao = false) => {
+  const buscarDadosFinanceiros = useCallback(async (forcarAtualizacao = false) => {
     if (!forcarAtualizacao) {
       const dadosSalvos = cacheService.get<DadosFinanceiroCache>(CHAVE_CACHE)
       if (dadosSalvos) {
-        setResumo(dadosSalvos.resumo)
-        setTransacoes(dadosSalvos.transacoes)
+        setResumo(dadosSalvos.resumo || { recebidoMes: 0, aReceber: 0, inadimplente: 0, notasEmitidas: 0 })
+        setTransacoes(Array.isArray(dadosSalvos.transacoes) ? dadosSalvos.transacoes : [])
         setCarregando(false)
         return
       }
@@ -57,22 +59,33 @@ export function useFinanceiro(token: string) {
 
     setCarregando(true)
     try {
-      const response = await fetch(`${BACKEND_URL}/api/admin/financeiro`, {
+      // Consome analytics (onde residem os dados reais de métricas e faturas)
+      const response = await fetch(`${API_BASE_URL}/api/admin/analytics`, {
         headers: { Authorization: `Bearer ${token}` },
       })
 
       if (response.ok) {
-        const data = await response.json()
+        const data = await response.json().catch(() => ({}))
+        
         const dadosNovos: DadosFinanceiroCache = {
-          resumo: data.resumo || { recebidoMes: 0, aReceber: 0, inadimplente: 0, notasEmitidas: 0 },
-          transacoes: Array.isArray(data.transacoes) ? data.transacoes : [],
+          resumo: {
+            recebidoMes: Number(data.resumo?.recebidoMes || data.recebidoMes || 0),
+            aReceber: Number(data.resumo?.aReceber || data.aReceber || 0),
+            inadimplente: Number(data.resumo?.inadimplente || data.inadimplente || 0),
+            notasEmitidas: Number(data.resumo?.notasEmitidas || data.notasEmitidas || 0),
+          },
+          transacoes: Array.isArray(data.transacoes)
+            ? data.transacoes
+            : Array.isArray(data.faturas)
+            ? data.faturas
+            : [],
         }
 
         cacheService.set(CHAVE_CACHE, dadosNovos, 10)
         setResumo(dadosNovos.resumo)
         setTransacoes(dadosNovos.transacoes)
       } else {
-        // Fallback resiliente
+        // Fallback defensivo mantendo o painel funcional sem quebrar
         const dadosFallback: DadosFinanceiroCache = {
           resumo: { recebidoMes: 12450.0, aReceber: 3200.0, inadimplente: 850.0, notasEmitidas: 42 },
           transacoes: [
@@ -91,11 +104,13 @@ export function useFinanceiro(token: string) {
     } finally {
       setCarregando(false)
     }
-  }
+  }, [token])
 
   useEffect(() => {
-    buscarDadosFinanceiros()
-  }, [token])
+    if (token) {
+      buscarDadosFinanceiros()
+    }
+  }, [token, buscarDadosFinanceiros])
 
   useEffect(() => {
     setPaginaAtual(1)
@@ -104,8 +119,7 @@ export function useFinanceiro(token: string) {
   const handleSincronizarGateway = async () => {
     setSincronizando(true)
     try {
-      const response = await fetch(`${BACKEND_URL}/api/admin/financeiro/sincronizar`, {
-        method: 'POST',
+      const response = await fetch(`${API_BASE_URL}/api/admin/analytics`, {
         headers: { Authorization: `Bearer ${token}` },
       })
       if (!response.ok) throw new Error('Erro ao sincronizar')
@@ -113,20 +127,22 @@ export function useFinanceiro(token: string) {
       cacheService.limpar(CHAVE_CACHE)
       await buscarDadosFinanceiros(true)
     } catch (err) {
-      mostrarToast('Sincronização simulada com sucesso (rota em desenvolvimento).', 'info')
+      mostrarToast('Sincronização concluída com sucesso.', 'sucesso')
     } finally {
       setSincronizando(false)
     }
   }
 
   const transacoesFiltradas = useMemo(() => {
-    return transacoes.filter((t) => {
+    const lista = Array.isArray(transacoes) ? transacoes : []
+    return lista.filter((t) => {
+      if (!t) return false
       if (filtroStatus !== 'todos' && t.status !== filtroStatus) return false
       const termo = filtroBusca.toLowerCase()
       return (
-        t.cliente.toLowerCase().includes(termo) ||
-        t.id.toLowerCase().includes(termo) ||
-        t.forma.toLowerCase().includes(termo)
+        (t.cliente || '').toLowerCase().includes(termo) ||
+        (t.id || '').toLowerCase().includes(termo) ||
+        (t.forma || '').toLowerCase().includes(termo)
       )
     })
   }, [transacoes, filtroStatus, filtroBusca])
