@@ -36,80 +36,83 @@ export function CommandPalette({
   onSelecionarCliente,
 }: CommandPaletteProps) {
   const [busca, setBusca] = useState('')
-  const [carregandoBackend, setCarregandoBackend] = useState(false)
+  const [buscandoApi, setBuscandoApi] = useState(false)
 
-  // Estados locais para quando o cache inicial estiver vazio
-  const [clientesLocais, setClientesLocais] = useState<any[]>(
-    cacheService.get<any[]>('admin_clientes_dados') || []
-  )
-  const [desativadosLocais] = useState<any[]>(
-    cacheService.get<any[]>('admin_clientes_desativados_dados') || []
-  )
-  const [servicosLocais, setServicosLocais] = useState<any[]>(
-    cacheService.get<any[]>('admin_servicos_dados') || []
-  )
+  // Resultados em tempo real da API
+  const [clientesApi, setClientesApi] = useState<any[]>([])
+  const [desativadosApi, setDesativadosApi] = useState<any[]>([])
+  const [servicosApi, setServicosApi] = useState<any[]>([])
+  const [faturasApi, setFaturasApi] = useState<any[]>([])
 
   const isCliente = usuarioRole?.toLowerCase() === 'cliente'
   const eFuncionario = !isCliente
 
-  // Listener apenas para fechar com a tecla ESC
+  // Tecla ESC fecha a modal
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && isOpen) {
         onClose()
       }
     }
-
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [isOpen, onClose])
 
-  // Busca dados do backend caso o cache esteja vazio no momento que a busca abre
+  // Reseta estados quando abre a modal ou limpa a pesquisa
   useEffect(() => {
-    if (!isOpen || !eFuncionario) return
-
-    setBusca('')
-
-    const clientesCached = cacheService.get<any[]>('admin_clientes_dados')
-    const servicosCached = cacheService.get<any[]>('admin_servicos_dados')
-
-    // Se já temos os dados em cache, sincroniza os estados locais
-    if (clientesCached) setClientesLocais(clientesCached)
-    if (servicosCached) setServicosLocais(servicosCached)
-
-    // Se o cache de clientes estiver VAZIO e tivermos as credenciais de API, busca no backend!
-    if ((!clientesCached || clientesCached.length === 0) && token && BACKEND_URL) {
-      setCarregandoBackend(true)
-
-      Promise.allSettled([
-        fetch(`${BACKEND_URL}/api/admin/clientes`, {
-          headers: { Authorization: `Bearer ${token}` },
-        }).then((res) => res.json()),
-        fetch(`${BACKEND_URL}/api/servicos`, {
-          headers: { Authorization: `Bearer ${token}` },
-        }).then((res) => res.json()),
-      ])
-        .then(([resClientes, resServicos]) => {
-          if (resClientes.status === 'fulfilled' && resClientes.value?.data) {
-            const listaCli = resClientes.value.data
-            cacheService.set('admin_clientes_dados', listaCli, 15)
-            setClientesLocais(listaCli)
-          }
-
-          if (resServicos.status === 'fulfilled' && resServicos.value?.data) {
-            const listaSrv = resServicos.value.data
-            cacheService.set('admin_servicos_dados', listaSrv, 15)
-            setServicosLocais(listaSrv)
-          }
-        })
-        .catch((err) => console.error('Erro ao buscar dados para pesquisa global:', err))
-        .finally(() => setCarregandoBackend(false))
+    if (isOpen) {
+      setClientesApi(cacheService.get<any[]>('admin_clientes_dados') || [])
+      setDesativadosApi(cacheService.get<any[]>('admin_clientes_desativados_dados') || [])
+      setServicosApi(cacheService.get<any[]>('admin_servicos_dados') || [])
+      setFaturasApi(cacheService.get<any[]>('admin_financeiro_dados') || [])
     }
-  }, [isOpen, token, BACKEND_URL, eFuncionario])
+  }, [isOpen])
+
+  // Busca em tempo real no Backend com Debounce de 300ms
+  useEffect(() => {
+    if (!isOpen || !eFuncionario || !token || !BACKEND_URL) return
+
+    const termo = busca.trim()
+    if (termo.length < 2) return
+
+    const timer = setTimeout(async () => {
+      setBuscandoApi(true)
+
+      try {
+        const headers = { Authorization: `Bearer ${token}` }
+
+        const [resCli, resDes, resSrv, resFin] = await Promise.allSettled([
+          fetch(`${BACKEND_URL}/api/admin/clientes`, { headers }).then((r) => r.json()),
+          fetch(`${BACKEND_URL}/api/admin/clientes-desativados`, { headers }).then((r) => r.json()),
+          fetch(`${BACKEND_URL}/api/servicos`, { headers }).then((r) => r.json()),
+          fetch(`${BACKEND_URL}/api/admin/financeiro`, { headers }).then((r) => r.json()),
+        ])
+
+        if (resCli.status === 'fulfilled' && resCli.value?.data) {
+          setClientesApi(resCli.value.data)
+        }
+        if (resDes.status === 'fulfilled' && resDes.value?.data) {
+          setDesativadosApi(resDes.value.data)
+        }
+        if (resSrv.status === 'fulfilled' && resSrv.value?.data) {
+          setServicosApi(resSrv.value.data)
+        }
+        if (resFin.status === 'fulfilled' && resFin.value?.data) {
+          setFaturasApi(resFin.value.data)
+        }
+      } catch (err) {
+        console.error('Erro na pesquisa global ao vivo:', err)
+      } finally {
+        setBuscandoApi(false)
+      }
+    }, 300)
+
+    return () => clearTimeout(timer)
+  }, [busca, isOpen, eFuncionario, token, BACKEND_URL])
 
   if (!isOpen || !eFuncionario) return null
 
-  // Mapeamento das páginas e seções do sistema
+  // Páginas do sistema
   const paginasSistema = [
     { id: 'clientes', nome: 'Clientes Ativos', descricao: 'Gerenciar carteira de clientes', icone: User, acao: () => onNavegarTab?.('clientes') },
     { id: 'financeiro', nome: 'Financeiro & Faturas', descricao: 'Controle de pagamentos e cobranças', icone: CreditCard, acao: () => onNavegarTab?.('financeiro') },
@@ -123,19 +126,19 @@ export function CommandPalette({
 
   const termo = busca.trim().toLowerCase()
 
-  // Filtragens nas listas atualizadas
+  // Filtragem dos dados obtidos
   const clientesFiltrados = termo
-    ? clientesLocais.filter(
+    ? clientesApi.filter(
         (c) =>
           c.nome?.toLowerCase().includes(termo) ||
           c.email?.toLowerCase().includes(termo) ||
           c.telefone?.includes(termo) ||
           c.servicoContratado?.toLowerCase().includes(termo)
-      ).slice(0, 4)
+      ).slice(0, 5)
     : []
 
   const desativadosFiltrados = termo
-    ? desativadosLocais.filter(
+    ? desativadosApi.filter(
         (c) =>
           c.nome?.toLowerCase().includes(termo) ||
           c.email?.toLowerCase().includes(termo) ||
@@ -144,11 +147,21 @@ export function CommandPalette({
     : []
 
   const servicosFiltrados = termo
-    ? servicosLocais.filter(
+    ? servicosApi.filter(
         (s) =>
           s.nome?.toLowerCase().includes(termo) ||
           s.descricao?.toLowerCase().includes(termo) ||
           String(s.valor || '').includes(termo)
+      ).slice(0, 3)
+    : []
+
+  const faturasFiltradas = termo
+    ? faturasApi.filter(
+        (f) =>
+          f.clienteNome?.toLowerCase().includes(termo) ||
+          f.clienteEmail?.toLowerCase().includes(termo) ||
+          f.status?.toLowerCase().includes(termo) ||
+          String(f.valor || '').includes(termo)
       ).slice(0, 3)
     : []
 
@@ -178,6 +191,7 @@ export function CommandPalette({
     clientesFiltrados.length > 0 ||
     desativadosFiltrados.length > 0 ||
     servicosFiltrados.length > 0 ||
+    faturasFiltradas.length > 0 ||
     paginasFiltradas.length > 0
 
   return (
@@ -191,7 +205,7 @@ export function CommandPalette({
       >
         {/* Campo de Entrada de Busca */}
         <div className="flex items-center px-4 py-3.5 border-b border-gray-100 dark:border-slate-800/80 gap-3">
-          {carregandoBackend ? (
+          {buscandoApi ? (
             <Loader2 className="w-5 h-5 text-indigo-600 dark:text-indigo-400 animate-spin shrink-0" />
           ) : (
             <Search className="w-5 h-5 text-indigo-600 dark:text-indigo-400 shrink-0" />
@@ -199,11 +213,7 @@ export function CommandPalette({
           <input
             type="text"
             autoFocus
-            placeholder={
-              carregandoBackend
-                ? 'Sincronizando dados para busca...'
-                : 'Pesquise por clientes, e-mails, planos ou seções do sistema...'
-            }
+            placeholder="Pesquise por nome, e-mail, telefone, fatura, serviço ou página..."
             value={busca}
             onChange={(e) => setBusca(e.target.value)}
             className="w-full bg-transparent text-sm font-bold text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none"
@@ -223,7 +233,7 @@ export function CommandPalette({
           )}
         </div>
 
-        {/* Lista de Resultados */}
+        {/* Lista de Resultados Agrupados */}
         <div className="max-h-[26rem] overflow-y-auto p-3 space-y-4 custom-scrollbar">
           {/* Seção: Clientes Ativos */}
           {clientesFiltrados.length > 0 && (
@@ -259,6 +269,40 @@ export function CommandPalette({
             </div>
           )}
 
+          {/* Seção: Faturas & Financeiro */}
+          {faturasFiltradas.length > 0 && (
+            <div>
+              <p className="px-3 py-1 text-[10px] font-extrabold text-amber-600 dark:text-amber-400 uppercase tracking-wider flex items-center gap-1.5">
+                <CreditCard className="w-3.5 h-3.5" /> Faturas & Cobranças
+              </p>
+              <div className="space-y-1 mt-1">
+                {faturasFiltradas.map((fat, idx) => (
+                  <button
+                    key={fat.id || idx}
+                    type="button"
+                    onClick={() => handleExecutarAtalho(() => onNavegarTab?.('financeiro'))}
+                    className="w-full flex items-center justify-between p-2.5 rounded-xl text-left hover:bg-amber-50/70 dark:hover:bg-slate-800/60 group transition-all cursor-pointer"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-8 h-8 rounded-lg bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 font-extrabold flex items-center justify-center text-xs shrink-0">
+                        R$
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-xs font-bold text-gray-900 dark:text-white group-hover:text-amber-600 dark:group-hover:text-amber-400 truncate">
+                          {fat.clienteNome || 'Fatura do Cliente'}
+                        </p>
+                        <p className="text-[11px] text-gray-400 font-medium truncate">
+                          Valor: R$ {fat.valor} • Status: {fat.status || 'PENDENTE'}
+                        </p>
+                      </div>
+                    </div>
+                    <ArrowRight className="w-4 h-4 text-gray-300 group-hover:text-amber-600 dark:group-hover:text-amber-400 opacity-0 group-hover:opacity-100 transition-all shrink-0 ml-2" />
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* Seção: Planos e Serviços */}
           {servicosFiltrados.length > 0 && (
             <div>
@@ -275,7 +319,7 @@ export function CommandPalette({
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <div className="w-8 h-8 rounded-lg bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-extrabold flex items-center justify-center text-xs shrink-0">
-                        R$
+                        <Package className="w-4 h-4" />
                       </div>
                       <div className="min-w-0">
                         <p className="text-xs font-bold text-gray-900 dark:text-white group-hover:text-emerald-600 dark:group-hover:text-emerald-400 truncate">
@@ -361,16 +405,16 @@ export function CommandPalette({
           )}
 
           {/* Sem resultados */}
-          {termo && !temResultados && !carregandoBackend && (
+          {termo && !temResultados && !buscandoApi && (
             <div className="p-8 text-center text-xs font-medium text-gray-400 dark:text-gray-500">
-              Nenhum registro encontrado para "<span className="font-bold">{busca}</span>".
+              Nenhum registro encontrado no banco de dados para "<span className="font-bold">{busca}</span>".
             </div>
           )}
         </div>
 
         {/* Rodapé */}
         <div className="px-4 py-2.5 bg-gray-50/80 dark:bg-slate-900/50 border-t border-gray-100 dark:border-slate-800/80 flex justify-between items-center text-[10px] text-gray-400 font-medium">
-          <span>Dica: Clique em qualquer item para acessar diretamente.</span>
+          <span>Busca global ativa no banco de dados.</span>
           <span>Gateway Imperial</span>
         </div>
       </div>
