@@ -12,41 +12,27 @@ interface ClientesPageProps {
 export default function ClientesPage({ token }: ClientesPageProps) {
   const { mostrarToast } = useToast()
   const location = useLocation()
-  const [abaClientes, setAbaClientes] = useState<'ativos' | 'desativados'>('ativos')
 
-  // Captura dados e abas enviados via navegação
+  const [abaClientes, setAbaClientes] = useState<'ativos' | 'desativados'>('ativos')
+  const [clienteSelecionado, setClienteSelecionado] = useState<any>(null)
+
+  // Lê sincronamente o estado da rota quando o usuário vem da busca global
   useEffect(() => {
-    const state = location.state as { cliente?: any; aba?: 'ativos' | 'desativados' } | null
+    const state = location.state as { clienteSelecionado?: any; aba?: 'ativos' | 'desativados' } | null
     if (state) {
       if (state.aba) {
         setAbaClientes(state.aba)
       }
-      if (state.cliente) {
-        const isDesativado = state.cliente.ativo === false || state.cliente.status === 'INATIVO' || state.cliente.desativado
-        setAbaClientes(isDesativado ? 'desativados' : 'ativos')
+      if (state.clienteSelecionado) {
+        setClienteSelecionado(state.clienteSelecionado)
       }
     }
   }, [location.state])
-
-  // Escuta seleção global de cliente
-  useEffect(() => {
-    const handleClienteBuscado = (event: CustomEvent) => {
-      const cliente = event.detail
-      if (cliente) {
-        const isDesativado = cliente.ativo === false || cliente.status === 'INATIVO' || cliente.desativado
-        setAbaClientes(isDesativado ? 'desativados' : 'ativos')
-      }
-    }
-
-    window.addEventListener('selecionar-cliente-global' as any, handleClienteBuscado)
-    return () => window.removeEventListener('selecionar-cliente-global' as any, handleClienteBuscado)
-  }, [])
 
   const handleUpdateAnalytics = async () => {}
 
   return (
     <div className="flex flex-col gap-6">
-      {/* Cabeçalho e Seletor de Abas */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
           <h2 className="text-xl sm:text-2xl font-extrabold text-gray-900 dark:text-white tracking-tight flex items-center gap-2">
@@ -58,7 +44,6 @@ export default function ClientesPage({ token }: ClientesPageProps) {
           </p>
         </div>
 
-        {/* Seletor de Abas */}
         <div className="flex bg-white/90 dark:bg-[#0b0f19]/90 p-1 rounded-2xl gap-1 w-full md:w-auto border border-gray-200/60 dark:border-slate-800/80 shadow-xs">
           <button
             type="button"
@@ -87,10 +72,13 @@ export default function ClientesPage({ token }: ClientesPageProps) {
         </div>
       </div>
 
-      {/* Área de Conteúdo */}
       <div className="transition-all duration-200">
         {abaClientes === 'ativos' ? (
-          <TabClientes token={token} onUpdateAnalytics={handleUpdateAnalytics} />
+          <TabClientes
+            token={token}
+            onUpdateAnalytics={handleUpdateAnalytics}
+            clienteInicial={clienteSelecionado}
+          />
         ) : (
           <TabDesativados
             token={token}
