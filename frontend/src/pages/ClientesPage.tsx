@@ -4,6 +4,26 @@ import TabClientes from '../components/TabClientes'
 import TabDesativados from '../components/TabDesativados'
 import { useToast } from '../contexts/ToastContext'
 
+import { useEffect } from 'react'
+
+// Dentro do seu componente de Clientes (ex: ClientesPage):
+useEffect(() => {
+  const handleClienteBuscado = (event: CustomEvent) => {
+    const cliente = event.detail
+    if (cliente) {
+      // 1. Se você tem um estado de busca local na tela de clientes, preenche ele:
+      // setFiltroBusca(cliente.nome)
+
+      // 2. Ou se você abre a modal/ficha do cliente diretamente:
+      // setClienteSelecionado(cliente)
+      // setModalDetalhesAberta(true)
+    }
+  }
+
+  window.addEventListener('selecionar-cliente-global' as any, handleClienteBuscado)
+  return () => window.removeEventListener('selecionar-cliente-global' as any, handleClienteBuscado)
+}, [])
+
 interface ClientesPageProps {
   token: string
 }
