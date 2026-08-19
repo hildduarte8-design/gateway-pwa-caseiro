@@ -45,7 +45,7 @@ export const obterAnalytics = async (req, res) => {
 
     // 4. Transações Recentes Reais do Banco
     const transacoesResult = await pool.query(
-      `SELECT c.id::text, cl.nome as cliente, c.valor, c.status, c.data_emissao as vencimento, 'PIX/Boleto' as forma
+      `SELECT c.id::text, cl.nome as cliente, c.valor, c.status, c.criado_em as vencimento, 'PIX/Boleto' as forma
        FROM cobrancas c
        LEFT JOIN clientes cl ON c.cliente_id = cl.id
        ORDER BY c.criado_em DESC
