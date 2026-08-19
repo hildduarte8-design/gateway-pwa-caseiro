@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Users, UserPlus, Download, RefreshCw, Loader2, Search, AlertTriangle, X } from 'lucide-react'
 import HistoricoCobrancasModal from './HistoricoCobrancasModal'
 import ConviteWhatsAppModal from './ConviteWhatsAppModal'
@@ -17,7 +17,7 @@ interface TabClientesProps {
   clienteInicial?: any
 }
 
-export default function TabClientes({ token, onUpdateAnalytics }: TabClientesProps) {
+export default function TabClientes({ token, onUpdateAnalytics, clienteInicial }: TabClientesProps) {
   const { mostrarToast } = useToast()
   const c = useClientes(token, onUpdateAnalytics)
 
@@ -25,6 +25,25 @@ export default function TabClientes({ token, onUpdateAnalytics }: TabClientesPro
   const [clienteVisualizado, setClienteVisualizado] = useState<ClienteAdmin | null>(null)
   const [conviteAberto, setConviteAberto] = useState<{ nome: string; telefone: string; matricula: string; tokenAcesso: string } | null>(null)
   const [historicoCliente, setHistoricoCliente] = useState<{ id: number; nome: string } | null>(null)
+
+  // Abre o perfil se o cliente for passado diretamente pelas props
+  useEffect(() => {
+    if (clienteInicial) {
+      setClienteVisualizado(clienteInicial)
+    }
+  }, [clienteInicial])
+
+  // Escuta o evento global para abrir a ficha do cliente em tempo real
+  useEffect(() => {
+    const handleClienteBuscado = (event: CustomEvent) => {
+      if (event.detail) {
+        setClienteVisualizado(event.detail)
+      }
+    }
+
+    window.addEventListener('selecionar-cliente-global' as any, handleClienteBuscado)
+    return () => window.removeEventListener('selecionar-cliente-global' as any, handleClienteBuscado)
+  }, [])
 
   const handleCriacaoSucesso = async (data: any, formOriginal: any) => {
     mostrarToast('Conta criada com sucesso!', 'sucesso')
