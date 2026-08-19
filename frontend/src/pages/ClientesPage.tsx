@@ -1,28 +1,8 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Users, UserCheck, UserX } from 'lucide-react'
 import TabClientes from '../components/TabClientes'
 import TabDesativados from '../components/TabDesativados'
 import { useToast } from '../contexts/ToastContext'
-
-import { useEffect } from 'react'
-
-// Dentro do seu componente de Clientes (ex: ClientesPage):
-useEffect(() => {
-  const handleClienteBuscado = (event: CustomEvent) => {
-    const cliente = event.detail
-    if (cliente) {
-      // 1. Se você tem um estado de busca local na tela de clientes, preenche ele:
-      // setFiltroBusca(cliente.nome)
-
-      // 2. Ou se você abre a modal/ficha do cliente diretamente:
-      // setClienteSelecionado(cliente)
-      // setModalDetalhesAberta(true)
-    }
-  }
-
-  window.addEventListener('selecionar-cliente-global' as any, handleClienteBuscado)
-  return () => window.removeEventListener('selecionar-cliente-global' as any, handleClienteBuscado)
-}, [])
 
 interface ClientesPageProps {
   token: string
@@ -31,6 +11,21 @@ interface ClientesPageProps {
 export default function ClientesPage({ token }: ClientesPageProps) {
   const { mostrarToast } = useToast()
   const [abaClientes, setAbaClientes] = useState<'ativos' | 'desativados'>('ativos')
+  const [clienteSelecionado, setClienteSelecionado] = useState<any>(null)
+
+  // Escuta o evento de seleção do cliente na busca global
+  useEffect(() => {
+    const handleClienteBuscado = (event: CustomEvent) => {
+      const cliente = event.detail
+      if (cliente) {
+        setAbaClientes('ativos')
+        setClienteSelecionado(cliente)
+      }
+    }
+
+    window.addEventListener('selecionar-cliente-global' as any, handleClienteBuscado)
+    return () => window.removeEventListener('selecionar-cliente-global' as any, handleClienteBuscado)
+  }, [])
 
   const handleUpdateAnalytics = async () => {
     // Callback reservado para disparar atualizações globais ou de métricas
@@ -50,7 +45,7 @@ export default function ClientesPage({ token }: ClientesPageProps) {
           </p>
         </div>
 
-        {/* Seletor de Abas (Segmented Control Otimizado) */}
+        {/* Seletor de Abas */}
         <div className="flex bg-white/90 dark:bg-[#0b0f19]/90 p-1 rounded-2xl gap-1 w-full md:w-auto border border-gray-200/60 dark:border-slate-800/80 shadow-xs">
           <button
             type="button"
@@ -82,7 +77,11 @@ export default function ClientesPage({ token }: ClientesPageProps) {
       {/* Área de Conteúdo */}
       <div className="transition-all duration-200">
         {abaClientes === 'ativos' ? (
-          <TabClientes token={token} onUpdateAnalytics={handleUpdateAnalytics} />
+          <TabClientes 
+            token={token} 
+            onUpdateAnalytics={handleUpdateAnalytics} 
+            clienteInicial={clienteSelecionado}
+          />
         ) : (
           <TabDesativados
             token={token}
