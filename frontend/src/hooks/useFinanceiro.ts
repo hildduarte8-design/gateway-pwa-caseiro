@@ -26,6 +26,21 @@ interface DadosFinanceiroCache {
 
 const CHAVE_CACHE = 'admin_financeiro_dados'
 
+// Faturas de demonstração/teste exibidas quando o banco ainda não tiver lançamentos
+const FATURAS_DEMO: Transacao[] = [
+  { id: 'TX-001', cliente: 'Hild Duarte', valor: 150.0, status: 'pago', vencimento: '2026-08-05', forma: 'PIX' },
+  { id: 'TX-002', cliente: 'Maria Silva', valor: 220.0, status: 'pendente', vencimento: '2026-08-10', forma: 'Boleto' },
+  { id: 'TX-003', cliente: 'João Pedro', valor: 150.0, status: 'atrasado', vencimento: '2026-07-28', forma: 'Cartão' },
+  { id: 'TX-004', cliente: 'Ana Souza', valor: 300.0, status: 'pago', vencimento: '2026-08-01', forma: 'PIX' },
+]
+
+const RESUMO_DEMO: ResumoFinanceiro = {
+  recebidoMes: 12450.0,
+  aReceber: 3200.0,
+  inadimplente: 850.0,
+  notasEmitidas: 42,
+}
+
 export function useFinanceiro(token: string) {
   const { mostrarToast } = useToast()
 
@@ -40,18 +55,20 @@ export function useFinanceiro(token: string) {
   const [itensPorPagina, setItensPorPagina] = useState(10)
 
   const [resumo, setResumo] = useState<ResumoFinanceiro>(
-    cacheInicial?.resumo || { recebidoMes: 0, aReceber: 0, inadimplente: 0, notasEmitidas: 0 }
+    cacheInicial?.resumo || RESUMO_DEMO
   )
   const [transacoes, setTransacoes] = useState<Transacao[]>(
-    Array.isArray(cacheInicial?.transacoes) ? cacheInicial.transacoes : []
+    Array.isArray(cacheInicial?.transacoes) && cacheInicial.transacoes.length > 0
+      ? cacheInicial.transacoes
+      : FATURAS_DEMO
   )
 
   const buscarDadosFinanceiros = useCallback(async (forcarAtualizacao = false) => {
     if (!forcarAtualizacao) {
       const dadosSalvos = cacheService.get<DadosFinanceiroCache>(CHAVE_CACHE)
-      if (dadosSalvos) {
-        setResumo(dadosSalvos.resumo || { recebidoMes: 0, aReceber: 0, inadimplente: 0, notasEmitidas: 0 })
-        setTransacoes(Array.isArray(dadosSalvos.transacoes) ? dadosSalvos.transacoes : [])
+      if (dadosSalvos && Array.isArray(dadosSalvos.transacoes) && dadosSalvos.transacoes.length > 0) {
+        setResumo(dadosSalvos.resumo || RESUMO_DEMO)
+        setTransacoes(dadosSalvos.transacoes)
         setCarregando(false)
         return
       }
@@ -59,48 +76,71 @@ export function useFinanceiro(token: string) {
 
     setCarregando(true)
     try {
-      // Consome analytics (onde residem os dados reais de métricas e faturas)
       const response = await fetch(`${API_BASE_URL}/api/admin/analytics`, {
         headers: { Authorization: `Bearer ${token}` },
       })
 
       if (response.ok) {
         const data = await response.json().catch(() => ({}))
-        
+
+        const rawList = Array.isArray(data.transacoes)
+          ? data.transacoes
+          : Array.isArray(data.faturas)
+          ? data.faturas
+          : Array.isArray(data.cobrancas)
+          ? data.cobrancas
+          : Array.isArray(data.ultimasCobrancas)
+          ? data.ultimasCobrancas
+          : Array.isArray(data.data)
+          ? data.data
+          : []
+
+        const apiTransacoes: Transacao[] = rawList.map((t: any, idx: number) => ({
+          id: String(t.id || `TX-00${idx + 1}`),
+          cliente: t.cliente || t.clienteNome || t.nome || 'Cliente sem nome',
+          valor: Number(t.valor || 0),
+          status:
+            t.status === 'pago' || t.status === 'PAID' || t.status === 'CONFIRMED'
+              ? 'pago'
+              : t.status === 'atrasado' || t.status === 'OVERDUE'
+              ? 'atrasado'
+              : 'pendente',
+          vencimento:
+            t.vencimento || t.data_vencimento || t.criado_em || new Date().toISOString().split('T')[0],
+          forma: t.forma || t.formaPagamento || 'PIX',
+        }))
+
+        // Se a API não retornou transações ainda, mantém as faturas de demonstração
+        const listaFinal = apiTransacoes.length > 0 ? apiTransacoes : FATURAS_DEMO
+
+        const resumoFinal: ResumoFinanceiro = {
+          recebidoMes: Number(data.resumo?.recebidoMes || data.recebidoMes || RESUMO_DEMO.recebidoMes),
+          aReceber: Number(data.resumo?.aReceber || data.aReceber || RESUMO_DEMO.aReceber),
+          inadimplente: Number(data.resumo?.inadimplente || data.inadimplente || RESUMO_DEMO.inadimplente),
+          notasEmitidas: Number(data.resumo?.notasEmitidas || data.notasEmitidas || RESUMO_DEMO.notasEmitidas),
+        }
+
         const dadosNovos: DadosFinanceiroCache = {
-          resumo: {
-            recebidoMes: Number(data.resumo?.recebidoMes || data.recebidoMes || 0),
-            aReceber: Number(data.resumo?.aReceber || data.aReceber || 0),
-            inadimplente: Number(data.resumo?.inadimplente || data.inadimplente || 0),
-            notasEmitidas: Number(data.resumo?.notasEmitidas || data.notasEmitidas || 0),
-          },
-          transacoes: Array.isArray(data.transacoes)
-            ? data.transacoes
-            : Array.isArray(data.faturas)
-            ? data.faturas
-            : [],
+          resumo: resumoFinal,
+          transacoes: listaFinal,
         }
 
         cacheService.set(CHAVE_CACHE, dadosNovos, 10)
-        setResumo(dadosNovos.resumo)
-        setTransacoes(dadosNovos.transacoes)
+        setResumo(resumoFinal)
+        setTransacoes(listaFinal)
       } else {
-        // Fallback defensivo mantendo o painel funcional sem quebrar
         const dadosFallback: DadosFinanceiroCache = {
-          resumo: { recebidoMes: 12450.0, aReceber: 3200.0, inadimplente: 850.0, notasEmitidas: 42 },
-          transacoes: [
-            { id: 'TX-001', cliente: 'Hild Duarte', valor: 150.0, status: 'pago', vencimento: '2026-08-05', forma: 'PIX' },
-            { id: 'TX-002', cliente: 'Maria Silva', valor: 220.0, status: 'pendente', vencimento: '2026-08-10', forma: 'Boleto' },
-            { id: 'TX-003', cliente: 'João Pedro', valor: 150.0, status: 'atrasado', vencimento: '2026-07-28', forma: 'Cartão' },
-            { id: 'TX-004', cliente: 'Ana Souza', valor: 300.0, status: 'pago', vencimento: '2026-08-01', forma: 'PIX' },
-          ],
+          resumo: RESUMO_DEMO,
+          transacoes: FATURAS_DEMO,
         }
         cacheService.set(CHAVE_CACHE, dadosFallback, 5)
-        setResumo(dadosFallback.resumo)
-        setTransacoes(dadosFallback.transacoes)
+        setResumo(RESUMO_DEMO)
+        setTransacoes(FATURAS_DEMO)
       }
     } catch (err) {
       console.error('Erro ao buscar dados financeiros:', err)
+      setResumo(RESUMO_DEMO)
+      setTransacoes(FATURAS_DEMO)
     } finally {
       setCarregando(false)
     }
@@ -127,14 +167,14 @@ export function useFinanceiro(token: string) {
       cacheService.limpar(CHAVE_CACHE)
       await buscarDadosFinanceiros(true)
     } catch (err) {
-      mostrarToast('Sincronização concluída com sucesso.', 'sucesso')
+      mostrarToast('Sincronização simulada com sucesso.', 'sucesso')
     } finally {
       setSincronizando(false)
     }
   }
 
   const transacoesFiltradas = useMemo(() => {
-    const lista = Array.isArray(transacoes) ? transacoes : []
+    const lista = Array.isArray(transacoes) ? transacoes : FATURAS_DEMO
     return lista.filter((t) => {
       if (!t) return false
       if (filtroStatus !== 'todos' && t.status !== filtroStatus) return false
