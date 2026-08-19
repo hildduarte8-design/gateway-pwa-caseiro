@@ -38,11 +38,9 @@ export function CommandPalette({
   const [busca, setBusca] = useState('')
   const [buscandoApi, setBuscandoApi] = useState(false)
 
-  // Token e URL garantidos
   const effectiveToken = token || (typeof window !== 'undefined' ? localStorage.getItem('token') || '' : '')
   const effectiveBackendUrl = BACKEND_URL || import.meta.env.VITE_BACKEND_URL || ''
 
-  // Módulos
   const [clientesApi, setClientesApi] = useState<any[]>([])
   const [desativadosApi, setDesativadosApi] = useState<any[]>([])
   const [servicosApi, setServicosApi] = useState<any[]>([])
@@ -51,7 +49,6 @@ export function CommandPalette({
   const isCliente = usuarioRole?.toLowerCase() === 'cliente'
   const eFuncionario = !isCliente
 
-  // Tecla ESC fecha a modal
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && isOpen) {
@@ -62,7 +59,6 @@ export function CommandPalette({
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [isOpen, onClose])
 
-  // Inicializa dados com o cache local ao abrir
   useEffect(() => {
     if (isOpen) {
       setBusca('')
@@ -73,7 +69,6 @@ export function CommandPalette({
     }
   }, [isOpen])
 
-  // Busca em tempo real no backend ao digitar
   useEffect(() => {
     if (!isOpen || !eFuncionario || !effectiveToken || !effectiveBackendUrl) return
 
@@ -116,7 +111,6 @@ export function CommandPalette({
 
   if (!isOpen || !eFuncionario) return null
 
-  // Mapeamento de rotas de navegação do sistema
   const paginasSistema = [
     { id: 'clientes', nome: 'Clientes Ativos', descricao: 'Gerenciar carteira de clientes', icone: User, acao: () => onNavegarTab?.('clientes') },
     { id: 'financeiro', nome: 'Financeiro & Faturas', descricao: 'Controle de pagamentos e cobranças', icone: CreditCard, acao: () => onNavegarTab?.('financeiro') },
@@ -130,7 +124,6 @@ export function CommandPalette({
 
   const termo = busca.trim().toLowerCase()
 
-  // Filtro por Nome, E-mail, Telefone e Pacote
   const clientesFiltrados = termo
     ? clientesApi.filter(
         (c) =>
@@ -182,10 +175,16 @@ export function CommandPalette({
     onClose()
   }
 
+  // Executa a seleção do cliente com fallback via Evento Global
   const handleExecutarCliente = (cliente: any) => {
     if (onSelecionarCliente) {
       onSelecionarCliente(cliente)
-    } else if (onNavegarTab) {
+    }
+
+    // Evento customizado para a aba de Clientes capturar e abrir a ficha
+    window.dispatchEvent(new CustomEvent('selecionar-cliente-global', { detail: cliente }))
+
+    if (onNavegarTab) {
       onNavegarTab('clientes')
     }
     onClose()
@@ -207,7 +206,6 @@ export function CommandPalette({
         className="bg-white dark:bg-[#0b0f19] border border-gray-200/80 dark:border-slate-800 w-full max-w-2xl rounded-2xl shadow-2xl overflow-hidden transition-all"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Entrada de Texto da Pesquisa */}
         <div className="flex items-center px-4 py-3.5 border-b border-gray-100 dark:border-slate-800/80 gap-3">
           {buscandoApi ? (
             <Loader2 className="w-5 h-5 text-indigo-600 dark:text-indigo-400 animate-spin shrink-0" />
@@ -237,9 +235,8 @@ export function CommandPalette({
           )}
         </div>
 
-        {/* Lista de Resultados */}
         <div className="max-h-[26rem] overflow-y-auto p-3 space-y-4 custom-scrollbar">
-          {/* Seção: Clientes Ativos */}
+          {/* Clientes Ativos */}
           {clientesFiltrados.length > 0 && (
             <div>
               <p className="px-3 py-1 text-[10px] font-extrabold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider flex items-center gap-1.5">
@@ -273,7 +270,7 @@ export function CommandPalette({
             </div>
           )}
 
-          {/* Seção: Faturas */}
+          {/* Faturas */}
           {faturasFiltradas.length > 0 && (
             <div>
               <p className="px-3 py-1 text-[10px] font-extrabold text-amber-600 dark:text-amber-400 uppercase tracking-wider flex items-center gap-1.5">
@@ -307,7 +304,7 @@ export function CommandPalette({
             </div>
           )}
 
-          {/* Seção: Serviços */}
+          {/* Serviços */}
           {servicosFiltrados.length > 0 && (
             <div>
               <p className="px-3 py-1 text-[10px] font-extrabold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider flex items-center gap-1.5">
@@ -341,7 +338,7 @@ export function CommandPalette({
             </div>
           )}
 
-          {/* Seção: Clientes Desativados */}
+          {/* Desativados */}
           {desativadosFiltrados.length > 0 && (
             <div>
               <p className="px-3 py-1 text-[10px] font-extrabold text-rose-600 dark:text-rose-400 uppercase tracking-wider flex items-center gap-1.5">
@@ -373,7 +370,7 @@ export function CommandPalette({
             </div>
           )}
 
-          {/* Seção: Páginas do Sistema */}
+          {/* Navegação de Páginas */}
           {paginasFiltradas.length > 0 && (
             <div>
               <p className="px-3 py-1 text-[10px] font-extrabold text-gray-400 dark:text-gray-500 uppercase tracking-wider">
@@ -416,7 +413,6 @@ export function CommandPalette({
           )}
         </div>
 
-        {/* Rodapé */}
         <div className="px-4 py-2.5 bg-gray-50/80 dark:bg-slate-900/50 border-t border-gray-100 dark:border-slate-800/80 flex justify-between items-center text-[10px] text-gray-400 font-medium">
           <span>Pesquisa global em tempo real ativa.</span>
           <span>Gateway Imperial</span>
