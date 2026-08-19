@@ -20,6 +20,7 @@ interface HeaderProps {
   onLogout?: () => void
   paginaAtual?: string
   onNavegar?: (pagina: string) => void
+  onSelecionarCliente?: (cliente: any) => void
   token?: string
   BACKEND_URL?: string
 }
@@ -27,6 +28,7 @@ interface HeaderProps {
 export default function Header({
   usuario,
   onNavegar,
+  onSelecionarCliente,
   token = '',
   BACKEND_URL = '',
 }: HeaderProps) {
@@ -35,11 +37,10 @@ export default function Header({
   const [buscaAberta, setBuscaAberta] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
 
-  // Fallback de Token e URL do Backend caso não venham via props
+  // Fallback de Token e URL do Backend
   const effectiveToken = token || (typeof window !== 'undefined' ? localStorage.getItem('token') || '' : '')
   const effectiveBackendUrl = BACKEND_URL || import.meta.env.VITE_BACKEND_URL || ''
 
-  // Só esconde a busca se for EXPLICITAMENTE um cliente
   const isCliente = usuario?.role?.toLowerCase() === 'cliente'
   const eFuncionario = !isCliente
 
@@ -47,9 +48,8 @@ export default function Header({
     setNotificacoes((prev) => prev.filter((n) => n.id !== id))
   }
 
-  // Escuta notificações do PWA e eventos customizados do sistema
+  // Escuta atualizações PWA e eventos customizados
   useEffect(() => {
-    // 1. Atualizações do PWA
     const handleAtualizacaoPwa = () => {
       const novaNotificacao: NotificationItem = {
         id: 'pwa-update',
@@ -94,7 +94,6 @@ export default function Header({
       })
     }
 
-    // 2. Evento customizado para disparar notificações em qualquer tela
     const handleNovaNotificacaoCustom = (event: CustomEvent<NotificationItem>) => {
       if (event.detail) {
         setNotificacoes((prev) => [event.detail, ...prev])
@@ -104,7 +103,6 @@ export default function Header({
     window.addEventListener('sw-atualizacao-disponivel', handleAtualizacaoPwa)
     window.addEventListener('nova-notificacao' as any, handleNovaNotificacaoCustom)
 
-    // Checagem de PWA pendente ao carregar
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker
         .getRegistration()
@@ -120,7 +118,7 @@ export default function Header({
     }
   }, [])
 
-  // Carrega notificações do backend
+  // Notificações do backend
   useEffect(() => {
     if (!effectiveToken || !effectiveBackendUrl) return
 
@@ -141,15 +139,12 @@ export default function Header({
             return [...novas, ...prev]
           })
         }
-      } catch (err) {
-        // Silencioso para não interromper a interface
-      }
+      } catch (err) {}
     }
 
     buscarNotificacoesBackend()
   }, [effectiveToken, effectiveBackendUrl])
 
-  // Fecha o dropdown de notificações ao clicar fora
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
@@ -176,11 +171,11 @@ export default function Header({
             </div>
           </div>
 
-          {/* Lado Direito: Status, Busca Global e Central de Notificações */}
+          {/* Lado Direito */}
           <div className="flex items-center gap-1 md:gap-3 shrink-0 text-gray-900 dark:text-white">
             <GatewayStatus token={effectiveToken} BACKEND_URL={effectiveBackendUrl} />
 
-            {/* Botão da Busca Global */}
+            {/* Botão Busca */}
             {eFuncionario && (
               <Tooltip content="Pesquisar no sistema" side="left">
                 <button
@@ -195,7 +190,7 @@ export default function Header({
               </Tooltip>
             )}
 
-            {/* Container do Sino de Notificações */}
+            {/* Notificações */}
             <div className="relative" ref={menuRef}>
               <Tooltip content="Notificações" side="left">
                 <button
@@ -212,7 +207,6 @@ export default function Header({
                 </button>
               </Tooltip>
 
-              {/* Menu Dropdown de Notificações */}
               {menuAberto && (
                 <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-2xl shadow-2xl z-50 overflow-hidden transition-all text-right origin-top-right animate-dropdown-descendo">
                   <div className="p-4 border-b border-gray-100 dark:border-slate-800 flex justify-between items-center">
@@ -280,7 +274,7 @@ export default function Header({
         </div>
       </header>
 
-      {/* Modal da Busca Command Palette */}
+      {/* Modal Command Palette */}
       {eFuncionario && (
         <CommandPalette
           isOpen={buscaAberta}
@@ -289,6 +283,7 @@ export default function Header({
           token={effectiveToken}
           BACKEND_URL={effectiveBackendUrl}
           onNavegarTab={onNavegar}
+          onSelecionarCliente={onSelecionarCliente}
         />
       )}
     </>
