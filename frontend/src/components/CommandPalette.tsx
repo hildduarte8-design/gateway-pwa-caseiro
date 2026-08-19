@@ -38,7 +38,11 @@ export function CommandPalette({
   const [busca, setBusca] = useState('')
   const [buscandoApi, setBuscandoApi] = useState(false)
 
-  // Resultados em tempo real da API
+  // Token e URL garantidos
+  const effectiveToken = token || (typeof window !== 'undefined' ? localStorage.getItem('token') || '' : '')
+  const effectiveBackendUrl = BACKEND_URL || import.meta.env.VITE_BACKEND_URL || ''
+
+  // Módulos
   const [clientesApi, setClientesApi] = useState<any[]>([])
   const [desativadosApi, setDesativadosApi] = useState<any[]>([])
   const [servicosApi, setServicosApi] = useState<any[]>([])
@@ -58,9 +62,10 @@ export function CommandPalette({
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [isOpen, onClose])
 
-  // Reseta estados quando abre a modal ou limpa a pesquisa
+  // Inicializa dados com o cache local ao abrir
   useEffect(() => {
     if (isOpen) {
+      setBusca('')
       setClientesApi(cacheService.get<any[]>('admin_clientes_dados') || [])
       setDesativadosApi(cacheService.get<any[]>('admin_clientes_desativados_dados') || [])
       setServicosApi(cacheService.get<any[]>('admin_servicos_dados') || [])
@@ -68,51 +73,50 @@ export function CommandPalette({
     }
   }, [isOpen])
 
-  // Busca em tempo real no Backend com Debounce de 300ms
+  // Busca em tempo real no backend ao digitar
   useEffect(() => {
-    if (!isOpen || !eFuncionario || !token || !BACKEND_URL) return
+    if (!isOpen || !eFuncionario || !effectiveToken || !effectiveBackendUrl) return
 
     const termo = busca.trim()
-    if (termo.length < 2) return
+    if (termo.length < 1) return
 
     const timer = setTimeout(async () => {
       setBuscandoApi(true)
 
       try {
-        const headers = { Authorization: `Bearer ${token}` }
+        const headers = { Authorization: `Bearer ${effectiveToken}` }
+
+        const extraiLista = (payload: any, chaveFallback: string) => {
+          if (Array.isArray(payload)) return payload
+          if (payload && Array.isArray(payload.data)) return payload.data
+          if (payload && Array.isArray(payload[chaveFallback])) return payload[chaveFallback]
+          return []
+        }
 
         const [resCli, resDes, resSrv, resFin] = await Promise.allSettled([
-          fetch(`${BACKEND_URL}/api/admin/clientes`, { headers }).then((r) => r.json()),
-          fetch(`${BACKEND_URL}/api/admin/clientes-desativados`, { headers }).then((r) => r.json()),
-          fetch(`${BACKEND_URL}/api/servicos`, { headers }).then((r) => r.json()),
-          fetch(`${BACKEND_URL}/api/admin/financeiro`, { headers }).then((r) => r.json()),
+          fetch(`${effectiveBackendUrl}/api/admin/clientes`, { headers }).then((r) => r.json()),
+          fetch(`${effectiveBackendUrl}/api/admin/clientes-desativados`, { headers }).then((r) => r.json()),
+          fetch(`${effectiveBackendUrl}/api/servicos`, { headers }).then((r) => r.json()),
+          fetch(`${effectiveBackendUrl}/api/admin/financeiro`, { headers }).then((r) => r.json()),
         ])
 
-        if (resCli.status === 'fulfilled' && resCli.value?.data) {
-          setClientesApi(resCli.value.data)
-        }
-        if (resDes.status === 'fulfilled' && resDes.value?.data) {
-          setDesativadosApi(resDes.value.data)
-        }
-        if (resSrv.status === 'fulfilled' && resSrv.value?.data) {
-          setServicosApi(resSrv.value.data)
-        }
-        if (resFin.status === 'fulfilled' && resFin.value?.data) {
-          setFaturasApi(resFin.value.data)
-        }
+        if (resCli.status === 'fulfilled') setClientesApi(extraiLista(resCli.value, 'clientes'))
+        if (resDes.status === 'fulfilled') setDesativadosApi(extraiLista(resDes.value, 'clientes'))
+        if (resSrv.status === 'fulfilled') setServicosApi(extraiLista(resSrv.value, 'servicos'))
+        if (resFin.status === 'fulfilled') setFaturasApi(extraiLista(resFin.value, 'cobrancas'))
       } catch (err) {
-        console.error('Erro na pesquisa global ao vivo:', err)
+        console.error('Erro ao realizar busca global:', err)
       } finally {
         setBuscandoApi(false)
       }
-    }, 300)
+    }, 250)
 
     return () => clearTimeout(timer)
-  }, [busca, isOpen, eFuncionario, token, BACKEND_URL])
+  }, [busca, isOpen, eFuncionario, effectiveToken, effectiveBackendUrl])
 
   if (!isOpen || !eFuncionario) return null
 
-  // Páginas do sistema
+  // Mapeamento de rotas de navegação do sistema
   const paginasSistema = [
     { id: 'clientes', nome: 'Clientes Ativos', descricao: 'Gerenciar carteira de clientes', icone: User, acao: () => onNavegarTab?.('clientes') },
     { id: 'financeiro', nome: 'Financeiro & Faturas', descricao: 'Controle de pagamentos e cobranças', icone: CreditCard, acao: () => onNavegarTab?.('financeiro') },
@@ -126,7 +130,7 @@ export function CommandPalette({
 
   const termo = busca.trim().toLowerCase()
 
-  // Filtragem dos dados obtidos
+  // Filtro por Nome, E-mail, Telefone e Pacote
   const clientesFiltrados = termo
     ? clientesApi.filter(
         (c) =>
@@ -134,7 +138,7 @@ export function CommandPalette({
           c.email?.toLowerCase().includes(termo) ||
           c.telefone?.includes(termo) ||
           c.servicoContratado?.toLowerCase().includes(termo)
-      ).slice(0, 5)
+      ).slice(0, 6)
     : []
 
   const desativadosFiltrados = termo
@@ -162,7 +166,7 @@ export function CommandPalette({
           f.clienteEmail?.toLowerCase().includes(termo) ||
           f.status?.toLowerCase().includes(termo) ||
           String(f.valor || '').includes(termo)
-      ).slice(0, 3)
+      ).slice(0, 4)
     : []
 
   const paginasFiltradas = termo
@@ -203,7 +207,7 @@ export function CommandPalette({
         className="bg-white dark:bg-[#0b0f19] border border-gray-200/80 dark:border-slate-800 w-full max-w-2xl rounded-2xl shadow-2xl overflow-hidden transition-all"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Campo de Entrada de Busca */}
+        {/* Entrada de Texto da Pesquisa */}
         <div className="flex items-center px-4 py-3.5 border-b border-gray-100 dark:border-slate-800/80 gap-3">
           {buscandoApi ? (
             <Loader2 className="w-5 h-5 text-indigo-600 dark:text-indigo-400 animate-spin shrink-0" />
@@ -213,7 +217,7 @@ export function CommandPalette({
           <input
             type="text"
             autoFocus
-            placeholder="Pesquise por nome, e-mail, telefone, fatura, serviço ou página..."
+            placeholder="Pesquise por nome, e-mail, telefone, fatura ou aba..."
             value={busca}
             onChange={(e) => setBusca(e.target.value)}
             className="w-full bg-transparent text-sm font-bold text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none"
@@ -233,7 +237,7 @@ export function CommandPalette({
           )}
         </div>
 
-        {/* Lista de Resultados Agrupados */}
+        {/* Lista de Resultados */}
         <div className="max-h-[26rem] overflow-y-auto p-3 space-y-4 custom-scrollbar">
           {/* Seção: Clientes Ativos */}
           {clientesFiltrados.length > 0 && (
@@ -258,7 +262,7 @@ export function CommandPalette({
                           {cli.nome}
                         </p>
                         <p className="text-[11px] text-gray-400 font-medium truncate">
-                          {cli.telefone} {cli.email ? `• ${cli.email}` : ''} {cli.servicoContratado ? `• Pacote: ${cli.servicoContratado}` : ''}
+                          {cli.email ? `${cli.email} • ` : ''}{cli.telefone || 'Sem telefone'}
                         </p>
                       </div>
                     </div>
@@ -269,7 +273,7 @@ export function CommandPalette({
             </div>
           )}
 
-          {/* Seção: Faturas & Financeiro */}
+          {/* Seção: Faturas */}
           {faturasFiltradas.length > 0 && (
             <div>
               <p className="px-3 py-1 text-[10px] font-extrabold text-amber-600 dark:text-amber-400 uppercase tracking-wider flex items-center gap-1.5">
@@ -289,7 +293,7 @@ export function CommandPalette({
                       </div>
                       <div className="min-w-0">
                         <p className="text-xs font-bold text-gray-900 dark:text-white group-hover:text-amber-600 dark:group-hover:text-amber-400 truncate">
-                          {fat.clienteNome || 'Fatura do Cliente'}
+                          {fat.clienteNome || fat.clienteEmail || 'Fatura sem nome'}
                         </p>
                         <p className="text-[11px] text-gray-400 font-medium truncate">
                           Valor: R$ {fat.valor} • Status: {fat.status || 'PENDENTE'}
@@ -303,7 +307,7 @@ export function CommandPalette({
             </div>
           )}
 
-          {/* Seção: Planos e Serviços */}
+          {/* Seção: Serviços */}
           {servicosFiltrados.length > 0 && (
             <div>
               <p className="px-3 py-1 text-[10px] font-extrabold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider flex items-center gap-1.5">
@@ -358,7 +362,7 @@ export function CommandPalette({
                           {cli.nome}
                         </p>
                         <p className="text-[11px] text-gray-400 font-medium truncate">
-                          {cli.telefone} {cli.email ? `• ${cli.email}` : ''}
+                          {cli.email ? `${cli.email} • ` : ''}{cli.telefone || 'Sem telefone'}
                         </p>
                       </div>
                     </div>
@@ -407,14 +411,14 @@ export function CommandPalette({
           {/* Sem resultados */}
           {termo && !temResultados && !buscandoApi && (
             <div className="p-8 text-center text-xs font-medium text-gray-400 dark:text-gray-500">
-              Nenhum registro encontrado no banco de dados para "<span className="font-bold">{busca}</span>".
+              Nenhum registro encontrado para "<span className="font-bold">{busca}</span>".
             </div>
           )}
         </div>
 
         {/* Rodapé */}
         <div className="px-4 py-2.5 bg-gray-50/80 dark:bg-slate-900/50 border-t border-gray-100 dark:border-slate-800/80 flex justify-between items-center text-[10px] text-gray-400 font-medium">
-          <span>Busca global ativa no banco de dados.</span>
+          <span>Pesquisa global em tempo real ativa.</span>
           <span>Gateway Imperial</span>
         </div>
       </div>
