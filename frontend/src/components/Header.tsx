@@ -43,21 +43,6 @@ export default function Header({
     setNotificacoes((prev) => prev.filter((n) => n.id !== id))
   }
 
-  // Listener global para o atalho de teclado Ctrl + K / Cmd + K
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (!eFuncionario) return
-
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault()
-        setBuscaAberta((prev) => !prev)
-      }
-    }
-
-    window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [eFuncionario])
-
   // Escuta e verifica atualizações do PWA
   useEffect(() => {
     const handleAtualizacao = () => {
@@ -160,18 +145,15 @@ export default function Header({
 
             {/* Botão da Busca Global */}
             {eFuncionario && (
-              <Tooltip content="Buscar (Ctrl + K)" side="left">
+              <Tooltip content="Pesquisar no sistema" side="left">
                 <button
                   type="button"
                   onClick={() => setBuscaAberta(true)}
                   className="flex items-center gap-2 p-2 sm:px-3 sm:py-1.5 bg-gray-100/80 dark:bg-slate-800/80 hover:bg-gray-200/80 dark:hover:bg-slate-800 border border-gray-200/80 dark:border-slate-700/60 rounded-xl text-xs font-medium text-gray-600 dark:text-gray-300 transition-all cursor-pointer shadow-xs active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
-                  title="Buscar no sistema (Ctrl + K)"
+                  title="Pesquisar no sistema"
                 >
                   <Search className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
-                  <span className="hidden sm:inline">Buscar...</span>
-                  <kbd className="hidden md:inline-block px-1.5 py-0.5 text-[9px] font-extrabold text-gray-400 dark:text-gray-500 bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 rounded-md font-mono ml-1">
-                    Ctrl K
-                  </kbd>
+                  <span className="hidden sm:inline">Buscar no sistema...</span>
                 </button>
               </Tooltip>
             )}
@@ -267,6 +249,8 @@ export default function Header({
           isOpen={buscaAberta}
           onClose={() => setBuscaAberta(false)}
           usuarioRole={usuario?.role}
+          token={token}
+          BACKEND_URL={BACKEND_URL}
           onNavegarTab={onNavegar}
         />
       )}
