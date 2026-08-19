@@ -32,7 +32,6 @@ export default function AppLayout({ usuario, onLogout, onAtualizarUsuario }: App
     }
   }
 
-  // Navegação direta com garantia de estado síncrono no React Router
   const handleSelecionarCliente = (cliente: any) => {
     const isDesativado = cliente?.ativo === false || cliente?.status === 'INATIVO' || cliente?.desativado
     const abaAlvo = isDesativado ? 'desativados' : 'ativos'
@@ -43,6 +42,12 @@ export default function AppLayout({ usuario, onLogout, onAtualizarUsuario }: App
         aba: abaAlvo,
       },
     })
+
+    // Dispara o evento global para abrir a ficha de detalhes no componente TabClientes
+    window.dispatchEvent(new CustomEvent('selecionar-cliente-global', { detail: cliente }))
+    setTimeout(() => {
+      window.dispatchEvent(new CustomEvent('selecionar-cliente-global', { detail: cliente }))
+    }, 120)
   }
 
   return (
