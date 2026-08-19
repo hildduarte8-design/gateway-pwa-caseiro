@@ -13,7 +13,7 @@ import {
 } from '../lib/push'
 
 // Importa as páginas refatoradas
-import ClientePaginaInicio from './ClientePaginaInicio'
+import { ClientePaginaInicio } from './ClientePaginaInicio'
 import ClientePaginaFaturas from './ClientePaginaFaturas'
 import ClientePaginaPlano from './ClientePaginaPlano'
 import ClientePaginaPerfil from './ClientePaginaPerfil'
