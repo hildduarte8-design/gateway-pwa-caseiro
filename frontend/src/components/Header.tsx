@@ -24,8 +24,6 @@ interface HeaderProps {
   BACKEND_URL?: string
 }
 
-const CARGOS_FUNCIONARIOS = ['admin', 'gestor', 'financeiro', 'suporte', 'atendente', 'vendedor']
-
 export default function Header({
   usuario,
   onNavegar,
@@ -37,14 +35,28 @@ export default function Header({
   const [buscaAberta, setBuscaAberta] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
 
-  // Verifica se quem está logado é funcionário (Clientes não verão o botão)
-  const eFuncionario = usuario?.role
-    ? CARGOS_FUNCIONARIOS.includes(usuario.role.toLowerCase())
-    : false
+  // Só esconde a busca se for EXPLICITAMENTE um cliente
+  const isCliente = usuario?.role?.toLowerCase() === 'cliente'
+  const eFuncionario = !isCliente
 
   const removerNotificacao = (id: string) => {
     setNotificacoes((prev) => prev.filter((n) => n.id !== id))
   }
+
+  // Listener global para o atalho de teclado Ctrl + K / Cmd + K
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (!eFuncionario) return
+
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        setBuscaAberta((prev) => !prev)
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [eFuncionario])
 
   // Escuta e verifica atualizações do PWA
   useEffect(() => {
