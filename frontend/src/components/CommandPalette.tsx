@@ -41,6 +41,7 @@ export function CommandPalette({
   const effectiveToken = token || (typeof window !== 'undefined' ? localStorage.getItem('token') || '' : '')
   const effectiveBackendUrl = BACKEND_URL || import.meta.env.VITE_BACKEND_URL || ''
 
+  // Garantindo inicialização como arrays vazios
   const [clientesApi, setClientesApi] = useState<any[]>([])
   const [desativadosApi, setDesativadosApi] = useState<any[]>([])
   const [servicosApi, setServicosApi] = useState<any[]>([])
@@ -62,14 +63,19 @@ export function CommandPalette({
   useEffect(() => {
     if (isOpen) {
       setBusca('')
-      setClientesApi(cacheService.get<any[]>('admin_clientes_dados') || [])
-      setDesativadosApi(cacheService.get<any[]>('admin_clientes_desativados_dados') || [])
-      setServicosApi(cacheService.get<any[]>('admin_servicos_dados') || [])
-      setFaturasApi(cacheService.get<any[]>('admin_financeiro_dados') || [])
+      const cacheCli = cacheService.get<any[]>('admin_clientes_dados')
+      const cacheDes = cacheService.get<any[]>('admin_clientes_desativados_dados')
+      const cacheSrv = cacheService.get<any[]>('admin_servicos_dados')
+      const cacheFin = cacheService.get<any[]>('admin_financeiro_dados')
+
+      setClientesApi(Array.isArray(cacheCli) ? cacheCli : [])
+      setDesativadosApi(Array.isArray(cacheDes) ? cacheDes : [])
+      setServicosApi(Array.isArray(cacheSrv) ? cacheSrv : [])
+      setFaturasApi(Array.isArray(cacheFin) ? cacheFin : [])
     }
   }, [isOpen])
 
-    // Busca em tempo real no backend com tratamento de erros 404
+  // Busca em tempo real protegida contra retornos 404 / não-array
   useEffect(() => {
     if (!isOpen || !eFuncionario || !effectiveToken || !effectiveBackendUrl) return
 
@@ -85,19 +91,18 @@ export function CommandPalette({
         const safeFetchJson = async (url: string) => {
           try {
             const res = await fetch(url, { headers })
-            if (!res.ok) return null
-            return await res.json()
-          } catch {
-            return null
-          }
-        }
+            if (!res.ok) return []
+            const data = await res.json()
 
-        const extraiLista = (payload: any, chaveFallback: string) => {
-          if (!payload) return []
-          if (Array.isArray(payload)) return payload
-          if (Array.isArray(payload.data)) return payload.data
-          if (Array.isArray(payload[chaveFallback])) return payload[chaveFallback]
-          return []
+            if (Array.isArray(data)) return data
+            if (data && Array.isArray(data.data)) return data.data
+            if (data && Array.isArray(data.cobrancas)) return data.cobrancas
+            if (data && Array.isArray(data.clientes)) return data.clientes
+            if (data && Array.isArray(data.servicos)) return data.servicos
+            return []
+          } catch {
+            return []
+          }
         }
 
         const [resCli, resDes, resSrv, resFin] = await Promise.all([
@@ -107,10 +112,10 @@ export function CommandPalette({
           safeFetchJson(`${effectiveBackendUrl}/api/cobrancas`),
         ])
 
-        if (resCli) setClientesApi(extraiLista(resCli, 'clientes'))
-        if (resDes) setDesativadosApi(extraiLista(resDes, 'clientes'))
-        if (resSrv) setServicosApi(extraiLista(resSrv, 'servicos'))
-        if (resFin) setFaturasApi(extraiLista(resFin, 'cobrancas'))
+        setClientesApi(Array.isArray(resCli) ? resCli : [])
+        setDesativadosApi(Array.isArray(resDes) ? resDes : [])
+        setServicosApi(Array.isArray(resSrv) ? resSrv : [])
+        setFaturasApi(Array.isArray(resFin) ? resFin : [])
       } catch (err) {
         console.error('Erro na busca global:', err)
       } finally {
@@ -136,41 +141,47 @@ export function CommandPalette({
 
   const termo = busca.trim().toLowerCase()
 
+  // Filtros com trava de segurança de Array
+  const clientesArray = Array.isArray(clientesApi) ? clientesApi : []
+  const desativadosArray = Array.isArray(desativadosApi) ? desativadosApi : []
+  const servicosArray = Array.isArray(servicosApi) ? servicosApi : []
+  const faturasArray = Array.isArray(faturasApi) ? faturasApi : []
+
   const clientesFiltrados = termo
-    ? clientesApi.filter(
+    ? clientesArray.filter(
         (c) =>
-          c.nome?.toLowerCase().includes(termo) ||
-          c.email?.toLowerCase().includes(termo) ||
-          c.telefone?.includes(termo) ||
-          c.servicoContratado?.toLowerCase().includes(termo)
+          c?.nome?.toLowerCase().includes(termo) ||
+          c?.email?.toLowerCase().includes(termo) ||
+          c?.telefone?.includes(termo) ||
+          c?.servicoContratado?.toLowerCase().includes(termo)
       ).slice(0, 6)
     : []
 
   const desativadosFiltrados = termo
-    ? desativadosApi.filter(
+    ? desativadosArray.filter(
         (c) =>
-          c.nome?.toLowerCase().includes(termo) ||
-          c.email?.toLowerCase().includes(termo) ||
-          c.telefone?.includes(termo)
+          c?.nome?.toLowerCase().includes(termo) ||
+          c?.email?.toLowerCase().includes(termo) ||
+          c?.telefone?.includes(termo)
       ).slice(0, 3)
     : []
 
   const servicosFiltrados = termo
-    ? servicosApi.filter(
+    ? servicosArray.filter(
         (s) =>
-          s.nome?.toLowerCase().includes(termo) ||
-          s.descricao?.toLowerCase().includes(termo) ||
-          String(s.valor || '').includes(termo)
+          s?.nome?.toLowerCase().includes(termo) ||
+          s?.descricao?.toLowerCase().includes(termo) ||
+          String(s?.valor || '').includes(termo)
       ).slice(0, 3)
     : []
 
   const faturasFiltradas = termo
-    ? faturasApi.filter(
+    ? faturasArray.filter(
         (f) =>
-          f.clienteNome?.toLowerCase().includes(termo) ||
-          f.clienteEmail?.toLowerCase().includes(termo) ||
-          f.status?.toLowerCase().includes(termo) ||
-          String(f.valor || '').includes(termo)
+          f?.clienteNome?.toLowerCase().includes(termo) ||
+          f?.clienteEmail?.toLowerCase().includes(termo) ||
+          f?.status?.toLowerCase().includes(termo) ||
+          String(f?.valor || '').includes(termo)
       ).slice(0, 4)
     : []
 
@@ -187,13 +198,11 @@ export function CommandPalette({
     onClose()
   }
 
-  // Executa a seleção do cliente com fallback via Evento Global
   const handleExecutarCliente = (cliente: any) => {
     if (onSelecionarCliente) {
       onSelecionarCliente(cliente)
     }
 
-    // Evento customizado para a aba de Clientes capturar e abrir a ficha
     window.dispatchEvent(new CustomEvent('selecionar-cliente-global', { detail: cliente }))
 
     if (onNavegarTab) {
@@ -248,7 +257,6 @@ export function CommandPalette({
         </div>
 
         <div className="max-h-[26rem] overflow-y-auto p-3 space-y-4 custom-scrollbar">
-          {/* Clientes Ativos */}
           {clientesFiltrados.length > 0 && (
             <div>
               <p className="px-3 py-1 text-[10px] font-extrabold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider flex items-center gap-1.5">
@@ -282,7 +290,6 @@ export function CommandPalette({
             </div>
           )}
 
-          {/* Faturas */}
           {faturasFiltradas.length > 0 && (
             <div>
               <p className="px-3 py-1 text-[10px] font-extrabold text-amber-600 dark:text-amber-400 uppercase tracking-wider flex items-center gap-1.5">
@@ -316,7 +323,6 @@ export function CommandPalette({
             </div>
           )}
 
-          {/* Serviços */}
           {servicosFiltrados.length > 0 && (
             <div>
               <p className="px-3 py-1 text-[10px] font-extrabold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider flex items-center gap-1.5">
@@ -350,7 +356,6 @@ export function CommandPalette({
             </div>
           )}
 
-          {/* Desativados */}
           {desativadosFiltrados.length > 0 && (
             <div>
               <p className="px-3 py-1 text-[10px] font-extrabold text-rose-600 dark:text-rose-400 uppercase tracking-wider flex items-center gap-1.5">
@@ -382,7 +387,6 @@ export function CommandPalette({
             </div>
           )}
 
-          {/* Navegação de Páginas */}
           {paginasFiltradas.length > 0 && (
             <div>
               <p className="px-3 py-1 text-[10px] font-extrabold text-gray-400 dark:text-gray-500 uppercase tracking-wider">
@@ -417,7 +421,6 @@ export function CommandPalette({
             </div>
           )}
 
-          {/* Sem resultados */}
           {termo && !temResultados && !buscandoApi && (
             <div className="p-8 text-center text-xs font-medium text-gray-400 dark:text-gray-500">
               Nenhum registro encontrado para "<span className="font-bold">{busca}</span>".
@@ -426,7 +429,7 @@ export function CommandPalette({
         </div>
 
         <div className="px-4 py-2.5 bg-gray-50/80 dark:bg-slate-900/50 border-t border-gray-100 dark:border-slate-800/80 flex justify-between items-center text-[10px] text-gray-400 font-medium">
-          <span>Pesquisa global em tempo real ativa.</span>
+          <span>Pesquisa global ativa e protegida.</span>
           <span>Gateway Imperial</span>
         </div>
       </div>
