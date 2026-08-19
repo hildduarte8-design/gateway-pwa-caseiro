@@ -146,9 +146,9 @@ export default function Header({
           <div className="flex items-center gap-1 md:gap-3 shrink-0 text-gray-900 dark:text-white">
             <GatewayStatus token={token} BACKEND_URL={BACKEND_URL} />
 
-            {/* Botão da Busca Global (Lupa no Mobile / Barra completa no Desktop) */}
+            {/* Botão da Busca Global */}
             {eFuncionario && (
-              <Tooltip content="Buscar (Ctrl + K)" side="bottom">
+              <Tooltip content="Buscar (Ctrl + K)" side="left">
                 <button
                   type="button"
                   onClick={() => setBuscaAberta(true)}
