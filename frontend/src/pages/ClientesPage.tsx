@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { useLocation } from 'react-router-dom'
 import { Users, UserCheck, UserX } from 'lucide-react'
 import TabClientes from '../components/TabClientes'
 import TabDesativados from '../components/TabDesativados'
@@ -10,16 +11,30 @@ interface ClientesPageProps {
 
 export default function ClientesPage({ token }: ClientesPageProps) {
   const { mostrarToast } = useToast()
+  const location = useLocation()
   const [abaClientes, setAbaClientes] = useState<'ativos' | 'desativados'>('ativos')
-  const [clienteSelecionado, setClienteSelecionado] = useState<any>(null)
 
-  // Escuta o evento de seleção do cliente na busca global
+  // Captura dados e abas enviados via navegação
+  useEffect(() => {
+    const state = location.state as { cliente?: any; aba?: 'ativos' | 'desativados' } | null
+    if (state) {
+      if (state.aba) {
+        setAbaClientes(state.aba)
+      }
+      if (state.cliente) {
+        const isDesativado = state.cliente.ativo === false || state.cliente.status === 'INATIVO' || state.cliente.desativado
+        setAbaClientes(isDesativado ? 'desativados' : 'ativos')
+      }
+    }
+  }, [location.state])
+
+  // Escuta seleção global de cliente
   useEffect(() => {
     const handleClienteBuscado = (event: CustomEvent) => {
       const cliente = event.detail
       if (cliente) {
-        setAbaClientes('ativos')
-        setClienteSelecionado(cliente)
+        const isDesativado = cliente.ativo === false || cliente.status === 'INATIVO' || cliente.desativado
+        setAbaClientes(isDesativado ? 'desativados' : 'ativos')
       }
     }
 
@@ -27,9 +42,7 @@ export default function ClientesPage({ token }: ClientesPageProps) {
     return () => window.removeEventListener('selecionar-cliente-global' as any, handleClienteBuscado)
   }, [])
 
-  const handleUpdateAnalytics = async () => {
-    // Callback reservado para disparar atualizações globais ou de métricas
-  }
+  const handleUpdateAnalytics = async () => {}
 
   return (
     <div className="flex flex-col gap-6">
@@ -77,11 +90,7 @@ export default function ClientesPage({ token }: ClientesPageProps) {
       {/* Área de Conteúdo */}
       <div className="transition-all duration-200">
         {abaClientes === 'ativos' ? (
-          <TabClientes 
-            token={token} 
-            onUpdateAnalytics={handleUpdateAnalytics} 
-            clienteInicial={clienteSelecionado}
-          />
+          <TabClientes token={token} onUpdateAnalytics={handleUpdateAnalytics} />
         ) : (
           <TabDesativados
             token={token}
