@@ -10,7 +10,7 @@ interface NotificationItem {
   id: string
   titulo: string
   descricao: string
-  tipo?: 'update' | 'info'
+  tipo?: 'update' | 'info' | 'warning'
   acaoTexto?: string
   onAcao?: () => void
 }
@@ -35,6 +35,10 @@ export default function Header({
   const [buscaAberta, setBuscaAberta] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
 
+  // Fallback de Token e URL do Backend caso não venham via props
+  const effectiveToken = token || (typeof window !== 'undefined' ? localStorage.getItem('token') || '' : '')
+  const effectiveBackendUrl = BACKEND_URL || import.meta.env.VITE_BACKEND_URL || ''
+
   // Só esconde a busca se for EXPLICITAMENTE um cliente
   const isCliente = usuario?.role?.toLowerCase() === 'cliente'
   const eFuncionario = !isCliente
@@ -43,9 +47,10 @@ export default function Header({
     setNotificacoes((prev) => prev.filter((n) => n.id !== id))
   }
 
-  // Escuta e verifica atualizações do PWA
+  // Escuta notificações do PWA e eventos customizados do sistema
   useEffect(() => {
-    const handleAtualizacao = () => {
+    // 1. Atualizações do PWA
+    const handleAtualizacaoPwa = () => {
       const novaNotificacao: NotificationItem = {
         id: 'pwa-update',
         titulo: 'Nova Atualização Disponível',
@@ -62,20 +67,15 @@ export default function Header({
               .then((reg) => {
                 if (reg && reg.waiting) {
                   let refreshing = false
-
                   navigator.serviceWorker.addEventListener('controllerchange', () => {
                     if (!refreshing) {
                       refreshing = true
                       window.location.reload()
                     }
                   })
-
                   reg.waiting.postMessage({ type: 'SKIP_WAITING' })
-
                   setTimeout(() => {
-                    if (!refreshing) {
-                      reg.unregister().then(() => window.location.reload())
-                    }
+                    if (!refreshing) reg.unregister().then(() => window.location.reload())
                   }, 1000)
                 } else {
                   window.location.reload()
@@ -94,25 +94,62 @@ export default function Header({
       })
     }
 
-    // Listener de eventos customizados
-    window.addEventListener('sw-atualizacao-disponivel', handleAtualizacao)
+    // 2. Evento customizado para disparar notificações em qualquer tela
+    const handleNovaNotificacaoCustom = (event: CustomEvent<NotificationItem>) => {
+      if (event.detail) {
+        setNotificacoes((prev) => [event.detail, ...prev])
+      }
+    }
 
-    // Checagem no carregamento inicial caso haja update aguardando
+    window.addEventListener('sw-atualizacao-disponivel', handleAtualizacaoPwa)
+    window.addEventListener('nova-notificacao' as any, handleNovaNotificacaoCustom)
+
+    // Checagem de PWA pendente ao carregar
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker
         .getRegistration()
         .then((reg) => {
-          if (reg && reg.waiting) {
-            handleAtualizacao()
-          }
+          if (reg && reg.waiting) handleAtualizacaoPwa()
         })
         .catch(() => {})
     }
 
-    return () => window.removeEventListener('sw-atualizacao-disponivel', handleAtualizacao)
+    return () => {
+      window.removeEventListener('sw-atualizacao-disponivel', handleAtualizacaoPwa)
+      window.removeEventListener('nova-notificacao' as any, handleNovaNotificacaoCustom)
+    }
   }, [])
 
-  // Fecha o menu ao clicar fora
+  // Carrega notificações do backend
+  useEffect(() => {
+    if (!effectiveToken || !effectiveBackendUrl) return
+
+    const buscarNotificacoesBackend = async () => {
+      try {
+        const res = await fetch(`${effectiveBackendUrl}/api/notificacoes`, {
+          headers: { Authorization: `Bearer ${effectiveToken}` },
+        })
+
+        if (!res.ok) return
+        const data = await res.json()
+        const lista = Array.isArray(data) ? data : data.data || data.notificacoes || []
+
+        if (lista.length > 0) {
+          setNotificacoes((prev) => {
+            const idsExistentes = new Set(prev.map((n) => n.id))
+            const novas = lista.filter((n: any) => !idsExistentes.has(n.id))
+            return [...novas, ...prev]
+          })
+        }
+      } catch (err) {
+        // Silencioso para não interromper a interface
+      }
+    }
+
+    buscarNotificacoesBackend()
+  }, [effectiveToken, effectiveBackendUrl])
+
+  // Fecha o dropdown de notificações ao clicar fora
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
@@ -141,7 +178,7 @@ export default function Header({
 
           {/* Lado Direito: Status, Busca Global e Central de Notificações */}
           <div className="flex items-center gap-1 md:gap-3 shrink-0 text-gray-900 dark:text-white">
-            <GatewayStatus token={token} BACKEND_URL={BACKEND_URL} />
+            <GatewayStatus token={effectiveToken} BACKEND_URL={effectiveBackendUrl} />
 
             {/* Botão da Busca Global */}
             {eFuncionario && (
@@ -158,7 +195,7 @@ export default function Header({
               </Tooltip>
             )}
 
-            {/* Container Relativo do Dropdown de Notificações */}
+            {/* Container do Sino de Notificações */}
             <div className="relative" ref={menuRef}>
               <Tooltip content="Notificações" side="left">
                 <button
@@ -175,7 +212,7 @@ export default function Header({
                 </button>
               </Tooltip>
 
-              {/* Menu Dropdown Alinhado à Direita com Animação */}
+              {/* Menu Dropdown de Notificações */}
               {menuAberto && (
                 <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-2xl shadow-2xl z-50 overflow-hidden transition-all text-right origin-top-right animate-dropdown-descendo">
                   <div className="p-4 border-b border-gray-100 dark:border-slate-800 flex justify-between items-center">
@@ -249,8 +286,8 @@ export default function Header({
           isOpen={buscaAberta}
           onClose={() => setBuscaAberta(false)}
           usuarioRole={usuario?.role}
-          token={token}
-          BACKEND_URL={BACKEND_URL}
+          token={effectiveToken}
+          BACKEND_URL={effectiveBackendUrl}
           onNavegarTab={onNavegar}
         />
       )}
