@@ -42,7 +42,7 @@ export function CommandPalette({
   const [clientesLocais, setClientesLocais] = useState<any[]>(
     cacheService.get<any[]>('admin_clientes_dados') || []
   )
-  const [desativadosLocais, setDesativadosLocais] = useState<any[]>(
+  const [desativadosLocais] = useState<any[]>(
     cacheService.get<any[]>('admin_clientes_desativados_dados') || []
   )
   const [servicosLocais, setServicosLocais] = useState<any[]>(
