@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { cacheService } from '../services/cache'
+import { API_BASE_URL } from '../config/api'
 
 export interface Servico {
   id: number
@@ -10,23 +11,27 @@ export interface Servico {
 
 interface UseServicosProps {
   token: string
-  BACKEND_URL: string
+  BACKEND_URL?: string
   onMensagem?: (msg: any) => void
 }
 
 const CHAVE_CACHE = 'admin_servicos_dados'
 
 export function useServicos({ token, BACKEND_URL, onMensagem }: UseServicosProps) {
+  const effectiveUrl = BACKEND_URL || API_BASE_URL
+
   const cacheInicial = cacheService.get<Servico[]>(CHAVE_CACHE)
 
-  const [servicos, setServicos] = useState<Servico[]>(cacheInicial || [])
+  const [servicos, setServicos] = useState<Servico[]>(
+    Array.isArray(cacheInicial) ? cacheInicial : []
+  )
   const [carregando, setCarregando] = useState<boolean>(!cacheInicial)
   const [salvando, setSalvando] = useState(false)
 
   const buscarServicos = async (forcarAtualizacao = false) => {
     if (!forcarAtualizacao) {
       const dadosSalvos = cacheService.get<Servico[]>(CHAVE_CACHE)
-      if (dadosSalvos) {
+      if (Array.isArray(dadosSalvos)) {
         setServicos(dadosSalvos)
         setCarregando(false)
         return
@@ -35,7 +40,7 @@ export function useServicos({ token, BACKEND_URL, onMensagem }: UseServicosProps
 
     setCarregando(true)
     try {
-      const res = await fetch(`${BACKEND_URL}/api/admin/servicos`, {
+      const res = await fetch(`${effectiveUrl}/api/servicos`, {
         headers: { Authorization: `Bearer ${token}` },
       })
       const data = await res.json().catch(() => null)
@@ -44,7 +49,7 @@ export function useServicos({ token, BACKEND_URL, onMensagem }: UseServicosProps
         throw new Error(data?.message || data?.error || 'Erro ao carregar serviços')
       }
 
-      const lista = data?.data || data || []
+      const lista = Array.isArray(data?.data) ? data.data : Array.isArray(data) ? data : []
       cacheService.set(CHAVE_CACHE, lista, 15)
       setServicos(lista)
     } catch (err: any) {
@@ -59,7 +64,7 @@ export function useServicos({ token, BACKEND_URL, onMensagem }: UseServicosProps
     setSalvando(true)
     try {
       const valorNumerico = parseFloat(preco.replace(/\./g, '').replace(',', '.'))
-      const res = await fetch(`${BACKEND_URL}/api/admin/servicos`, {
+      const res = await fetch(`${effectiveUrl}/api/servicos`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -89,7 +94,7 @@ export function useServicos({ token, BACKEND_URL, onMensagem }: UseServicosProps
     setSalvando(true)
     try {
       const valorNumerico = parseFloat(preco.replace(/\./g, '').replace(',', '.'))
-      const res = await fetch(`${BACKEND_URL}/api/admin/servicos/${id}`, {
+      const res = await fetch(`${effectiveUrl}/api/servicos/${id}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -117,7 +122,7 @@ export function useServicos({ token, BACKEND_URL, onMensagem }: UseServicosProps
 
   const deletarServico = async (id: number) => {
     try {
-      const res = await fetch(`${BACKEND_URL}/api/admin/servicos/${id}`, {
+      const res = await fetch(`${effectiveUrl}/api/servicos/${id}`, {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${token}` },
       })
@@ -138,8 +143,10 @@ export function useServicos({ token, BACKEND_URL, onMensagem }: UseServicosProps
   }
 
   useEffect(() => {
-    buscarServicos()
-  }, [])
+    if (token) {
+      buscarServicos()
+    }
+  }, [token])
 
   return {
     servicos,
