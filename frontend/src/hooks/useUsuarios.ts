@@ -1,6 +1,7 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useCallback } from 'react'
 import { cacheService } from '../services/cache'
 import { useToast } from '../contexts/ToastContext'
+import { apiClient } from '../lib/apiClient'
 
 export interface Usuario {
   id: number
@@ -11,12 +12,14 @@ export interface Usuario {
 
 const CHAVE_CACHE = 'admin_usuarios_dados'
 
-export function useUsuarios(token: string, BACKEND_URL: string) {
+export function useUsuarios(token?: string, _BACKEND_URL?: string) {
   const { mostrarToast } = useToast()
 
   const cacheInicial = cacheService.get<Usuario[]>(CHAVE_CACHE)
 
-  const [usuarios, setUsuarios] = useState<Usuario[]>(cacheInicial || [])
+  const [usuarios, setUsuarios] = useState<Usuario[]>(
+    Array.isArray(cacheInicial) ? cacheInicial : []
+  )
   const [carregando, setCarregando] = useState<boolean>(!cacheInicial)
   const [atualizandoId, setAtualizandoId] = useState<number | null>(null)
 
@@ -33,38 +36,34 @@ export function useUsuarios(token: string, BACKEND_URL: string) {
   const [paginaAtual, setPaginaAtual] = useState(1)
   const [itensPorPagina, setItensPorPagina] = useState(10)
 
-  const carregarUsuarios = async (forcarAtualizacao = false) => {
-    if (!forcarAtualizacao) {
-      const dadosSalvos = cacheService.get<Usuario[]>(CHAVE_CACHE)
-      if (dadosSalvos) {
-        setUsuarios(dadosSalvos)
-        setCarregando(false)
-        return
+  // 1. CARREGAR USUÁRIOS VIA API CLIENT
+  const carregarUsuarios = useCallback(
+    async (forcarAtualizacao = false) => {
+      if (!forcarAtualizacao) {
+        const dadosSalvos = cacheService.get<Usuario[]>(CHAVE_CACHE)
+        if (Array.isArray(dadosSalvos) && dadosSalvos.length > 0) {
+          setUsuarios(dadosSalvos)
+          setCarregando(false)
+          return
+        }
       }
-    }
 
-    setCarregando(true)
-    try {
-      const response = await fetch(`${BACKEND_URL}/api/admin/usuarios`, {
-        headers: { Authorization: `Bearer ${token}` },
-      })
-
-      if (response.ok) {
-        const result = await response.json()
-        const dados: Usuario[] = result.data || []
+      setCarregando(true)
+      try {
+        const dados = await apiClient.getArray<Usuario>('/api/admin/usuarios', { token })
         cacheService.set(CHAVE_CACHE, dados, 5)
         setUsuarios(dados)
-      } else {
-        mostrarToast('Erro ao buscar usuários', 'erro')
+      } catch (error: any) {
+        console.error('Erro na requisição de usuários:', error)
+        mostrarToast(error?.message || 'Falha ao carregar usuários', 'erro')
+      } finally {
+        setCarregando(false)
       }
-    } catch (error) {
-      console.error('Erro na requisição de usuários:', error)
-      mostrarToast('Falha na conexão ao carregar usuários', 'erro')
-    } finally {
-      setCarregando(false)
-    }
-  }
+    },
+    [token, mostrarToast]
+  )
 
+  // 2. CRIAR NOVO COLABORADOR
   const criarUsuario = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!novoNome || !novoEmail || !novaSenha) {
@@ -74,62 +73,47 @@ export function useUsuarios(token: string, BACKEND_URL: string) {
 
     setSalvando(true)
     try {
-      const response = await fetch(`${BACKEND_URL}/api/admin/usuarios`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
+      await apiClient.post(
+        '/api/admin/usuarios',
+        {
           nome: novoNome,
           email: novoEmail,
           password: novaSenha,
           role: novoRole,
-        }),
-      })
+        },
+        { token }
+      )
 
-      if (response.ok) {
-        mostrarToast('Colaborador cadastrado com sucesso!', 'sucesso')
-        setMostrarFormNovo(false)
-        setNovoNome('')
-        setNovoEmail('')
-        setNovaSenha('')
-        setNovoRole('suporte')
-        cacheService.limpar(CHAVE_CACHE)
-        carregarUsuarios(true)
-      } else {
-        const erro = await response.json()
-        mostrarToast(erro.message || 'Erro ao cadastrar colaborador', 'erro')
-      }
-    } catch (error) {
-      mostrarToast('Falha na conexão ao cadastrar colaborador', 'erro')
+      mostrarToast('Colaborador cadastrado com sucesso!', 'sucesso')
+      setMostrarFormNovo(false)
+      setNovoNome('')
+      setNovoEmail('')
+      setNovaSenha('')
+      setNovoRole('suporte')
+      cacheService.limpar(CHAVE_CACHE)
+      await carregarUsuarios(true)
+    } catch (error: any) {
+      mostrarToast(error?.message || 'Erro ao cadastrar colaborador', 'erro')
     } finally {
       setSalvando(false)
     }
   }
 
+  // 3. ALTERAR CARGO DO USUÁRIO
   const alterarCargo = async (id: number, novoCargo: string) => {
     setAtualizandoId(id)
     try {
-      const response = await fetch(`${BACKEND_URL}/api/admin/usuarios/${id}/role`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ role: novoCargo }),
-      })
+      await apiClient.put(
+        `/api/admin/usuarios/${id}/role`,
+        { role: novoCargo },
+        { token }
+      )
 
-      if (response.ok) {
-        mostrarToast('Cargo atualizado com sucesso!', 'sucesso')
-        cacheService.limpar(CHAVE_CACHE)
-        carregarUsuarios(true)
-      } else {
-        const erro = await response.json()
-        mostrarToast(erro.message || 'Erro ao atualizar cargo', 'erro')
-      }
-    } catch (error) {
-      mostrarToast('Falha na conexão ao atualizar cargo', 'erro')
+      mostrarToast('Cargo atualizado com sucesso!', 'sucesso')
+      cacheService.limpar(CHAVE_CACHE)
+      await carregarUsuarios(true)
+    } catch (error: any) {
+      mostrarToast(error?.message || 'Erro ao atualizar cargo', 'erro')
     } finally {
       setAtualizandoId(null)
     }
@@ -137,14 +121,15 @@ export function useUsuarios(token: string, BACKEND_URL: string) {
 
   useEffect(() => {
     carregarUsuarios()
-  }, [])
+  }, [carregarUsuarios])
 
   useEffect(() => {
     setPaginaAtual(1)
   }, [busca, itensPorPagina])
 
   const usuariosFiltrados = useMemo(() => {
-    return usuarios.filter((user) => {
+    const lista = Array.isArray(usuarios) ? usuarios : []
+    return lista.filter((user) => {
       const cargo = (user.role || '').toLowerCase()
       const cargosPermitidos = ['admin', 'gestor', 'financeiro', 'suporte', 'atendente']
       if (!cargosPermitidos.includes(cargo)) return false
