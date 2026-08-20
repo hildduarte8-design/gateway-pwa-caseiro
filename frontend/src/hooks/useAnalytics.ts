@@ -1,10 +1,15 @@
 import { useState, useEffect, useRef } from 'react'
 import { jsPDF } from 'jspdf'
 import { cacheService } from '../services/cache'
+import { apiClient, ensureArray } from '../lib/apiClient'
 
 export interface AnalyticsResumo {
   churnRate?: number
   ltvMedio?: number
+  recebidoMes?: number
+  aReceber?: number
+  inadimplente?: number
+  notasEmitidas?: number
   [key: string]: any
 }
 
@@ -14,7 +19,6 @@ export interface AnalyticsCacheData {
   transacoes: any[]
 }
 
-const BACKEND_URL = import.meta.env.VITE_API_URL || 'http://localhost:3333'
 const CHAVE_CACHE = 'admin_analytics_dados'
 
 interface UseAnalyticsProps {
@@ -29,7 +33,7 @@ export function useAnalytics({
   dadosGrafico = [],
   resumo = {},
   transacoes = [],
-}: UseAnalyticsProps) {
+}: UseAnalyticsProps = {}) {
   const cacheInicial = cacheService.get<AnalyticsCacheData>(CHAVE_CACHE)
 
   const [dadosLocais, setDadosLocais] = useState<any[]>(
@@ -48,7 +52,7 @@ export function useAnalytics({
   const [erro, setErro] = useState<string | null>(null)
   const jaBuscouRef = useRef(false)
 
-  // Atualiza estados locais e mantém a memória sincronizada se as props mudarem
+  // Sincroniza estados com props externas ou cache
   useEffect(() => {
     let alterou = false
     const novoEstado: AnalyticsCacheData = {
@@ -78,15 +82,15 @@ export function useAnalytics({
     }
   }, [dadosGrafico, resumo, transacoes])
 
-  // Busca interna de salvaguarda com verificação de cache
+  // Busca interna usando apiClient
   useEffect(() => {
-    if (!token || jaBuscouRef.current || dadosGrafico.length > 0) return
+    if (jaBuscouRef.current || dadosGrafico.length > 0) return
 
     const dadosSalvos = cacheService.get<AnalyticsCacheData>(CHAVE_CACHE)
     if (dadosSalvos) {
-      setDadosLocais(dadosSalvos.dadosGrafico || [])
+      setDadosLocais(ensureArray(dadosSalvos.dadosGrafico))
       setResumoLocal(dadosSalvos.resumo || {})
-      setTransacoesLocais(dadosSalvos.transacoes || [])
+      setTransacoesLocais(ensureArray(dadosSalvos.transacoes))
       setCarregando(false)
       return
     }
@@ -94,33 +98,27 @@ export function useAnalytics({
     jaBuscouRef.current = true
     setCarregando(true)
 
-    fetch(`${BACKEND_URL}/api/admin/analytics`, {
-      headers: { Authorization: `Bearer ${token}` },
-    })
+    apiClient
+      .get('/api/admin/analytics', { token })
       .then((res) => {
-        if (!res.ok) throw new Error(`Status ${res.status}`)
-        return res.json()
-      })
-      .then((data) => {
-        if (data.data) {
-          const resumoApi = data.data.resumo || data.data
-          const dadosGraficoApi = data.data.dadosGrafico || []
-          const transacoesApi = data.data.transacoes || []
+        const payload = res?.data || res || {}
+        const resumoApi = payload.resumo || payload
+        const dadosGraficoApi = ensureArray(payload.dadosGrafico)
+        const transacoesApi = ensureArray(payload.transacoes)
 
-          setResumoLocal(resumoApi)
-          setDadosLocais(dadosGraficoApi)
-          setTransacoesLocais(transacoesApi)
+        setResumoLocal(resumoApi)
+        setDadosLocais(dadosGraficoApi)
+        setTransacoesLocais(transacoesApi)
 
-          cacheService.set(
-            CHAVE_CACHE,
-            {
-              resumo: resumoApi,
-              dadosGrafico: dadosGraficoApi,
-              transacoes: transacoesApi,
-            },
-            15
-          )
-        }
+        cacheService.set(
+          CHAVE_CACHE,
+          {
+            resumo: resumoApi,
+            dadosGrafico: dadosGraficoApi,
+            transacoes: transacoesApi,
+          },
+          15
+        )
       })
       .catch(() => {
         setErro('Dados de analytics temporariamente indisponíveis.')
@@ -133,7 +131,13 @@ export function useAnalytics({
   // Exportação CSV
   const exportarCSV = () => {
     const cabecalho = ['ID', 'Cliente', 'Valor', 'Status', 'Vencimento']
-    const linhas = transacoesLocais.map((t) => [t.id, t.cliente, t.valor, t.status, t.vencimento])
+    const linhas = transacoesLocais.map((t) => [
+      t.id,
+      t.cliente,
+      t.valor,
+      t.status,
+      t.vencimento,
+    ])
     const csvContent = [cabecalho, ...linhas].map((e) => e.join(',')).join('\n')
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
     const url = window.URL.createObjectURL(blob)
