@@ -165,7 +165,8 @@ export const criarNovoCliente = async (req, res) => {
       nome, email, telefone, cpfCnpj, servicoContratado, diaVencimento, valorMensalidade, tokenAcesso, expiracaoToken
     });
 
-    await registrarLog(req.user.userId, `Criou cliente: ${nome}`, 'cliente_criado', resultado.cliente.id);
+    const adminUserId = req.user?.userId || req.user?.id;
+    await registrarLog(adminUserId, `Criou cliente: ${nome}`, 'cliente_criado', resultado.cliente.id);
 
     res.status(201).json({
       message: 'Cliente criado com sucesso.',
@@ -186,7 +187,8 @@ export const atualizarCliente = async (req, res) => {
       nome, telefone, servicoContratado, diaVencimento, valorMensalidade, cpfCnpj,
     });
 
-    await registrarLog(req.user.userId, `Editou cliente ID ${clienteId}`, 'cliente_editado', clienteId);
+    const adminUserId = req.user?.userId || req.user?.id;
+    await registrarLog(adminUserId, `Editou cliente ID ${clienteId}`, 'cliente_editado', clienteId);
     res.json({ message: 'Cliente atualizado com sucesso.', data: resultado });
   } catch (err) {
     console.error('[AdminController - atualizarCliente]', err);
@@ -200,7 +202,8 @@ export const desativarCliente = async (req, res) => {
     const nomeFinal = req.body.nome || 'Cliente desconhecido';
 
     await removerCliente(clienteId);
-    await registrarLog(req.user.userId, `Desativou cliente ID ${clienteId}`, 'cliente_removido', clienteId);
+    const adminUserId = req.user?.userId || req.user?.id;
+    await registrarLog(adminUserId, `Desativou cliente ID ${clienteId}`, 'cliente_removido', clienteId);
 
     res.json({ message: `Cliente "${nomeFinal}" desativado.` });
   } catch (err) {
@@ -214,7 +217,7 @@ export const desativarCliente = async (req, res) => {
 export const expurgarClienteTotal = async (req, res) => {
   try {
     const clienteId = parseInt(req.params.id);
-    const usuarioId = req.user.id;
+    const usuarioId = req.user?.id || req.user?.userId;
 
     if (isNaN(clienteId)) {
       return res.status(400).json({ success: false, error: 'ID do cliente inválido' });
@@ -228,7 +231,7 @@ export const expurgarClienteTotal = async (req, res) => {
     }
 
     await registrarLog(
-      req.user.id,
+      usuarioId,
       `Expurgou PERMANENTEMENTE cliente ID ${clienteId} (${resultado.cliente.nomeOriginal}) - LGPD C-02`,
       'EXPURGO_PERMANENTE_CLIENTE',
       clienteId
@@ -246,7 +249,8 @@ export const reativarClienteInativo = async (req, res) => {
     const clienteId = parseInt(req.params.id);
     const resultado = await reativarCliente(clienteId);
 
-    await registrarLog(req.user.userId, `Reativou cliente ID ${clienteId}`, 'cliente_reativado', clienteId);
+    const adminUserId = req.user?.userId || req.user?.id;
+    await registrarLog(adminUserId, `Reativou cliente ID ${clienteId}`, 'cliente_reativado', clienteId);
     res.json({ message: 'Cliente reativado com sucesso.', data: resultado });
   } catch (err) {
     console.error('[AdminController - reativarClienteInativo]', err);
@@ -263,7 +267,8 @@ export const reativarAssinaturaCliente = async (req, res) => {
 
     const resultado = await reativarComNovaData(clienteId, diaVencimento);
 
-    await registrarLog(req.user.userId, `Reativou assinatura do cliente ID ${clienteId}`, 'assinatura_reativada', clienteId);
+    const adminUserId = req.user?.userId || req.user?.id;
+    await registrarLog(adminUserId, `Reativou assinatura do cliente ID ${clienteId}`, 'assinatura_reativada', clienteId);
     res.json({ message: 'Assinatura reativada com sucesso.', data: resultado });
   } catch (err) {
     console.error('[AdminController - reativarAssinaturaCliente]', err);
@@ -291,7 +296,8 @@ export const reenviarAcessoCliente = async (req, res) => {
       [novoToken, usuarioId, clienteId, usuarioEmail, expiracaoToken]
     );
 
-    await registrarLog(req.user.userId, `Reenviou token de acesso para cliente ID ${clienteId}`, 'token_reenviado', clienteId);
+    const adminUserId = req.user?.userId || req.user?.id;
+    await registrarLog(adminUserId, `Reenviou token de acesso para cliente ID ${clienteId}`, 'token_reenviado', clienteId);
 
     res.json({ message: 'Token reenviado com sucesso.', data: { tokenAcesso: novoToken } });
   } catch (err) {
@@ -307,7 +313,8 @@ export const notificarCliente = async (req, res) => {
 
     if (!rows.length) return res.status(404).json({ message: 'Cliente não encontrado.' });
 
-    await registrarLog(req.user.userId, `Enviou alerta manual para cliente ID ${clienteId}`, 'notificacao_enviada', clienteId);
+    const adminUserId = req.user?.userId || req.user?.id;
+    await registrarLog(adminUserId, `Enviou alerta manual para cliente ID ${clienteId}`, 'notificacao_enviada', clienteId);
     res.json({ message: `Notificação enviada para ${rows[0].nome}.` });
   } catch (err) {
     console.error('[AdminController - notificarCliente]', err);
@@ -323,7 +330,8 @@ export const registrarVisualizacaoCpf = async (req, res) => {
     const clienteRow = await pool.query('SELECT id, nome FROM clientes WHERE id = $1', [clienteId]);
     if (clienteRow.rows.length === 0) return res.status(404).json({ erro: 'Cliente não encontrado' });
 
-    await registrarLog(req.user.userId, `Revelou CPF/CNPJ completo do cliente "${clienteRow.rows[0].nome}"`, 'REVELOU_CPF_CLIENTE', clienteId);
+    const adminUserId = req.user?.userId || req.user?.id;
+    await registrarLog(adminUserId, `Revelou CPF/CNPJ completo do cliente "${clienteRow.rows[0].nome}"`, 'REVELOU_CPF_CLIENTE', clienteId);
 
     res.json({ sucesso: true, mensagem: 'Ação registrada em auditoria com sucesso' });
   } catch (err) {
@@ -359,7 +367,8 @@ export const exportarClientesCsv = async (req, res) => {
     res.setHeader('Content-Disposition', 'attachment; filename="clientes-gateway.csv"');
     res.send(headers + csvContent);
 
-    await registrarLog(req.user.userId, 'Exportou relatório de clientes', 'exportacao_csv', null);
+    const adminUserId = req.user?.userId || req.user?.id;
+    await registrarLog(adminUserId, 'Exportou relatório de clientes', 'exportacao_csv', null);
   } catch (err) {
     console.error('[AdminController - exportarClientesCsv]', err);
     res.status(500).json({ message: 'Erro ao exportar clientes.' });
@@ -375,31 +384,63 @@ export const obterFaturasCliente = async (req, res) => {
     if (clienteRow.rows.length === 0) return res.status(404).json({ erro: 'Cliente não encontrado ou inativo' });
 
     const cliente = clienteRow.rows[0];
+    
+    // Consulta SQL corrigida usando a coluna padrão criado_em
     const cobrancasRow = await pool.query(
-      `SELECT id, cliente_id, valor, status, data_emissao, data_pagamento, descricao, asaas_billing_id FROM cobrancas WHERE cliente_id = $1 ORDER BY data_emissao DESC LIMIT 50`,
+      `SELECT id, cliente_id, valor, status, criado_em as vencimento, descricao 
+       FROM cobrancas 
+       WHERE cliente_id = $1 
+       ORDER BY criado_em DESC 
+       LIMIT 50`,
       [clienteId]
     );
 
     let faturas = cobrancasRow.rows.map(c => ({
-      id: c.id, value: c.valor, status: c.status, dueDate: c.data_emissao, confirmedDate: c.data_pagamento, description: c.descricao || 'Cobrança',
+      id: c.id, 
+      value: c.valor, 
+      status: c.status, 
+      dueDate: c.vencimento, 
+      confirmedDate: c.status === 'PAGA' ? c.vencimento : null, 
+      description: c.descricao || 'Cobrança',
     }));
 
     if (cliente.asaas_customer_id && process.env.ASAAS_API_KEY) {
       try {
-        const resAsaas = await fetch(`https://api-sandbox.asaas.com/v3/payments?customer=${cliente.asaas_customer_id}&limit=50`, { headers: { 'access_token': process.env.ASAAS_API_KEY } });
+        const resAsaas = await fetch(`https://api-sandbox.asaas.com/v3/payments?customer=${cliente.asaas_customer_id}&limit=50`, { 
+          headers: { 'access_token': process.env.ASAAS_API_KEY } 
+        });
         if (resAsaas.ok) {
           const dataAsaas = await resAsaas.json();
           if (dataAsaas.data && dataAsaas.data.length > 0) {
             faturas = dataAsaas.data.map((c) => ({
-              id: c.id, value: c.value, status: c.status, dueDate: c.dueDate, confirmedDate: c.confirmedDate, description: c.description || 'Cobrança Asaas', billingType: c.billingType,
+              id: c.id, 
+              value: c.value, 
+              status: c.status, 
+              dueDate: c.dueDate, 
+              confirmedDate: c.confirmedDate, 
+              description: c.description || 'Cobrança Asaas', 
+              billingType: c.billingType,
             }));
           }
         }
-      } catch (err) { console.error('Erro ao buscar faturas do Asaas:', err); }
+      } catch (err) { 
+        console.error('Erro ao buscar faturas do Asaas:', err); 
+      }
     }
 
-    await registrarLog(req.user.userId, `Visualizou ${faturas.length} faturas do cliente "${cliente.nome}"`, 'VISUALIZAR_FATURAS_CLIENTE', clienteId);
-    res.json({ sucesso: true, data: faturas, total: faturas.length, cliente: { id: cliente.id, nome: cliente.nome, asaasCustomerId: cliente.asaas_customer_id || null } });
+    const adminUserId = req.user?.userId || req.user?.id;
+    try {
+      await registrarLog(adminUserId, `Visualizou ${faturas.length} faturas do cliente "${cliente.nome}"`, 'VISUALIZAR_FATURAS_CLIENTE', clienteId);
+    } catch (logErr) {
+      console.warn('⚠️ Falha secundária ao registrar auditoria de faturas:', logErr.message);
+    }
+
+    res.json({ 
+      sucesso: true, 
+      data: faturas, 
+      total: faturas.length, 
+      cliente: { id: cliente.id, nome: cliente.nome, asaasCustomerId: cliente.asaas_customer_id || null } 
+    });
   } catch (err) {
     console.error('[AdminController - obterFaturasCliente]', err);
     res.status(500).json({ erro: 'Erro ao buscar faturas do cliente' });
@@ -416,7 +457,8 @@ export const baixarCobrancaManual = async (req, res) => {
 
     await pool.query(`UPDATE cobrancas SET status = 'PAGA' WHERE asaas_payment_id = $1 OR id::text = $2`, [String(paymentId), String(paymentId)]);
 
-    await registrarLog(req.user.userId, `Cobrança ${paymentId} baixada manualmente no valor de R$ ${valor} (por fora do sistema).`, 'LIQUIDACAO_MANUAL', null);
+    const adminUserId = req.user?.userId || req.user?.id;
+    await registrarLog(adminUserId, `Cobrança ${paymentId} baixada manualmente no valor de R$ ${valor} (por fora do sistema).`, 'LIQUIDACAO_MANUAL', null);
     res.status(200).json({ success: true, message: 'Baixa manual processada e registrada com sucesso.' });
   } catch (err) {
     console.error('[AdminController - baixarCobrancaManual]', err);
@@ -495,5 +537,7 @@ export default {
   obterClientesDesativados,
   criarNovoCliente,
   atualizarCliente,
-  desativarCliente
+  desativarCliente,
+  obterFaturasCliente,
+  baixarCobrancaManual,
 };
