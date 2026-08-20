@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { cacheService } from '../services/cache'
 import { useToast } from '../contexts/ToastContext'
 import { Usuario } from '../types/cobranca'
+import { apiClient } from '../lib/apiClient'
 
 const CHAVE_CACHE = 'admin_perfil_usuario_dados'
 
@@ -12,7 +13,7 @@ interface UsePerfilProps {
   BACKEND_URL?: string
 }
 
-export function usePerfil({ usuario, onAtualizarUsuario, token, BACKEND_URL }: UsePerfilProps) {
+export function usePerfil({ usuario, onAtualizarUsuario, token }: UsePerfilProps) {
   const { mostrarToast } = useToast()
 
   const cacheInicial = cacheService.get<Partial<Usuario>>(CHAVE_CACHE)
@@ -55,26 +56,13 @@ export function usePerfil({ usuario, onAtualizarUsuario, token, BACKEND_URL }: U
     mostrarToast('Foto removida. Clique em Salvar para confirmar.', 'sucesso')
   }
 
+  // 1. SALVAR DADOS DO PERFIL
   const handleSalvarPerfil = async (e: React.FormEvent) => {
     e.preventDefault()
     setSalvando(true)
 
     try {
-      if (token && BACKEND_URL) {
-        const res = await fetch(`${BACKEND_URL}/api/admin/perfil`, {
-          method: 'PUT',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({ nome, fotoUrl }),
-        })
-
-        if (!res.ok) {
-          const err = await res.json().catch(() => null)
-          throw new Error(err?.message || 'Erro ao atualizar perfil no servidor')
-        }
-      }
+      await apiClient.put('/api/admin/perfil', { nome, fotoUrl }, { token })
 
       onAtualizarUsuario({ nome, fotoUrl })
       cacheService.set(CHAVE_CACHE, { nome, fotoUrl }, 60)
@@ -86,6 +74,7 @@ export function usePerfil({ usuario, onAtualizarUsuario, token, BACKEND_URL }: U
     }
   }
 
+  // 2. ALTERAR SENHA DO USUÁRIO
   const handleAtualizarSenha = async () => {
     if (!senhaAtual || !novaSenha) {
       mostrarToast('Preencha a senha atual e a nova senha.', 'erro')
@@ -94,21 +83,7 @@ export function usePerfil({ usuario, onAtualizarUsuario, token, BACKEND_URL }: U
 
     setAlterandoSenha(true)
     try {
-      if (token && BACKEND_URL) {
-        const res = await fetch(`${BACKEND_URL}/api/admin/perfil/senha`, {
-          method: 'PUT',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({ senhaAtual, novaSenha }),
-        })
-
-        if (!res.ok) {
-          const err = await res.json().catch(() => null)
-          throw new Error(err?.message || 'Erro ao alterar senha no servidor')
-        }
-      }
+      await apiClient.put('/api/admin/perfil/senha', { senhaAtual, novaSenha }, { token })
 
       mostrarToast('Senha alterada com sucesso!', 'sucesso')
       setSenhaAtual('')
