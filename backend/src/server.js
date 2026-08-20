@@ -18,7 +18,7 @@ import { Resend } from 'resend';
 import { env } from './config/env.js';
 import { pool } from './db.js';
 
-// ============ IMPORTS DE ROTAS (REFATORAÇÃO CONCLUÍDA) ============
+// ============ IMPORTS DE ROTAS ============
 import authRoutes from './routes/authRoutes.js';
 import adminRoutes from './routes/adminRoutes.js';
 import cobrancasRoutes from './routes/cobrancasRoutes.js';
@@ -26,7 +26,7 @@ import pushRoutes from './routes/pushRoutes.js';
 import healthRoutes from './routes/healthRoutes.js';
 import servicosRoutes from './routes/servicosRoutes.js';
 
-// ============ IMPORTS DE SERVIÇOS (mantém apenas o essencial) ============
+// ============ IMPORTS DE SERVIÇOS ============
 import { iniciarCronCobrancas, iniciarCronExpurgoLogs } from './services/cronService.js';
 
 // ============ CONFIGURAÇÃO DA APLICAÇÃO ============
@@ -34,11 +34,9 @@ const app = express();
 const PORT = env.port || process.env.PORT || 3333;
 const FRONTEND_URL = env.frontendUrl || process.env.FRONTEND_URL || 'http://localhost:5173';
 
-// 👑 WHITE-LABEL: Configuração dinâmica de nome e remetente
 const NOMINAL_APP_NAME = process.env.APP_NAME || 'Gateway Imperial';
 const SENDER_EMAIL_DISPLAY = `${NOMINAL_APP_NAME} <onboarding@resend.dev>`;
 
-// Resend está aqui apenas se precisar usar globalmente (ex: jobs de email)
 const resend = new Resend(process.env.RESEND_API_KEY);
 
 // ============ MIDDLEWARES GLOBAIS ============
@@ -58,7 +56,7 @@ app.use(
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// ============ ROTAS (REFATORADAS EM ARQUIVOS SEPARADOS) ============
+// ============ ROTAS ============
 
 // Health & Boas-vindas
 app.use('/', healthRoutes);
@@ -69,14 +67,19 @@ app.use('/api/auth', authRoutes);
 // Administração (protegido com gestor)
 app.use('/api/admin', adminRoutes);
 
-// Cobranças & Webhooks (mix de público e protegido)
+// Cobranças & Webhooks
 app.use('/api/cobrancas', cobrancasRoutes); 
 app.use('/api/servicos', servicosRoutes);
 
 // Push & Notificações
 app.use('/api', pushRoutes);
 
-//============ PORTABILIDADE DE DADOS ============
+// Endpoint de notificações limpo para atendimento do sininho do Header
+app.get('/api/notificacoes', (req, res) => {
+  res.json({ success: true, data: [] });
+});
+
+// Portabilidade de dados
 app.use('/api/cliente', clienteRoutes);
 
 // ============ CRON JOBS ============
@@ -87,9 +90,6 @@ iniciarCronExpurgoLogs();
 app.use((req, res) => {
   res.status(404).json({ message: `Rota não encontrada: ${req.method} ${req.path}` });
 });
-
-//============ PORTABILIDADE DE DADOS ============
-app.use('/api/cliente', clienteRoutes);
 
 // ============ MIDDLEWARE GLOBAL DE TRATAMENTO DE ERROS ============
 app.use((err, req, res, next) => {
