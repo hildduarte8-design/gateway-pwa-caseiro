@@ -1,7 +1,9 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useCallback } from 'react'
 import { cacheService } from '../services/cache'
 import { useToast } from '../contexts/ToastContext'
 import { limparFormato, converterValorParaBackend } from '../utils/formatters'
+import { apiClient } from '../lib/apiClient'
+import { API_BASE_URL } from '../config/api'
 
 export interface ClienteAdmin {
   id: number
@@ -29,7 +31,6 @@ export interface Servico {
   descricao?: string
 }
 
-const BACKEND_URL = import.meta.env.VITE_API_URL || 'http://localhost:3333'
 const CHAVE_CACHE_CLIENTES = 'admin_clientes_lista'
 const CHAVE_CACHE_SERVICOS = 'admin_servicos_lista'
 
@@ -59,11 +60,12 @@ export function useClientes(token: string, onUpdateAnalytics: () => void) {
   const [salvando, setSalvando] = useState(false)
   const [notificandoId, setNotificandoId] = useState<number | null>(null)
 
-  const buscarDadosIniciais = async (forcarAtualizacao = false) => {
+  // 1. BUSCAR CLIENTES E SERVIÇOS
+  const buscarDadosIniciais = useCallback(async (forcarAtualizacao = false) => {
     if (!forcarAtualizacao) {
       const clientesSalvos = cacheService.get<ClienteAdmin[]>(CHAVE_CACHE_CLIENTES)
       const servicosSalvos = cacheService.get<Servico[]>(CHAVE_CACHE_SERVICOS)
-      if (clientesSalvos && servicosSalvos) {
+      if (Array.isArray(clientesSalvos) && Array.isArray(servicosSalvos)) {
         setClientes(clientesSalvos)
         setServicos(servicosSalvos)
         setCarregando(false)
@@ -74,18 +76,10 @@ export function useClientes(token: string, onUpdateAnalytics: () => void) {
     setCarregando(true)
     setErro('')
     try {
-      const [resClientes, resServicos] = await Promise.all([
-        fetch(`${BACKEND_URL}/api/admin/clientes`, { headers: { Authorization: `Bearer ${token}` } }),
-        fetch(`${BACKEND_URL}/api/servicos`, { headers: { Authorization: `Bearer ${token}` } })
+      const [listaClientes, listaServicos] = await Promise.all([
+        apiClient.getArray<ClienteAdmin>('/api/admin/clientes', { token }),
+        apiClient.getArray<Servico>('/api/servicos', { token }),
       ])
-
-      if (!resClientes.ok || !resServicos.ok) throw new Error('Falha ao carregar dados')
-
-      const dataClientes = await resClientes.json()
-      const dataServicos = await resServicos.json()
-
-      const listaClientes = dataClientes.data || []
-      const listaServicos = dataServicos.data || []
 
       cacheService.set(CHAVE_CACHE_CLIENTES, listaClientes, 10)
       cacheService.set(CHAVE_CACHE_SERVICOS, listaServicos, 15)
@@ -97,16 +91,17 @@ export function useClientes(token: string, onUpdateAnalytics: () => void) {
     } finally {
       setCarregando(false)
     }
-  }
+  }, [token])
 
   useEffect(() => {
     buscarDadosIniciais()
-  }, [])
+  }, [buscarDadosIniciais])
 
   useEffect(() => {
     setPaginaAtual(1)
   }, [filtroBusca, mostrarAtrasados, ordenacao, itensPorPagina])
 
+  // 2. SALVAR EDIÇÃO
   const salvarEdicao = async (clienteId: number) => {
     setSalvando(true)
     try {
@@ -117,15 +112,8 @@ export function useClientes(token: string, onUpdateAnalytics: () => void) {
         valorMensalidade: formEdicao.valorMensalidade ? converterValorParaBackend(String(formEdicao.valorMensalidade)) : undefined,
         servico_id: formEdicao.servico_id ? Number(formEdicao.servico_id) : null,
       }
-      const response = await fetch(`${BACKEND_URL}/api/admin/clientes/${clienteId}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify(payload),
-      })
-      if (!response.ok) {
-        const data = await response.json().catch(() => null)
-        throw new Error(data?.message || 'Erro ao salvar')
-      }
+
+      await apiClient.put(`/api/admin/clientes/${clienteId}`, payload, { token })
 
       mostrarToast('Cliente atualizado com sucesso!', 'sucesso')
       setEditandoId(null)
@@ -139,14 +127,12 @@ export function useClientes(token: string, onUpdateAnalytics: () => void) {
     }
   }
 
+  // 3. REMOVER CLIENTE
   const removerCliente = async (clienteId: number, nome: string) => {
     if (!window.confirm(`Tem certeza que deseja remover "${nome}"?`)) return
     try {
-      const response = await fetch(`${BACKEND_URL}/api/admin/clientes/${clienteId}`, {
-        method: 'DELETE',
-        headers: { Authorization: `Bearer ${token}` },
-      })
-      if (!response.ok) throw new Error((await response.text()) || 'Erro ao remover')
+      await apiClient.delete(`/api/admin/clientes/${clienteId}`, { token })
+
       mostrarToast(`Cliente "${nome}" removido.`, 'sucesso')
       cacheService.limpar(CHAVE_CACHE_CLIENTES)
       await buscarDadosIniciais(true)
@@ -156,14 +142,11 @@ export function useClientes(token: string, onUpdateAnalytics: () => void) {
     }
   }
 
+  // 4. NOTIFICAR CLIENTE
   const enviarAlertaManual = async (clienteId: number, nome: string) => {
     setNotificandoId(clienteId)
     try {
-      const response = await fetch(`${BACKEND_URL}/api/admin/notificar/${clienteId}`, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
-      })
-      if (!response.ok) throw new Error((await response.text()) || 'Erro ao notificar')
+      await apiClient.post(`/api/admin/notificar/${clienteId}`, undefined, { token })
       mostrarToast(`Alerta enviado para ${nome}.`, 'sucesso')
     } catch (err: any) {
       mostrarToast(traduzirErro(err.message || 'Erro ao enviar alerta.'), 'erro')
@@ -172,9 +155,10 @@ export function useClientes(token: string, onUpdateAnalytics: () => void) {
     }
   }
 
+  // 5. EXPORTAR RELATÓRIO CSV (Manter download de Blob)
   const handleExportarCSV = async () => {
     try {
-      const response = await fetch(`${BACKEND_URL}/api/admin/exportar-clientes`, {
+      const response = await fetch(`${API_BASE_URL}/api/admin/exportar-clientes`, {
         headers: { Authorization: `Bearer ${token}` },
       })
       if (!response.ok) throw new Error('Erro ao exportar')
@@ -193,11 +177,12 @@ export function useClientes(token: string, onUpdateAnalytics: () => void) {
   }
 
   const listaFiltrada = useMemo(() => {
-    let filtrada = clientes.filter(
+    const lista = Array.isArray(clientes) ? clientes : []
+    let filtrada = lista.filter(
       (c) =>
-        c.nome.toLowerCase().includes(filtroBusca.toLowerCase()) ||
+        (c.nome || '').toLowerCase().includes(filtroBusca.toLowerCase()) ||
         (c.email && c.email.toLowerCase().includes(filtroBusca.toLowerCase())) ||
-        c.telefone.includes(filtroBusca)
+        (c.telefone || '').includes(filtroBusca)
     )
     if (mostrarAtrasados) filtrada = filtrada.filter((c) => c.temCobrancaAtrasada)
     filtrada.sort((a, b) => (ordenacao === 'alfabetica' ? a.nome.localeCompare(b.nome) : b.id - a.id))
@@ -238,6 +223,6 @@ export function useClientes(token: string, onUpdateAnalytics: () => void) {
     removerCliente,
     enviarAlertaManual,
     handleExportarCSV,
-    BACKEND_URL,
+    BACKEND_URL: API_BASE_URL,
   }
 }
