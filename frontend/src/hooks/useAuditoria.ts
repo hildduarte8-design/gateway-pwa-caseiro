@@ -1,6 +1,7 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useCallback } from 'react'
 import { cacheService } from '../services/cache'
 import { useToast } from '../contexts/ToastContext'
+import { apiClient } from '../lib/apiClient'
 
 export interface LogAuditoria {
   id: number
@@ -11,7 +12,6 @@ export interface LogAuditoria {
   usuarioEmail?: string | null
 }
 
-const BACKEND_URL = import.meta.env.VITE_API_URL || 'http://localhost:3333'
 const CHAVE_CACHE = 'admin_auditoria_logs'
 
 export const formatarDataHora = (dataString?: string) => {
@@ -27,7 +27,7 @@ export const formatarDataHora = (dataString?: string) => {
   })
 }
 
-export function useAuditoria(token: string) {
+export function useAuditoria(token?: string) {
   const { mostrarToast } = useToast()
 
   const [logs, setLogs] = useState<LogAuditoria[]>(
@@ -45,10 +45,11 @@ export function useAuditoria(token: string) {
   const [paginaAtual, setPaginaAtual] = useState(1)
   const [itensPorPagina, setItensPorPagina] = useState(10)
 
-  const buscarLogsAuditoria = async (forcarAtualizacao = false) => {
+  // 1. BUSCAR LOGS
+  const buscarLogsAuditoria = useCallback(async (forcarAtualizacao = false) => {
     if (!forcarAtualizacao) {
       const logsSalvos = cacheService.get<LogAuditoria[]>(CHAVE_CACHE)
-      if (logsSalvos) {
+      if (Array.isArray(logsSalvos) && logsSalvos.length > 0) {
         setLogs(logsSalvos)
         setCarregandoLogs(false)
         return
@@ -57,17 +58,8 @@ export function useAuditoria(token: string) {
 
     setCarregandoLogs(true)
     try {
-      const res = await fetch(`${BACKEND_URL}/api/admin/logs`, {
-        headers: { Authorization: `Bearer ${token}` },
-      })
-
-      const data = await res.json().catch(() => null)
-
-      if (!res.ok) {
-        throw new Error(data?.message || data?.error || `Erro do servidor (${res.status})`)
-      }
-
-      const lista = data?.data || []
+      // apiClient.getArray já insere o token e assegura o retorno de um Array
+      const lista = await apiClient.getArray<LogAuditoria>('/api/admin/logs', { token })
       cacheService.set(CHAVE_CACHE, lista, 15)
       setLogs(lista)
     } catch (err: any) {
@@ -76,26 +68,15 @@ export function useAuditoria(token: string) {
     } finally {
       setCarregandoLogs(false)
     }
-  }
+  }, [token, mostrarToast])
 
+  // 2. EXPURGAR LOGS
   const handleConfirmarExpurgoLogs = async () => {
     setExpurgoCarregando(true)
     try {
-      const response = await fetch(`${BACKEND_URL}/api/admin/logs/expurgar-agora`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-      })
+      const res = await apiClient.post('/api/admin/logs/expurgar-agora', undefined, { token })
 
-      const data = await response.json().catch(() => null)
-
-      if (!response.ok) {
-        throw new Error(data?.message || data?.error || 'Erro ao expurgar logs')
-      }
-
-      mostrarToast(data?.message || 'Logs expurgados com sucesso!', 'sucesso')
+      mostrarToast(res?.message || 'Logs expurgados com sucesso!', 'sucesso')
       setUltimoExpurgo(new Date().toISOString())
       setModalExpurgoAberto(false)
 
@@ -111,16 +92,17 @@ export function useAuditoria(token: string) {
 
   useEffect(() => {
     buscarLogsAuditoria()
-  }, [])
+  }, [buscarLogsAuditoria])
 
   useEffect(() => {
     setPaginaAtual(1)
   }, [filtroBusca, itensPorPagina])
 
   const logsFiltrados = useMemo(() => {
-    return logs.filter(
+    const lista = Array.isArray(logs) ? logs : []
+    return lista.filter(
       (log) =>
-        log.acao.toLowerCase().includes(filtroBusca.toLowerCase()) ||
+        (log.acao || '').toLowerCase().includes(filtroBusca.toLowerCase()) ||
         (log.usuarioEmail && log.usuarioEmail.toLowerCase().includes(filtroBusca.toLowerCase())) ||
         (log.detalhes && log.detalhes.toLowerCase().includes(filtroBusca.toLowerCase()))
     )
