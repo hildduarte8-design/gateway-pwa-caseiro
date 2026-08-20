@@ -1,5 +1,6 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useCallback } from 'react'
 import { cacheService } from '../services/cache'
+import { apiClient } from '../lib/apiClient'
 
 export interface ClienteAdmin {
   id: number
@@ -12,18 +13,19 @@ export interface ClienteAdmin {
 }
 
 interface UseDesativadosProps {
-  token: string
+  token?: string
   onMensagem: (msg: { tipo: 'erro' | 'sucesso'; texto: string }) => void
   onUpdateAnalytics: () => void
 }
 
-const BACKEND_URL = import.meta.env.VITE_API_URL || 'http://localhost:3333'
 const CHAVE_CACHE = 'admin_clientes_desativados_dados'
 
 export function useDesativados({ token, onMensagem, onUpdateAnalytics }: UseDesativadosProps) {
   const cacheInicial = cacheService.get<ClienteAdmin[]>(CHAVE_CACHE)
 
-  const [clientesDesativados, setClientesDesativados] = useState<ClienteAdmin[]>(cacheInicial || [])
+  const [clientesDesativados, setClientesDesativados] = useState<ClienteAdmin[]>(
+    Array.isArray(cacheInicial) ? cacheInicial : []
+  )
   const [carregandoDesativados, setCarregandoDesativados] = useState<boolean>(!cacheInicial)
 
   // Filtros e Paginacao
@@ -35,33 +37,31 @@ export function useDesativados({ token, onMensagem, onUpdateAnalytics }: UseDesa
   const [clienteParaReativar, setClienteParaReativar] = useState<ClienteAdmin | null>(null)
   const [clienteParaExpurgar, setClienteParaExpurgar] = useState<number | null>(null)
 
-  const buscarClientesDesativados = async (forcarAtualizacao = false) => {
-    if (!forcarAtualizacao) {
-      const dadosSalvos = cacheService.get<ClienteAdmin[]>(CHAVE_CACHE)
-      if (dadosSalvos) {
-        setClientesDesativados(dadosSalvos)
-        setCarregandoDesativados(false)
-        return
+  // 1. BUSCAR CLIENTES DESATIVADOS
+  const buscarClientesDesativados = useCallback(
+    async (forcarAtualizacao = false) => {
+      if (!forcarAtualizacao) {
+        const dadosSalvos = cacheService.get<ClienteAdmin[]>(CHAVE_CACHE)
+        if (Array.isArray(dadosSalvos) && dadosSalvos.length > 0) {
+          setClientesDesativados(dadosSalvos)
+          setCarregandoDesativados(false)
+          return
+        }
       }
-    }
 
-    setCarregandoDesativados(true)
-    try {
-      const res = await fetch(`${BACKEND_URL}/api/admin/clientes-desativados`, {
-        headers: { Authorization: `Bearer ${token}` },
-      })
-      if (res.ok) {
-        const data = await res.json()
-        const lista: ClienteAdmin[] = data.data || []
+      setCarregandoDesativados(true)
+      try {
+        const lista = await apiClient.getArray<ClienteAdmin>('/api/admin/clientes-desativados', { token })
         cacheService.set(CHAVE_CACHE, lista, 15)
         setClientesDesativados(lista)
+      } catch (err) {
+        console.error('Erro ao buscar desativados:', err)
+      } finally {
+        setCarregandoDesativados(false)
       }
-    } catch (err) {
-      console.error('Erro ao buscar desativados:', err)
-    } finally {
-      setCarregandoDesativados(false)
-    }
-  }
+    },
+    [token]
+  )
 
   const handleReativarSucesso = async () => {
     onMensagem({ tipo: 'sucesso', texto: 'Cliente reativado com sucesso!' })
@@ -79,18 +79,19 @@ export function useDesativados({ token, onMensagem, onUpdateAnalytics }: UseDesa
 
   useEffect(() => {
     buscarClientesDesativados()
-  }, [])
+  }, [buscarClientesDesativados])
 
   useEffect(() => {
     setPaginaAtual(1)
   }, [filtroBusca, itensPorPagina])
 
   const clientesFiltrados = useMemo(() => {
-    return clientesDesativados.filter(
+    const lista = Array.isArray(clientesDesativados) ? clientesDesativados : []
+    return lista.filter(
       (c) =>
-        c.nome.toLowerCase().includes(filtroBusca.toLowerCase()) ||
+        (c.nome || '').toLowerCase().includes(filtroBusca.toLowerCase()) ||
         (c.email && c.email.toLowerCase().includes(filtroBusca.toLowerCase())) ||
-        c.telefone.includes(filtroBusca)
+        (c.telefone || '').includes(filtroBusca)
     )
   }, [clientesDesativados, filtroBusca])
 
