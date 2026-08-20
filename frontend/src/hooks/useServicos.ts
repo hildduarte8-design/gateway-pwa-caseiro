@@ -11,12 +11,14 @@ export interface Servico {
 
 interface UseServicosProps {
   token?: string
+  BACKEND_URL?: string // 👈 Adicionado para manter compatibilidade com o TabServicos
   onMensagem?: (msg: { tipo: 'sucesso' | 'erro' | 'info'; texto: string }) => void
 }
 
 const CHAVE_CACHE = 'admin_servicos_dados'
 
 export function useServicos({ onMensagem }: UseServicosProps = {}) {
+  // ... resto do arquivo continua exatamente igual
   const cacheInicial = cacheService.get<Servico[]>(CHAVE_CACHE)
 
   const [servicos, setServicos] = useState<Servico[]>(
