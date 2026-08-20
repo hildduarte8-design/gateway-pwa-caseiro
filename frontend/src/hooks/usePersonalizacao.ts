@@ -21,7 +21,7 @@ const CONFIG_PADRAO: ConfigPersonalizacao = {
 
 const CHAVE_CACHE = 'admin_personalizacao_dados'
 
-export function usePersonalizacao(token?: string, BACKEND_URL?: string) {
+export function usePersonalizacao(token?: string, _BACKEND_URL?: string) {
   const { mostrarToast } = useToast()
 
   const cacheInicial = cacheService.get<ConfigPersonalizacao>(CHAVE_CACHE)
@@ -55,7 +55,7 @@ export function usePersonalizacao(token?: string, BACKEND_URL?: string) {
         setCarregando(false)
       }
     },
-    [token]
+    [token, config]
   )
 
   // 2. SALVAR CONFIGURAÇÕES
