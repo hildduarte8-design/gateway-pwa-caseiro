@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo, useCallback } from 'react'
 import { cacheService } from '../services/cache'
 import { useToast } from '../contexts/ToastContext'
-import { API_BASE_URL } from '../config/api'
+import { apiClient } from '../lib/apiClient'
 
 export interface Transacao {
   id: string
@@ -63,6 +63,7 @@ export function useFinanceiro(token: string) {
       : FATURAS_DEMO
   )
 
+  // 1. BUSCAR DADOS FINANCEIROS VIA API CLIENT
   const buscarDadosFinanceiros = useCallback(async (forcarAtualizacao = false) => {
     if (!forcarAtualizacao) {
       const dadosSalvos = cacheService.get<DadosFinanceiroCache>(CHAVE_CACHE)
@@ -76,67 +77,56 @@ export function useFinanceiro(token: string) {
 
     setCarregando(true)
     try {
-      const response = await fetch(`${API_BASE_URL}/api/admin/analytics`, {
-        headers: { Authorization: `Bearer ${token}` },
-      })
+      const data = await apiClient.get<any>('/api/admin/analytics', { token })
 
-      if (response.ok) {
-        const data = await response.json().catch(() => ({}))
+      const rawList = Array.isArray(data?.data?.transacoes)
+        ? data.data.transacoes
+        : Array.isArray(data?.transacoes)
+        ? data.transacoes
+        : Array.isArray(data?.faturas)
+        ? data.faturas
+        : Array.isArray(data?.cobrancas)
+        ? data.cobrancas
+        : Array.isArray(data?.ultimasCobrancas)
+        ? data.ultimasCobrancas
+        : Array.isArray(data?.data)
+        ? data.data
+        : []
 
-        const rawList = Array.isArray(data.transacoes)
-          ? data.transacoes
-          : Array.isArray(data.faturas)
-          ? data.faturas
-          : Array.isArray(data.cobrancas)
-          ? data.cobrancas
-          : Array.isArray(data.ultimasCobrancas)
-          ? data.ultimasCobrancas
-          : Array.isArray(data.data)
-          ? data.data
-          : []
+      const apiTransacoes: Transacao[] = rawList.map((t: any, idx: number) => ({
+        id: String(t.id || `TX-00${idx + 1}`),
+        cliente: t.cliente || t.clienteNome || t.nome || 'Cliente sem nome',
+        valor: Number(t.valor || 0),
+        status:
+          t.status === 'pago' || t.status === 'PAID' || t.status === 'CONFIRMED'
+            ? 'pago'
+            : t.status === 'atrasado' || t.status === 'OVERDUE'
+            ? 'atrasado'
+            : 'pendente',
+        vencimento:
+          t.vencimento || t.data_vencimento || t.criado_em || new Date().toISOString().split('T')[0],
+        forma: t.forma || t.formaPagamento || 'PIX',
+      }))
 
-        const apiTransacoes: Transacao[] = rawList.map((t: any, idx: number) => ({
-          id: String(t.id || `TX-00${idx + 1}`),
-          cliente: t.cliente || t.clienteNome || t.nome || 'Cliente sem nome',
-          valor: Number(t.valor || 0),
-          status:
-            t.status === 'pago' || t.status === 'PAID' || t.status === 'CONFIRMED'
-              ? 'pago'
-              : t.status === 'atrasado' || t.status === 'OVERDUE'
-              ? 'atrasado'
-              : 'pendente',
-          vencimento:
-            t.vencimento || t.data_vencimento || t.criado_em || new Date().toISOString().split('T')[0],
-          forma: t.forma || t.formaPagamento || 'PIX',
-        }))
+      const listaFinal = apiTransacoes.length > 0 ? apiTransacoes : FATURAS_DEMO
 
-        // Se a API não retornou transações ainda, mantém as faturas de demonstração
-        const listaFinal = apiTransacoes.length > 0 ? apiTransacoes : FATURAS_DEMO
+      const resumoRaw = data?.data?.resumo || data?.resumo || data?.data || data || {}
 
-        const resumoFinal: ResumoFinanceiro = {
-          recebidoMes: Number(data.resumo?.recebidoMes || data.recebidoMes || RESUMO_DEMO.recebidoMes),
-          aReceber: Number(data.resumo?.aReceber || data.aReceber || RESUMO_DEMO.aReceber),
-          inadimplente: Number(data.resumo?.inadimplente || data.inadimplente || RESUMO_DEMO.inadimplente),
-          notasEmitidas: Number(data.resumo?.notasEmitidas || data.notasEmitidas || RESUMO_DEMO.notasEmitidas),
-        }
-
-        const dadosNovos: DadosFinanceiroCache = {
-          resumo: resumoFinal,
-          transacoes: listaFinal,
-        }
-
-        cacheService.set(CHAVE_CACHE, dadosNovos, 10)
-        setResumo(resumoFinal)
-        setTransacoes(listaFinal)
-      } else {
-        const dadosFallback: DadosFinanceiroCache = {
-          resumo: RESUMO_DEMO,
-          transacoes: FATURAS_DEMO,
-        }
-        cacheService.set(CHAVE_CACHE, dadosFallback, 5)
-        setResumo(RESUMO_DEMO)
-        setTransacoes(FATURAS_DEMO)
+      const resumoFinal: ResumoFinanceiro = {
+        recebidoMes: Number(resumoRaw.recebidoMes || RESUMO_DEMO.recebidoMes),
+        aReceber: Number(resumoRaw.aReceber || RESUMO_DEMO.aReceber),
+        inadimplente: Number(resumoRaw.inadimplente || RESUMO_DEMO.inadimplente),
+        notasEmitidas: Number(resumoRaw.notasEmitidas || RESUMO_DEMO.notasEmitidas),
       }
+
+      const dadosNovos: DadosFinanceiroCache = {
+        resumo: resumoFinal,
+        transacoes: listaFinal,
+      }
+
+      cacheService.set(CHAVE_CACHE, dadosNovos, 10)
+      setResumo(resumoFinal)
+      setTransacoes(listaFinal)
     } catch (err) {
       console.error('Erro ao buscar dados financeiros:', err)
       setResumo(RESUMO_DEMO)
@@ -156,13 +146,11 @@ export function useFinanceiro(token: string) {
     setPaginaAtual(1)
   }, [filtroBusca, filtroStatus, itensPorPagina])
 
+  // 2. SINCRONIZAR COM O GATEWAY
   const handleSincronizarGateway = async () => {
     setSincronizando(true)
     try {
-      const response = await fetch(`${API_BASE_URL}/api/admin/analytics`, {
-        headers: { Authorization: `Bearer ${token}` },
-      })
-      if (!response.ok) throw new Error('Erro ao sincronizar')
+      await apiClient.get('/api/admin/analytics', { token })
       mostrarToast('Dados financeiros atualizados com sucesso!', 'sucesso')
       cacheService.limpar(CHAVE_CACHE)
       await buscarDadosFinanceiros(true)
