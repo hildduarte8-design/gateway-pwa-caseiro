@@ -1,5 +1,6 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { cacheService } from '../services/cache'
+import { apiClient } from '../lib/apiClient'
 
 export interface ClienteVinculado {
   id: number
@@ -10,61 +11,63 @@ export interface ClienteVinculado {
 
 interface UseClientesServicoProps {
   servicoId: number
-  token: string
-  BACKEND_URL: string
+  token?: string
+  BACKEND_URL?: string
 }
 
-export function useClientesServico({ servicoId, token, BACKEND_URL }: UseClientesServicoProps) {
+export function useClientesServico({ servicoId, token }: UseClientesServicoProps) {
   const CHAVE_CACHE = `servico_clientes_${servicoId}`
   const cacheInicial = cacheService.get<ClienteVinculado[]>(CHAVE_CACHE)
 
-  const [clientes, setClientes] = useState<ClienteVinculado[]>(cacheInicial || [])
+  const [clientes, setClientes] = useState<ClienteVinculado[]>(
+    Array.isArray(cacheInicial) ? cacheInicial : []
+  )
   const [carregando, setCarregando] = useState<boolean>(!cacheInicial)
   const [erro, setErro] = useState<string>('')
 
   const [clienteSelecionado, setClienteSelecionado] = useState<any | null>(null)
   const [loadingId, setLoadingId] = useState<number | null>(null)
 
-  const buscarClientes = async (forcarAtualizacao = false) => {
-    if (!forcarAtualizacao) {
-      const dadosSalvos = cacheService.get<ClienteVinculado[]>(CHAVE_CACHE)
-      if (dadosSalvos) {
-        setClientes(dadosSalvos)
-        setCarregando(false)
-        return
+  // 1. BUSCAR CLIENTES VINCULADOS AO SERVIÇO
+  const buscarClientes = useCallback(
+    async (forcarAtualizacao = false) => {
+      if (!servicoId) return
+
+      if (!forcarAtualizacao) {
+        const dadosSalvos = cacheService.get<ClienteVinculado[]>(CHAVE_CACHE)
+        if (Array.isArray(dadosSalvos) && dadosSalvos.length > 0) {
+          setClientes(dadosSalvos)
+          setCarregando(false)
+          return
+        }
       }
-    }
 
-    setCarregando(true)
-    setErro('')
-    try {
-      const response = await fetch(`${BACKEND_URL}/api/servicos/${servicoId}/clientes`, {
-        headers: { Authorization: `Bearer ${token}` },
-      })
+      setCarregando(true)
+      setErro('')
+      try {
+        const lista = await apiClient.getArray<ClienteVinculado>(
+          `/api/servicos/${servicoId}/clientes`,
+          { token }
+        )
 
-      if (!response.ok) throw new Error('Falha ao buscar clientes')
-      const data = await response.json()
-      const lista: ClienteVinculado[] = data.data || []
+        cacheService.set(CHAVE_CACHE, lista, 15)
+        setClientes(lista)
+      } catch (err: any) {
+        console.error('Erro ao buscar clientes do serviço:', err)
+        setErro('Erro ao carregar clientes deste serviço.')
+      } finally {
+        setCarregando(false)
+      }
+    },
+    [servicoId, token, CHAVE_CACHE]
+  )
 
-      cacheService.set(CHAVE_CACHE, lista, 15)
-      setClientes(lista)
-    } catch (err: any) {
-      console.error('Erro ao buscar clientes do serviço:', err)
-      setErro('Erro ao carregar clientes deste serviço.')
-    } finally {
-      setCarregando(false)
-    }
-  }
-
+  // 2. BUSCAR DADOS COMPLETOS DO CLIENTE PARA O PERFIL
   const abrirPerfilCliente = async (clienteId: number) => {
     setLoadingId(clienteId)
     try {
-      const response = await fetch(`${BACKEND_URL}/api/admin/clientes`, {
-        headers: { Authorization: `Bearer ${token}` },
-      })
-      const data = await response.json()
-
-      const clienteCompleto = data.data?.find((c: any) => c.id === clienteId)
+      const listaGeral = await apiClient.getArray<any>('/api/admin/clientes', { token })
+      const clienteCompleto = listaGeral.find((c: any) => c.id === clienteId)
 
       if (clienteCompleto) {
         setClienteSelecionado(clienteCompleto)
@@ -80,7 +83,7 @@ export function useClientesServico({ servicoId, token, BACKEND_URL }: UseCliente
 
   useEffect(() => {
     buscarClientes()
-  }, [servicoId])
+  }, [buscarClientes])
 
   return {
     clientes,
